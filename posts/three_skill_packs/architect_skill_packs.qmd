@@ -4,39 +4,31 @@ badges: true
 branch: master
 categories:
 - Architecture
-- AI Era
 date: '2026-11-19'
 description: Agentify your thinking with three opinionated skill packs to navigate from boardroom bets to building blocks to cloud billing.
 draft: false
 image: skill_packs_cover.png
+toc: true
+toc-depth: 3
 title: "/BusinessArch /SystemsArch /CloudArch: Three Skill Packs for the AI-Era Architect"
 output-file: 2026-11-19-architect-skill-packs.html
 format:
-  revealjs:
-    navigation-mode: vertical
-    controls: true
-    controls-layout: edges
-    controls-tutorial: true
-    slide-number: h.v
-    hash-type: number
-    progress: true
-    width: 1280
-    height: 800
-    smaller: true
-    scrollable: true
-    menu: true
+  html:
     include-in-header:
       text: |
         <style>
-          .reveal .cell-output-display svg { max-height: 58vh; width: auto; }
-          .reveal .tall .cell-output-display svg { max-height: none; }
-          .reveal blockquote { width: 90%; font-size: 0.9em; }
-          .reveal table { font-size: 0.75em; }
+          /* Make Mermaid diagrams fill the available width instead of shrinking */
+          .diagram svg {
+            width: 100% !important;
+            max-width: 100% !important;
+            height: auto !important;
+          }
+          .diagram { margin: 1.5rem 0 2rem 0; }
         </style>
 ---
 
-
-# TL;DR
+::: {.callout-tip appearance="simple"}
+## TL;DR
 
 > **Agentify your thinking with three opinionated skill packs to navigate from boardroom bets to building blocks to cloud billing.**
 
@@ -44,12 +36,9 @@ format:
 * **/SystemsArch** composes the *infra-agnostic blocks* that meet those needs.
 * **/CloudArch** picks *the real service for each block*, prices it, weighs the risk, and *defends what it rejected*.
 * **Bonus: /CommunicateDecisions** reads the room so the decision actually lands.
+:::
 
-*▸ Press → to move across sections. Press ↓ to go deeper inside a section.*
-
----
-
-# Why "Skill Packs", and Why Now?
+## Why "Skill Packs", and Why Now?
 
 *AI writes the code; the judgment is still yours.*
 
@@ -58,20 +47,17 @@ format:
     * *which bet is worth placing*,
     * *which trade-off to accept*, or
     * *which risk to hedge*.
-* That judgment is still the architect's job. It is why companies are [hiring systems thinkers](https://www.youtube.com/watch?v=t0GiTyz4syY.)
+* That judgment is still the architect's job. It is why companies are [hiring systems thinkers](https://www.youtube.com/watch?v=t0GiTyz4syY).
 * And that job is no longer limited to people with "Architect" in their title.
 
----
+### What do I mean by skill pack?
 
-## What do I mean by skill pack?
+* A workflow or path that gives you clarity when you need it most.
+* You can load it into your own head, and gradually unpack it, just like an agent would.
 
-* A workflow or path that gives you clarity when you need it most
-* You can load it into your own head, and gradually unpack it, just like an agent would
-
----
-
+::: {.diagram .column-page}
 ```{mermaid}
-%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '16px'}}}%%
 flowchart LR
     subgraph BA["/BusinessArch · the WHY + WHAT"]
         direction TB
@@ -97,10 +83,9 @@ flowchart LR
     class S1,S2 sa
     class C1,C2,C3 ca
 ```
+:::
 
----
-
-## The three packs at a glance
+### The three packs at a glance
 
 | Skill pack | The one question it answers | Input | Output | Altitude |
 |---|---|---|---|---|
@@ -109,11 +94,9 @@ flowchart LR
 | **/CloudArch** | Which service for each block, at what cost and risk? | Block diagram + NFRs | Chosen services, cost shape, risks, rejected alternatives | Cloud bill |
 
 * The labels follow the classic architecture ladder: **Why → What → How → With What** (contextual → conceptual → logical → physical).
-* Source: Inspired by Capgemini's https://link.springer.com/book/10.1007/978-3-642-11518-9.
+* Source: Inspired by Capgemini's [Integrated Architecture Framework](https://link.springer.com/book/10.1007/978-3-642-11518-9).
 
----
-
-## There Is an Architect in Every Role {.scrollable}
+### There Is an Architect in Every Role
 
 * Architecture is not a job title. It is a way of thinking that shows up in every role.
 * Everyone uses all three packs, but each role leans on one of them most:
@@ -134,45 +117,37 @@ flowchart LR
     * a salesperson who can sketch the blocks, or
     * a DevOps engineer who can price a decision in business terms.
 
-
 ---
 
-# 1. /BusinessArch: From Boardroom Bet to Requirements
+## 1. /BusinessArch: From Boardroom Bet to Requirements
 
 *Is it worth building, and how well must it work?*
 
----
-
-* *Engineering places the bet. Architecture hedges the bet.* (from a workshop by https://www.linkedin.com/in/akumaran/)
+* *Engineering places the bet. Architecture hedges the bet.* (from a workshop by [Anandan Kumaran](https://www.linkedin.com/in/akumaran/))
 * Before drawing a single box, this pack asks three questions in order:
 
----
-
+::: {.diagram .column-page}
 ```{mermaid}
-%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#FFF8E1', 'primaryBorderColor': '#FB8C00', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#FFF8E1', 'primaryBorderColor': '#FB8C00', 'lineColor': '#424242', 'fontSize': '16px'}}}%%
 flowchart LR
     P0["0 · Frame the problem<br/><br/>Do I understand<br/>what is being asked?"] --> P1["1 · Is it worth building?<br/><br/>Minimum Viable Effort<br/>(a spike)"]
     P1 --> P2["2 · How do we survive<br/>being wrong?<br/><br/>Blue-green · Canary ·<br/>Feature flags"]
     P2 --> ENG(["Engineering<br/>builds the bet"])
 ```
+:::
 
----
-
-## The three questions, unpacked
-
-* **0 · Frame the problem:** understand what is really being asked (see 1.1, ↓).
+* **0 · Frame the problem:** understand what is really being asked (see 1.1).
 * **1 · Is it worth building?** Run a **Minimum Viable Effort**: the smallest step that gives a signal, like a spike story.
 * **2 · How do we survive being wrong?** Pick a hedge that matches the size of the change:
     * **Blue-green:** switch the whole environment back.
     * **Canary:** try the change on a small slice of traffic first.
     * **Feature flag:** turn a single feature on or off.
 
----
+### 1.1 Requirements form a hierarchy, not a flat list
 
-## 1.1 Requirements form a hierarchy, not a flat list
-
+::: {.diagram}
 ```{mermaid}
-%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#FFF8E1', 'primaryBorderColor': '#FB8C00', 'lineColor': '#424242', 'fontSize': '16px'}}}%%
 flowchart TB
     BR["Business Requirement<br/>the WHY: the outcome being funded"] --> FR["Functional Requirements<br/>the WHAT"]
     BR --> NFR["Non-Functional Requirements<br/>the HOW WELL"]
@@ -188,10 +163,7 @@ flowchart TB
     classDef key fill:#FB8C00,stroke:#E65100,color:#fff
     class ASR key
 ```
-
----
-
-## 1.1 Isolating what matters
+:::
 
 * **The trap:** treating every requirement as equally important.
 * **The skill:** isolating the **Architecturally Significant Requirements**, the few that are expensive to reverse if wrong.
@@ -200,16 +172,12 @@ flowchart TB
     * A wrong sketch gets people to say *"Oh, that's wrong"*.
     * That brings out the real requirement faster.
 
----
-
-## Hand-off and what else is in the pack
+### Hand-off and what else is in the pack
 
 **Hand-off to /SystemsArch:**
 
 * The few requirements that are expensive to get wrong.
 * The constraints and assumptions behind them.
-
----
 
 **Also in the pack:**
 
@@ -217,31 +185,22 @@ flowchart TB
 * Pricing a bet in money: ROI, TCO, NPV.
 * Its people side, reading the room and spending political capital, gets its own bonus pack at the end.
 
----
-
-📖 **Deep dive:** https://senthilkumarm1901.github.io/learn_by_blogging/posts/path_to_architect/path_to_architect.html
+📖 **Deep dive:** [/BusinessArch blog](https://senthilkumarm1901.github.io/learn_by_blogging/posts/path_to_architect/path_to_architect.html)
 
 ---
 
-# 2. /SystemsArch: From Requirements to Building Blocks
+## 2. /SystemsArch: From Requirements to Building Blocks
 
 *Which platform-agnostic blocks, wired how?*
-
----
 
 * *System design is compositional.* A large system is built from a small set of well-known blocks.
 * At this altitude **there are no cloud product names yet**. There are only blocks.
 
-*▸ Press ↓ to see the building blocks.*
+*The building blocks of Compositional System Design, in the order a request flows:*
 
----
-
-## The building blocks of Compositional System Design {.scrollable .tall}
-
-*In the order a request flows:*
-
+::: {.diagram}
 ```{mermaid}
-%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#FFF8E1', 'primaryBorderColor': '#FB8C00', 'lineColor': '#424242', 'fontSize': '16px'}}}%%
 flowchart TB
     TITLE["<b>THINKING LIKE A TECHNICAL ARCHITECT</b><br/>A 101 guide to the building blocks of Compositional System Design"]:::title
 
@@ -287,17 +246,17 @@ flowchart TB
     classDef tag fill:#FFF8E1,stroke:#FB8C00,color:#000
     classDef content fill:#FFFFFF,stroke:#9E9E9E,color:#000
 ```
+:::
 
----
-
-## 2.1 It works... so what breaks next?
+### 2.1 It works... so what breaks next?
 
 * The seven groups are not a random list.
 * Each one exists because the step before it **works, and that success creates the next problem**:
 
+::: {.diagram}
 ```{mermaid}
-%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
-flowchart LR
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '16px'}}}%%
+flowchart TB
     A["1 · Foundation"] -->|"how do they talk?"| B["2 · Intermediaries"]
     B -->|"where does it run?"| C["3 · Compute"]
     C -->|"one server hits a ceiling"| D["4 · Scaling"]
@@ -305,12 +264,11 @@ flowchart LR
     E -->|"hitting it every time is slow"| F["6 · Caching / CDN"]
     F -->|"the real world bites"| G["7 · CAP · Queues ·<br/>Pub/Sub · Rate limits"]
 ```
+:::
 
 * **The one question to keep asking:** *"It works... so what breaks next?"*
 
----
-
-## Hand-off and the rule of the pack
+### Hand-off and the rule of the pack
 
 **Hand-off to /CloudArch:**
 
@@ -322,26 +280,21 @@ flowchart LR
 * Use the *smallest* set of blocks that solves today's problem.
 * Don't close off the next sensible step.
 
----
-
-📖 **Deep dive:** https://senthilkumarm1901.github.io/learn_by_blogging/posts/it_architect/it_architect.html
+📖 **Deep dive:** [Thinking Like a Technical Architect: A 101 Guide to System Design](https://senthilkumarm1901.github.io/learn_by_blogging/posts/it_architect/it_architect.html)
 
 ---
 
-# 3. /CloudArch: From Blocks to the Cloud Bill
+## 3. /CloudArch: From Blocks to the Cloud Bill
 
 *Which real service for each block, at what cost and risk?*
-
----
 
 * On a whiteboard, a block is a clean box.
 * In the cloud, every block must answer three questions.
 * **The service you choose answers all three at once:**
 
----
-
+::: {.diagram .column-page}
 ```{mermaid}
-%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E8F5E9', 'primaryBorderColor': '#43A047', 'lineColor': '#424242', 'fontSize': '16px'}}}%%
 flowchart LR
     B["A building block"] --> M["💰 Cost<br/>idle vs busy?"]
     B --> L["⏱️ Latency<br/>what does this choice bake in?"]
@@ -350,13 +303,13 @@ flowchart LR
     L --> D
     R --> D
 ```
+:::
 
----
+### 3.1 The decision flow: FRs filter, NFRs rank
 
-## 3.1 The decision flow: FRs filter, NFRs rank
-
+::: {.diagram .column-page}
 ```{mermaid}
-%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E8F5E9', 'primaryBorderColor': '#43A047', 'lineColor': '#424242', 'fontSize': '16px'}}}%%
 flowchart LR
     BN["Business need"] --> FD["Functional drivers<br/>what it must do"]
     BN --> ND["Non-functional drivers<br/>how well it must do it<br/>scale · latency · cost · ops · resilience"]
@@ -369,21 +322,18 @@ flowchart LR
     classDef dark fill:#212121,stroke:#212121,color:#fff
     class BN,AD dark
 ```
-
----
+:::
 
 * **Functional drivers filter.**
     * If the need is "transactional relational writes", a queue and an object store are not even candidates.
 * **Non-functional drivers rank the survivors.**
     * Scale, latency, cost, ops burden and resilience pick the winner.
 
+### 3.2 The underlying pattern: start naive, then earn every block
 
----
-
-## 3.2 The underlying pattern: start naive, then earn every block
-
+::: {.diagram .column-page}
 ```{mermaid}
-%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E8F5E9', 'primaryBorderColor': '#43A047', 'lineColor': '#424242', 'fontSize': '16px'}}}%%
 flowchart LR
     A["Naive first draft<br/>smallest set of blocks"] --> B{"A real<br/>pain point?"}
     B -->|Yes| C["Add ONE block<br/>that removes it"]
@@ -391,8 +341,7 @@ flowchart LR
     B -->|No| D["Ship it"]
     D --> E["Write down what you<br/>rejected, and why"]
 ```
-
----
+:::
 
 * Complexity is never added up front.
 * Each extra block must pay for itself by removing a specific pain:
@@ -400,18 +349,15 @@ flowchart LR
     * a burst to absorb, or
     * idle capacity you should not pay for.
 
----
+### 3.3 One example: a serverless web backend
 
-## 3.3 One example: a serverless web backend
+**Problem:** A monolithic, on-prem order service must become an auto-scaling, decoupled, serverless backend in the cloud.
 
-* **Problem**: A monolithic, on-prem order service must become an auto-scaling, decoupled, serverless backend in the cloud
+**Before an Architect's Intervention:**
 
----
-
-**Before an Architect's Intervention**:
-
+::: {.diagram .column-page}
 ```{mermaid}
-%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '16px'}}}%%
 flowchart LR
   U[Customers] --> W[Web tier]
   W --> O[Monolithic order service]
@@ -432,75 +378,69 @@ flowchart LR
     F
   end
 ```
+:::
 
----
+**The Naive First Draft:** "Make it serverless": swap the monolith for one Lambda that does everything.
 
-**The Naive First Draft**: "Make it serverless": swap the monolith for one Lambda that does everything.
-
+::: {.diagram .column-page}
 ```{mermaid}
-%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '16px'}}}%%
 flowchart LR
     FE["Frontend clients"] --> APIGW["API Gateway"]
-    APIGW --> L["One Lambda<br>all order logic"]
+    APIGW --> L["One Lambda<br/>all order logic"]
     L --> DDB["DynamoDB"]
-    L -->|"sync calls"| DS["Inventory, Accounting,<br>Fulfillment"]
+    L -->|"sync calls"| DS["Inventory, Accounting,<br/>Fulfillment"]
 ```
+:::
 
----
+**Why the First Draft Fails → What it needs:**
 
-**Why the First Draft Fails**  → **What it needs**:
+* One Lambda for every route is a monolith in disguise; one bug takes all routes down → split functions by responsibility.
+* Synchronous downstream calls: one slow service fails the whole order → decouple with SQS, fan out with SNS.
+* A sale-day burst hits Lambda and DynamoDB head-on → SQS absorbs it, Lambda drains at its own pace.
+* Poison messages retry, then silently expire → a dead-letter queue makes failures visible.
 
-- One Lambda for every route is a monolith in disguise; one bug takes all routes down → split functions by responsibility.
-- Synchronous downstream calls: one slow service fails the whole order → decouple with SQS, fan out with SNS.
-- A sale-day burst hits Lambda and DynamoDB head-on → SQS absorbs it, Lambda drains at its own pace.
-- Poison messages retry, then silently expire → dead-letter queue makes failures visible.
+**After an Architect's Intervention:**
 
----
-
-**After an Architect's Intervention**:
-
+::: {.diagram}
 ```{mermaid}
-%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '16px'}}}%%
 flowchart TD
-    FE["Frontend clients"] --> APIGW["API Gateway<br>auth, validation, throttling"]
-    APIGW --> SQS["SQS<br>buffer / decouple"]
-    SQS --> LAM["Lambda<br>order processing"]
-    LAM --> DDB["DynamoDB<br>orders"]
+    FE["Frontend clients"] --> APIGW["API Gateway<br/>auth, validation, throttling"]
+    APIGW --> SQS["SQS<br/>buffer / decouple"]
+    SQS --> LAM["Lambda<br/>order processing"]
+    LAM --> DDB["DynamoDB<br/>orders"]
     LAM -.->|"failures"| DLQ["Dead-letter queue"]
     DDB --> STR["DynamoDB Streams"]
-    STR --> LAM2["Lambda<br>publisher"]
+    STR --> LAM2["Lambda<br/>publisher"]
     LAM2 --> SNS["SNS topic"]
     SNS --> D1["Fulfillment"]
     SNS --> D2["Accounting"]
     SNS --> D3["Inventory"]
-    APIGW --> CW["CloudWatch + X-Ray<br>across all services"]
+    APIGW --> CW["CloudWatch + X-Ray<br/>across all services"]
     LAM --> CW
     DDB --> CW
     SNS --> CW
 ```
+:::
+
+📖 **Deep dive:** [/CloudArch blog: *Thinking like a Cloud Architect*](https://senthilkumarm1901.github.io/learn_by_blogging/aws_architecting_solutions/)
 
 ---
 
-📖 **Deep dive:** https://senthilkumarm1901.github.io/learn_by_blogging/aws_architecting_solutions/
-
----
-
-# 4. Bonus Pack: /CommunicateDecisions
+## 4. Bonus Pack: /CommunicateDecisions
 
 *Win the last mile: read the room so the decision actually lands.*
-
----
 
 * A right decision that does not land is no better than a wrong one.
 * The three packs give you a decision. This pack gets it accepted.
 * It starts with **reading the room**.
 
----
+### 4.1 Read the room, then pick the shape of your story
 
-## 4.1 Read the room, then pick the shape of your story
-
+::: {.diagram .column-page}
 ```{mermaid}
-%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '16px'}}}%%
 flowchart LR
     Q{"What does the room need?"}:::neutral -->|"clarity fast"| DED["Deductive<br/>Conclusion → reasons"]:::opening
     Q -->|"context first"| IND["Inductive<br/>Reasons → conclusion"]:::exploring
@@ -511,16 +451,13 @@ flowchart LR
     classDef deciding fill:#F3E5F5,stroke:#8E24AA,stroke-width:1px;
     classDef neutral fill:#FAFAFA,stroke:#9E9E9E,stroke-width:1px;
 ```
-
----
+:::
 
 * **Deductive:** lead with the answer, then give the reasons. Suits busy leaders who want clarity fast.
 * **Inductive:** walk through the reasons, then arrive at the answer. Suits a room that needs context first.
 * **Trunk + feature branch:** borrowed from Git. Stay on the main point, take a short detour only when needed, and merge straight back.
 
----
-
-## 4.2 Pick your style by political capital 🏦
+### 4.2 Pick your style by political capital 🏦
 
 > **Communication Efficacy = Message Clarity × Political Capital**
 
@@ -530,25 +467,20 @@ flowchart LR
     * Near-zero capital mutes even a clear message.
 * Your capital sets your runway, and the runway sets your style:
 
----
-
 | Capital | Room | Runway | Style |
 |---|---|---|---|
 | 🟢 High | Trust, alignment | Long | **Inductive** or **Deductive**: both can work |
 | 🟡 Neutral | Healthy skepticism | Standard | **Deductive** is the safe choice. Say at the start that you have the facts to back it |
 | 🔴 Low | Friction, opposition | Short | **Micro-planned:** metrics first, risks up front, scripted opening |
 
----
-
-## 4.3 Read the meeting's state
+### 4.3 Read the meeting's state
 
 * Meetings are not random conversations. They move through five predictable states.
 * Identify the state first. The right thing to say follows from it.
 
----
-
+::: {.diagram .column-page}
 ```{mermaid}
-%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '16px'}}}%%
 flowchart LR
     S1["① OPEN<br/>Frame the goal"]:::opening --> S2["② EXPLORE<br/>Surface facts"]:::exploring
     S2 --> S3["③ CHALLENGE<br/>Test trade-offs"]:::challenging
@@ -563,8 +495,7 @@ flowchart LR
     classDef deciding fill:#F3E5F5,stroke:#8E24AA,stroke-width:1px;
     classDef closing fill:#F5F5F5,stroke:#616161,stroke-width:1px;
 ```
-
----
+:::
 
 * Pitch your decision in the right state. Pushing for a yes while the room is still exploring makes it dig in.
 * Arguing without facts? Step back: "Let's establish the facts first."
@@ -573,12 +504,11 @@ flowchart LR
 
 ---
 
-# Closing Thought
+## Closing Thought
 
----
-
+::: {.diagram .column-page}
 ```{mermaid}
-%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '16px'}}}%%
 flowchart LR
     BA["/BusinessArch<br/>Is it worth building?"] --> SA["/SystemsArch<br/>Which blocks?"]
     SA --> CA["/CloudArch<br/>Which services,<br/>at what cost?"]
@@ -593,17 +523,12 @@ flowchart LR
     class CA ca
     class CD cd
 ```
-
----
+:::
 
 * Boardroom bets, building blocks, cloud billing: three altitudes, one chain of reasoning.
 * Each pack is only as good as what it hands to the next.
     * Vague requirements produce vague blocks.
     * Vague blocks produce an expensive cloud bill.
-
----
-
-## The last mile
 
 > *Engineering makes progress possible. Architecture makes progress survivable.*
 
@@ -616,8 +541,6 @@ flowchart LR
 
 ## The In-Depth Blogs
 
-* **/BusinessArch:** https://senthilkumarm1901.github.io/learn_by_blogging/posts/path_to_architect/path_to_architect.html
-* **/SystemsArch:** https://senthilkumarm1901.github.io/learn_by_blogging/posts/it_architect/it_architect.html
-* **/CloudArch:** https://senthilkumarm1901.github.io/learn_by_blogging/aws_architecting_solutions/
-
-----
+* **/BusinessArch:** [/BusinessArch blog](https://senthilkumarm1901.github.io/learn_by_blogging/posts/path_to_architect/path_to_architect.html)
+* **/SystemsArch:** [Thinking Like a Technical Architect: A 101 Guide to System Design](https://senthilkumarm1901.github.io/learn_by_blogging/posts/it_architect/it_architect.html)
+* **/CloudArch:** [Thinking like a Cloud Architect](https://senthilkumarm1901.github.io/learn_by_blogging/aws_architecting_solutions/)
