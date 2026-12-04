@@ -1,0 +1,860 @@
+---
+author: Senthil Kumar
+badges: true
+branch: master
+categories:
+- Architecture
+- Python
+- LLM
+- AWS
+date: '2026-12-03'
+description: A minimal, stateful Python LLM service dissected layer by layer, from authoring and guarding to packaging, deployment on AWS, and invocation.
+draft: false
+image: python_llm_anatomy_cover.png
+toc: true
+toc-depth: 3
+title: "The Anatomy of a Python LLM Application"
+subtitle: "How a minimal, stateful LLM service is authored, guarded, packaged, deployed, and invoked"
+output-file: 2026-12-03-anatomy-python-llm-app.html
+format:
+  html:
+    include-in-header:
+      text: |
+        <style>
+        /* Make Mermaid diagrams fill the available width instead of shrinking */
+        .diagram svg {
+          width: 100% !important;
+          max-width: 100% !important;
+          height: auto !important;
+        }
+        .diagram { margin: 1.5rem 0 2rem 0; }
+        </style>
+---
+
+## 1. What is being built
+
+* A small LLM-based Chat app service 
+  * with the inclusion of a bare-minimum set of Python libraries to build such a Chat app
+
+
+### 1.1 Why a chatbot is the specimen, not the subject
+
+* This post covers **the anatomy of an LLM application**, not chat UX.
+* A chatbot is simply the smallest LLM application that has **state**.
+* State is what forces a schema, a database, migrations, and real deployment choices.
+* A stateless "ask the LLM once" endpoint would never justify half the libraries here.
+
+### 1.2 The harness, without the bells and whistles
+
+| In scope | Out of scope |
+|---|---|
+| One HTTP endpoint that calls an LLM | Frontend / chat UI |
+| Session history inside one chat window | Streaming (SSE), WebSockets |
+| A brief list of past sessions | RAG, agents, tools, guardrail models |
+| Tests, typing, linting, locking | Auth, rate limiting, observability |
+| A path to AWS | Multi-region, autoscaling tuning |
+
+### 1.3 The system in one picture
+
+::: {.diagram}
+```{mermaid}
+flowchart LR
+    C["Client<br/>curl / browser"] -->|HTTP JSON| A["FastAPI app"]
+    A -->|messages| L["LLM<br/>Ollama locally"]
+    A <-->|sessions + messages| D[("Database<br/>SQLite → PostgreSQL")]
+```
+:::
+
+### 1.4 The lifecycle followed
+
+::: {.diagram}
+```{mermaid}
+flowchart LR
+    A[Author] --> G[Guard] --> P[Package] --> D[Deploy] --> I[Invoke]
+    I -.->|defects feed back| A
+```
+:::
+
+* **Author:** define the shape of data before behaviour.
+* **Guard:** fail while building, rectify before production
+* **Package:** pin exactly what runs.
+* **Deploy:** move the schema, then the code.
+* **Invoke:** exercise the live request path.
+
+---
+
+## 2. Setup: one command before any code
+
+```bash
+uv init llm-app --bare
+cd llm-app
+uv add "fastapi[standard]" ollama
+```
+
+* [`uv`](https://docs.astral.sh/uv/guides/projects/) creates `.venv`, writes dependencies to `pyproject.toml`, and records exact versions in `uv.lock`.
+* Both files exist from this moment; Section 5 is about keeping them honest, not creating them.
+* [`ollama`](https://github.com/ollama/ollama-python) is the Python client for a locally running [Ollama](https://ollama.com/) model.
+
+---
+
+## 3. Author: define shape before behaviour
+
+::: {.diagram}
+```{mermaid}
+flowchart LR
+    F["FastAPI<br/>endpoint"] --> P["pydantic<br/>request shape"]
+    P --> S["SQLAlchemy<br/>table shape"]
+    S --> AL["Alembic<br/>schema history"]
+```
+:::
+
+### 3.1 FastAPI + Uvicorn: a working endpoint
+
+* **What:** [FastAPI](https://fastapi.tiangolo.com/tutorial/first-steps/) is the web framework; [Uvicorn](https://www.uvicorn.org/) is the ASGI server that runs it (see Appendix A).
+* **Why first:** a callable endpoint should exist before anything else is added.
+
+```python
+# main.py
+from fastapi import FastAPI
+
+app = FastAPI()
+
+@app.get("/health")
+def health() -> dict[str, str]:
+    return {"status": "ok"}
+```
+
+```bash
+uv run fastapi dev main.py   # uvicorn under the hood, auto-reload
+```
+
+* `http://127.0.0.1:8000/docs` serves interactive OpenAPI docs, with none written by hand.
+
+### 3.2 pydantic: validation at the boundary
+
+* **What:** [pydantic](https://docs.pydantic.dev/latest/concepts/models/) models parse and validate input and serialise output.
+* **Why now:** FastAPI reads these models to reject bad requests before application code runs.
+
+```python
+# main.py (continued)
+from ollama import chat
+from pydantic import BaseModel, Field
+
+MODEL = "qwen3:8b"
+
+class ChatRequest(BaseModel):
+    session_id: str = Field(min_length=1, max_length=64)
+    question: str = Field(min_length=1, max_length=2000)
+
+class ChatResponse(BaseModel):
+    answer: str
+
+def ask_llm(messages: list[dict[str, str]]) -> str:
+    response = chat(model=MODEL, messages=messages)
+    return response.message.content or ""
+```
+
+* `ask_llm` takes a **list of messages**, not a single question, because history arrives in 3.4.
+* An empty question now returns `422`, and the LLM is never called.
+
+### 3.3 SQLAlchemy: the schema as Python
+
+* **What:** [SQLAlchemy](https://docs.sqlalchemy.org/en/20/orm/quickstart.html) defines tables as Python classes and talks to whichever database the URL points at.
+* **What it is not:** it does not create a database server.
+* **The key move:** start on SQLite (zero setup); Section 6 switches to PostgreSQL by changing only the URL.
+
+```bash
+uv add sqlalchemy
+```
+
+```python
+# db.py
+import os
+from datetime import datetime
+
+from sqlalchemy import DateTime, ForeignKey, String, Text, create_engine, func
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./app.db")
+engine = create_engine(DATABASE_URL)
+
+class Base(DeclarativeBase):
+    pass
+
+class ChatSession(Base):
+    __tablename__ = "sessions"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    title: Mapped[str] = mapped_column(String(120))
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+class Message(Base):
+    __tablename__ = "messages"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    session_id: Mapped[str] = mapped_column(ForeignKey("sessions.id"), index=True)
+    role: Mapped[str] = mapped_column(String(16))   # "user" | "assistant"
+    content: Mapped[str] = mapped_column(Text)
+```
+
+::: {.diagram}
+```{mermaid}
+erDiagram
+    SESSIONS ||--o{ MESSAGES : contains
+    SESSIONS {
+        string id PK
+        string title
+        datetime created_at
+    }
+    MESSAGES {
+        int id PK
+        string session_id FK
+        string role
+        text content
+    }
+```
+:::
+
+* `Base.metadata.create_all()` is deliberately absent from the application; creating tables is Alembic's job (3.6).
+
+### 3.4 Session history: how one chat window remembers
+
+* **The core fact:** the LLM is stateless; it only "remembers" what is resent on every call.
+* **The harness's job:** rebuild the conversation from the database on each request.
+
+::: {.diagram}
+```{mermaid}
+sequenceDiagram
+    participant C as Client
+    participant A as FastAPI
+    participant D as Database
+    participant L as LLM
+    C->>A: POST /chat {session_id, question}
+    A->>D: load last N messages for session_id
+    D-->>A: history
+    A->>L: system + history + new question
+    L-->>A: answer
+    A->>D: save user turn + assistant turn
+    A-->>C: {answer}
+```
+:::
+
+```python
+# main.py (continued)
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from db import ChatSession, Message, engine
+
+SYSTEM_PROMPT = "You are a concise, helpful assistant."
+MAX_HISTORY_MESSAGES = 20   # last 10 turns
+
+def load_history(db: Session, session_id: str) -> list[dict[str, str]]:
+    rows = db.scalars(
+        select(Message)
+        .where(Message.session_id == session_id)
+        .order_by(Message.id.desc())
+        .limit(MAX_HISTORY_MESSAGES)
+    ).all()
+    return [{"role": m.role, "content": m.content} for m in reversed(rows)]
+
+@app.post("/chat", response_model=ChatResponse)
+def chat_endpoint(req: ChatRequest) -> ChatResponse:
+    with Session(engine) as db:
+        if db.get(ChatSession, req.session_id) is None:
+            db.add(ChatSession(id=req.session_id, title=req.question[:120]))
+
+        messages = [
+            {"role": "system", "content": SYSTEM_PROMPT},
+            *load_history(db, req.session_id),
+            {"role": "user", "content": req.question},
+        ]
+        answer = ask_llm(messages)
+
+        db.add_all([
+            Message(session_id=req.session_id, role="user", content=req.question),
+            Message(session_id=req.session_id, role="assistant", content=answer),
+        ])
+        db.commit()
+    return ChatResponse(answer=answer)
+```
+
+What the LLM actually receives on turn 3:
+
+::: {.diagram}
+```{mermaid}
+flowchart TB
+    S[system prompt] --> H1[user: turn 1] --> A1[assistant: turn 1]
+    A1 --> H2[user: turn 2] --> A2[assistant: turn 2]
+    A2 --> Q[user: turn 3 — new question]
+```
+:::
+
+Design choices worth naming:
+
+* **History lives in the database, not in server memory.**
+  * Any process, container, or Lambda can serve the next turn.
+  * This single decision keeps every deployment option in Section 8 open.
+* **The window is trimmed (`MAX_HISTORY_MESSAGES`).**
+  * Context windows are finite and tokens cost money.
+  * Counting messages is the simplest trim; token-based trimming or summarisation are later refinements.
+* **The system prompt is never stored.**
+  * It is prepended per request, so changing it does not require rewriting history.
+* **Both turns are saved only after the LLM succeeds.**
+  * A failed LLM call leaves no half-written turn behind.
+
+### 3.5 Other sessions: kept brief
+
+* The `sessions` table is all a "past chats" sidebar needs.
+* Each title is the first question, truncated; no LLM-generated titles.
+
+```python
+@app.get("/sessions")
+def list_sessions() -> list[dict[str, str]]:
+    with Session(engine) as db:
+        rows = db.scalars(select(ChatSession).order_by(ChatSession.created_at.desc())).all()
+        return [{"id": s.id, "title": s.title} for s in rows]
+```
+
+### 3.6 Alembic: versioned schema changes
+
+* **What:** [Alembic](https://alembic.sqlalchemy.org/en/latest/tutorial.html) turns every schema change into a versioned, reviewable script.
+* **Why not `create_all`:** it can create tables but can never safely change them later.
+
+```bash
+uv add alembic
+uv run alembic init migrations
+```
+
+* In `migrations/env.py`, `target_metadata` is set to `Base.metadata`.
+* The URL is read from `DATABASE_URL` instead of being hard-coded in `alembic.ini`.
+* `render_as_batch=True` is passed to `context.configure(...)`, which [SQLite needs for ALTER operations](https://alembic.sqlalchemy.org/en/latest/batch.html).
+
+```bash
+uv run alembic revision --autogenerate -m "create sessions and messages"
+uv run alembic upgrade head
+```
+
+* ⚠️ An autogenerated script must be read before it is applied; it is a draft, not a verdict.
+
+---
+
+## 4. Guard: fail while building, rectify before production
+
+::: {.diagram}
+```{mermaid}
+flowchart LR
+    R["ruff<br/>milliseconds"] --> M["mypy<br/>seconds"] --> T["pytest<br/>slower"]
+    R -.->|fail| X[Fix code]
+    M -.->|fail| X
+    T -.->|fail| X
+```
+:::
+
+* The gates run cheapest-first, so the fast ones fail fast.
+
+```bash
+uv add --dev ruff mypy pytest httpx
+```
+
+### 4.1 ruff: lint and format in one tool
+
+```bash
+uv run ruff check --fix .
+uv run ruff format .
+```
+
+* [ruff](https://docs.astral.sh/ruff/) checks only `E` and `F` rules out of the box.
+* Enabling `I` (import sorting), `UP` (modern syntax), and `B` (likely bugs) from the [rule list](https://docs.astral.sh/ruff/rules/) is where it starts to pay off:
+
+```toml
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+```
+
+### 4.2 mypy: check the declared contracts
+
+```bash
+uv run mypy --strict .
+```
+
+* pydantic and SQLAlchemy declare the types; [mypy](https://mypy.readthedocs.io/) checks that the code respects them.
+* Some libraries ship without types and need their `types-*` stub packages (e.g. `types-pyyaml`).
+* Without stubs, `--strict` [quietly loses its grip](https://mypy.readthedocs.io/en/stable/running_mypy.html#missing-imports) on those imports.
+
+### 4.3 pytest: prove the behaviour
+
+* [pytest](https://docs.pytest.org/en/stable/getting-started.html) runs the tests; FastAPI's [`TestClient`](https://fastapi.tiangolo.com/tutorial/testing/) calls the app without a server.
+* The LLM is mocked at the boundary, so unit tests never need Ollama running.
+
+```python
+# tests/conftest.py
+import os
+os.environ["DATABASE_URL"] = "sqlite:///./test.db"
+
+from db import Base, engine  # noqa: E402
+
+Base.metadata.drop_all(engine)
+Base.metadata.create_all(engine)   # acceptable for tests; Alembic owns real databases
+```
+
+```python
+# tests/unit/test_api.py
+from fastapi.testclient import TestClient
+import main
+
+client = TestClient(main.app)
+
+def test_health() -> None:
+    assert client.get("/health").json() == {"status": "ok"}
+
+def test_empty_question_rejected() -> None:
+    r = client.post("/chat", json={"session_id": "s1", "question": ""})
+    assert r.status_code == 422
+
+def test_history_is_resent(monkeypatch) -> None:
+    seen: list[list[dict[str, str]]] = []
+    monkeypatch.setattr(main, "ask_llm", lambda msgs: seen.append(msgs) or "stubbed")
+    client.post("/chat", json={"session_id": "s2", "question": "first"})
+    client.post("/chat", json={"session_id": "s2", "question": "second"})
+    assert [m["content"] for m in seen[1]][1:] == ["first", "stubbed", "second"]
+```
+
+```bash
+uv run pytest
+```
+
+* The third test proves the harness's core promise: turn 2 sees turn 1.
+
+---
+
+## 5. Package: pin exactly what runs
+
+| File | Holds | Analogy |
+|---|---|---|
+| `pyproject.toml` | What was requested: ranges, dependency groups, tool config | The recipe |
+| `uv.lock` | What was resolved: exact versions of every package, including transitive ones | The receipt |
+
+::: {.diagram}
+```{mermaid}
+flowchart LR
+    P["pyproject.toml<br/>ranges"] -->|uv lock| L["uv.lock<br/>exact versions"]
+    L -->|uv sync --locked| E["Identical env<br/>laptop · CI · container"]
+```
+:::
+
+* Both files are committed; `uv.lock` is never edited by hand.
+* `uv.lock` is universal: one file covers every OS, architecture, and Python version.
+
+```bash
+uv lock --check              # CI gate: fails if lock and pyproject disagree
+uv sync --locked --no-dev    # production install: fail on drift, skip dev tools
+```
+
+* `--locked` fails if the lockfile is stale; `--frozen` installs it as-is without checking.
+* `--locked` is the right choice when drift should break the build ([docs](https://docs.astral.sh/uv/concepts/projects/sync/)).
+
+---
+
+## 6. Run on PostgreSQL: move the schema, then the code
+
+::: {.diagram}
+```{mermaid}
+flowchart LR
+    S[("SQLite<br/>laptop")] -->|change DATABASE_URL only| P[("PostgreSQL<br/>durable")]
+```
+:::
+
+### 6.1 Run PostgreSQL
+
+* **Option A — Docker (recommended):** the [official `postgres` image](https://hub.docker.com/_/postgres).
+
+```bash
+docker run -d --name llm-pg -e POSTGRES_PASSWORD=devpass -p 5432:5432 postgres:17
+```
+
+* **Option B — uv-native, local development only:** [`embedded-postgres`](https://pypi.org/project/embedded-postgres/) ships Postgres binaries as a wheel.
+* It is a young project and is best kept out of production.
+
+### 6.2 Point the app at it: the only line that changes
+
+```bash
+uv add "psycopg[binary]"
+export DATABASE_URL="postgresql+psycopg://postgres:devpass@localhost:5432/postgres"
+```
+
+* SQLAlchemy decides *what* to ask; [psycopg 3](https://www.psycopg.org/psycopg3/docs/) is the driver that sends it over the wire.
+* SQLite → PostgreSQL with zero code changes is what the abstraction buys.
+
+### 6.3 Migrate, then serve
+
+::: {.diagram}
+```{mermaid}
+flowchart LR
+    M[alembic upgrade head] --> S[fastapi run main.py]
+    S --> R[First request succeeds]
+```
+:::
+
+```bash
+uv run alembic upgrade head   # schema first, always
+uv run fastapi run main.py    # production mode: no reload
+```
+
+* Order matters: new code that expects a missing column fails on its first request ([deployment concepts](https://fastapi.tiangolo.com/deployment/concepts/)).
+
+---
+
+## 7. Invoke: the live request path
+
+::: {.diagram}
+```{mermaid}
+flowchart LR
+    R[Request] --> V{"pydantic<br/>valid?"}
+    V -->|no| E["422<br/>no LLM call, no DB write"]
+    V -->|yes| H[Load history] --> L[LLM] --> W[Save turns] --> O[200 answer]
+```
+:::
+
+```bash
+# Is it alive?
+curl -s http://localhost:8000/health
+
+# Turn 1
+curl -s -X POST http://localhost:8000/chat -H "Content-Type: application/json" \
+  -d '{"session_id": "s1", "question": "What is retrieval-augmented generation?"}'
+
+# Turn 2 — relies on history
+curl -s -X POST http://localhost:8000/chat -H "Content-Type: application/json" \
+  -d '{"session_id": "s1", "question": "Give a one-line example of it."}'
+
+# Bad input — expect 422
+curl -s -X POST http://localhost:8000/chat -H "Content-Type: application/json" \
+  -d '{"session_id": "s1", "question": ""}'
+
+# Past sessions
+curl -s http://localhost:8000/sessions
+```
+
+* Turn 2 only makes sense because turn 1 was reloaded from the database.
+* The bad-input call shows the boundary at work: no LLM call and no database row.
+
+---
+
+## 8. Deploy to AWS: monolith vs serverless
+
+### 8.1 What changes when the app leaves the laptop
+
+::: {.diagram}
+```{mermaid}
+flowchart LR
+    subgraph Laptop
+        O[Ollama] ~~~ S[("SQLite / Docker PG")] ~~~ E[.env]
+    end
+    subgraph AWS
+        B["Amazon Bedrock<br/>or GPU EC2 + Ollama"] ~~~ R[("Amazon RDS<br/>PostgreSQL")] ~~~ SM[Secrets Manager]
+    end
+    O -.-> B
+    S -.-> R
+    E -.-> SM
+```
+:::
+
+* **The LLM:** only the body of `ask_llm` changes to call [Amazon Bedrock](https://aws.amazon.com/bedrock/), or Ollama is hosted on a GPU EC2 instance.
+* **The database:** `DATABASE_URL` points at [Amazon RDS for PostgreSQL](https://aws.amazon.com/rds/postgresql/).
+* **Secrets:** credentials move into [AWS Secrets Manager](https://aws.amazon.com/secrets-manager/).
+* **What does not change:** pydantic models, SQLAlchemy models, Alembic migrations, and tests.
+* Because history lives in the database (3.4), the app is stateless and fits every option below.
+
+### 8.2 Option A — Monolith on EC2
+
+::: {.diagram}
+```{mermaid}
+flowchart LR
+    C[Client] --> N[Nginx on EC2] --> U["Uvicorn workers<br/>FastAPI"] --> R[(RDS)]
+    U --> B[Bedrock]
+```
+:::
+
+* A VM is provisioned, Python is installed with `uv`, and Uvicorn runs behind Nginx ([guide](https://blog.primerpy.com/2026/01/08/fastapi/deploy-fastapi-to-aws/)).
+* **Suited to:** full control, long-running processes, and a self-hosted model on the same GPU box.
+* **The cost:** the team owns patching, process supervision, scaling, and TLS.
+
+### 8.3 Option B — Monolith in containers (ECS on Fargate)
+
+```dockerfile
+FROM python:3.12-slim
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /bin/uv
+WORKDIR /app
+COPY pyproject.toml uv.lock ./
+RUN uv sync --locked --no-dev
+COPY . .
+CMD ["uv", "run", "fastapi", "run", "main.py", "--port", "8000"]
+```
+
+::: {.diagram}
+```{mermaid}
+flowchart LR
+    C[Client] --> ALB["Application<br/>Load Balancer"] --> T1[Fargate task] & T2[Fargate task]
+    T1 --> R[(RDS)]
+    T2 --> R
+    M["One-off task:<br/>alembic upgrade head"] -.->|before rollout| R
+```
+:::
+
+* The same `uv.lock` becomes the same image on every task.
+* A typical setup needs ECR, an ECS service, an ALB, RDS in private subnets, security groups, and IAM roles ([overview](https://encore.dev/articles/deploy-fastapi-to-aws)).
+* [Amazon ECS Express Mode](https://docs.aws.amazon.com/apprunner/latest/dg/apprunner-availability-change.html) provisions a Fargate service, ALB, autoscaling, and networking from a container image and two IAM roles.
+* AWS App Runner closed to new customers on 30 April 2026, and AWS points new workloads to ECS Express Mode instead ([AWS](https://aws.amazon.com/apprunner/)).
+* Fargate has no maximum execution time and suits long-lived connections ([comparison](https://tomodahinata.com/en/blog/aws-ecs-fargate-vs-lambda-vs-app-runner-compute-selection-guide)).
+* Alembic runs as a separate one-off task before traffic shifts, preserving "schema, then code".
+
+### 8.4 Option C — Serverless on AWS Lambda
+
+::: {.diagram}
+```{mermaid}
+flowchart LR
+    C[Client] --> G["API Gateway<br/>or Function URL"] --> L["Lambda<br/>FastAPI via adapter"]
+    L --> P[RDS Proxy] --> R[(RDS)]
+    L --> B[Bedrock]
+```
+:::
+
+* FastAPI runs on Lambda through an adapter such as [Mangum](https://github.com/Kludex/mangum) or the [AWS Lambda Web Adapter](https://github.com/awslabs/aws-lambda-web-adapter).
+* Billing is per request and duration, with scale-to-zero when idle ([comparison](https://jayendrapatil.com/aws-lambda-vs-fargate-vs-app-runner/)).
+* Limits matter for LLM apps: a 15-minute maximum run and a 6 MB synchronous payload ([comparison](https://tomodahinata.com/en/blog/aws-ecs-fargate-vs-lambda-vs-app-runner-compute-selection-guide)).
+* Cold starts add latency, and [RDS Proxy](https://aws.amazon.com/rds/proxy/) keeps bursts of functions from exhausting Postgres connections.
+* Self-hosted models are impractical here, so Lambda pairs with a managed LLM API such as Bedrock.
+
+### 8.5 Side by side
+
+| Concern | EC2 monolith | ECS Fargate (containers) | Lambda (serverless) |
+|---|---|---|---|
+| Unit of deploy | Code on a VM | Container image | Zip or container image |
+| Idle cost | Always on | At least one task | Scales to zero |
+| Long LLM calls / streaming | ✅ | ✅ | ⚠️ 15-min cap, payload limits |
+| Self-hosted model (Ollama) | ✅ with GPU instance | ⚠️ possible, not trivial | ❌ |
+| Ops burden | Highest | Medium | Lowest |
+| DB connections | Stable pool | Stable pool | Needs RDS Proxy |
+| Fits this harness when… | The model is self-hosted | Steady traffic, production default | Spiky or low traffic, Bedrock LLM |
+
+### 8.6 A pragmatic choice
+
+::: {.diagram}
+```{mermaid}
+flowchart TD
+    Q1{"Self-hosting<br/>the model?"} -->|yes| EC2[EC2 with GPU]
+    Q1 -->|no| Q2{"Traffic steady<br/>or long/streamed calls?"}
+    Q2 -->|yes| ECS["ECS Fargate<br/>via Express Mode"]
+    Q2 -->|no, spiky / low| LAM[Lambda + RDS Proxy]
+```
+:::
+
+* **ECS Fargate** is the starting point for a steady production service using Bedrock.
+* **Lambda** suits low or bursty traffic where short, non-streamed calls dominate.
+* **EC2** fits when the model itself must run on owned hardware.
+
+---
+
+## 9. Conclusion: it is still client, server, database
+
+### 9.1 Recap
+
+| Stage | Library | One-line job |
+|---|---|---|
+| Author | [FastAPI](https://fastapi.tiangolo.com/) + [Uvicorn](https://www.uvicorn.org/) | Expose the app over HTTP |
+| Author | [pydantic](https://docs.pydantic.dev/) | Declare and enforce the shape of data |
+| Author | [SQLAlchemy](https://docs.sqlalchemy.org/) | Schema as Python; database chosen by URL |
+| Author | Harness logic | Rebuild session history on every call |
+| Author | [Alembic](https://alembic.sqlalchemy.org/) | Versioned, reviewable schema changes |
+| Guard | [ruff](https://docs.astral.sh/ruff/) | Lint + format |
+| Guard | [mypy](https://mypy.readthedocs.io/) (+ `types-*`) | Static check of declared contracts |
+| Guard | [pytest](https://docs.pytest.org/) | Behavioural proof, LLM mocked |
+| Package | [uv](https://docs.astral.sh/uv/): `pyproject.toml` + `uv.lock` | Ranges declared; exact versions pinned |
+| Deploy | [PostgreSQL](https://www.postgresql.org/) + [psycopg](https://www.psycopg.org/psycopg3/) | Durable store + wire driver |
+| Deploy | EC2 / ECS Fargate / Lambda | Where the same code runs in AWS |
+| Invoke | [curl](https://curl.se/) | The live request path |
+
+### 9.2 Take away the LLM, and the anatomy is familiar
+
+* An LLM application is a client-server-database system with one extra outbound call from the server.
+* The LLM is a dependency of the server, just like the database.
+
+::: {.diagram}
+```{mermaid}
+flowchart LR
+    C[Client] -->|HTTP JSON| S["Server<br/>FastAPI"]
+    S <-->|sessions + messages| D[(Database)]
+    S -->|messages in, answer out| L[LLM]
+```
+:::
+
+### 9.3 Every tool protects a boundary
+
+* Data changes hands at a few boundaries.
+* Each boundary has one place that declares the data's shape and one place that enforces it.
+
+| Boundary | Where the shape is declared | What enforces it |
+|---|---|---|
+| Client → Server | pydantic `ChatRequest` | FastAPI rejects bad input with a 422 |
+| Server → Database | SQLAlchemy `Message` / `ChatSession` | Alembic keeps the real tables in step |
+| Server → LLM | The `messages` list built from history | The harness rebuilds it on every call |
+| Laptop → Production | `pyproject.toml` + `uv.lock` | `uv sync --locked` fails on drift |
+| Code → Commit | Type hints and tests | ruff, mypy and pytest, cheapest first |
+
+### 9.4 It works... so what breaks next?
+
+* No library here was added for its own sake.
+* Each one fixes a problem that appeared once the previous step worked.
+
+::: {.diagram}
+```{mermaid}
+flowchart TB
+    A["Endpoint works"] -->|"bad input reaches the LLM"| B["pydantic · 3.2"]
+    B -->|"the LLM forgets every turn"| C["History in the DB · 3.4"]
+    C -->|"the schema must change"| D["Alembic · 3.6"]
+    D -->|"works on one laptop only"| E["uv.lock · 5"]
+    E -->|"SQLite isn't durable or shared"| F["PostgreSQL · 6"]
+    F -->|"one server hits a ceiling"| G["Fargate or Lambda · 8"]
+    G -->|"Lambda exhausts connections"| H["RDS Proxy · 8.4"]
+```
+:::
+
+### 9.5 The takeaway
+
+* The model was the easiest part to swap: moving from Ollama to Bedrock changes one function.
+* The database came next: moving from SQLite to PostgreSQL changes one environment variable.
+* The real engineering lies in the boundaries between client, server and database.
+* The smallest set of building blocks that solves today's problem wins, provided it does not close off the next step.
+
+---
+
+## 10. Technical glossary
+
+### 10.1 Python libraries and developer tools
+
+| Tool | Type | Description |
+|---|---|---|
+| [uv](https://docs.astral.sh/uv/) | Package & project manager | Creates the virtual environment, manages dependencies, and pins exact versions in `uv.lock`. |
+| [FastAPI](https://fastapi.tiangolo.com/) | Python web framework | Builds HTTP APIs from type-annotated Python functions and generates OpenAPI docs automatically. |
+| [Uvicorn](https://www.uvicorn.org/) | ASGI server | Runs the FastAPI app and serves its HTTP requests. |
+| [pydantic](https://docs.pydantic.dev/) | Python library | Validates incoming data and serialises outgoing data using type-annotated models. |
+| [ollama-python](https://github.com/ollama/ollama-python) | Python client library | Sends chat messages from Python to a locally running Ollama model. |
+| [SQLAlchemy](https://docs.sqlalchemy.org/) | Python ORM & SQL toolkit | Defines database tables as Python classes and queries whichever database the URL points to. |
+| [Alembic](https://alembic.sqlalchemy.org/) | Migration tool | Turns each schema change into a versioned, reviewable migration script. |
+| [psycopg 3](https://www.psycopg.org/psycopg3/docs/) | PostgreSQL driver | Sends SQLAlchemy's queries to PostgreSQL. |
+| [ruff](https://docs.astral.sh/ruff/) | Linter & formatter | Finds style issues and likely bugs and formats code in one very fast tool. |
+| [mypy](https://mypy.readthedocs.io/) | Static type checker | Checks, before the code runs, that it respects the declared types. |
+| [types-* stubs](https://mypy.readthedocs.io/en/stable/running_mypy.html#missing-imports) | Type stub packages | Add type information for libraries that do not ship their own, so mypy can check them. |
+| [pytest](https://docs.pytest.org/) | Test framework | Discovers and runs tests to show the app behaves as expected. |
+| [HTTPX](https://www.python-httpx.org/) | HTTP client library | Powers FastAPI's `TestClient`, which calls the app in tests without starting a server. |
+| [embedded-postgres](https://pypi.org/project/embedded-postgres/) | Python package | Ships PostgreSQL binaries as a wheel for local development without Docker. |
+| [Mangum](https://github.com/Kludex/mangum) | Python adapter | Translates AWS Lambda events into ASGI calls so FastAPI can run on Lambda. |
+
+### 10.2 Runtimes, databases and infrastructure tools
+
+| Tool | Type | Description |
+|---|---|---|
+| [Ollama](https://ollama.com/) | Local LLM runtime | Downloads and serves open-weight LLMs on a local machine. |
+| [SQLite](https://www.sqlite.org/) | File-based database | Stores data in a single local file with no setup, which suits early development. |
+| [PostgreSQL](https://www.postgresql.org/) | Relational database | Durable, production-grade database that stores sessions and messages. |
+| [Docker](https://docs.docker.com/) | Container platform | Packages the app or PostgreSQL into portable containers that run the same everywhere. |
+| [Nginx](https://nginx.org/) | Reverse proxy / web server | Sits in front of Uvicorn on EC2, handling TLS and forwarding requests to the app. |
+| [curl](https://curl.se/) | Command-line HTTP client | Sends test requests to the running API from the terminal. |
+| [AWS Lambda Web Adapter](https://github.com/awslabs/aws-lambda-web-adapter) | Lambda extension | Lets an ordinary web app run on Lambda without code changes. |
+
+### 10.3 AWS services
+
+| Tool | Type | Description |
+|---|---|---|
+| [Amazon EC2](https://aws.amazon.com/ec2/) | Virtual machines | Rents virtual servers on which the app is installed and run. |
+| [Amazon ECR](https://aws.amazon.com/ecr/) | Container registry | Stores the Docker images that ECS or Lambda pull and run. |
+| [Amazon ECS](https://aws.amazon.com/ecs/) | Container orchestrator | Runs containers as a long-lived service and keeps them healthy. |
+| [AWS Fargate](https://aws.amazon.com/fargate/) | Serverless container compute | Runs ECS containers without managing the underlying servers. |
+| [ECS Express Mode](https://docs.aws.amazon.com/apprunner/latest/dg/apprunner-availability-change.html) | ECS deployment mode | Sets up a Fargate service, load balancer, autoscaling and networking from a container image. |
+| [AWS App Runner](https://aws.amazon.com/apprunner/) | Managed container service | Simple container hosting, now closed to new customers in favour of ECS Express Mode. |
+| [Application Load Balancer](https://aws.amazon.com/elasticloadbalancing/application-load-balancer/) | Load balancer | Spreads incoming HTTP traffic across healthy containers. |
+| [AWS Lambda](https://aws.amazon.com/lambda/) | Serverless functions | Runs code per request, bills per use and scales to zero when idle. |
+| [Amazon API Gateway](https://aws.amazon.com/api-gateway/) | Managed API front door | Gives Lambda a public HTTP endpoint with routing, throttling and auth. |
+| [Lambda Function URLs](https://docs.aws.amazon.com/lambda/latest/dg/urls-configuration.html) | Built-in HTTPS endpoint | A simpler alternative to API Gateway that gives a function its own direct URL. |
+| [Amazon RDS for PostgreSQL](https://aws.amazon.com/rds/postgresql/) | Managed database | Runs PostgreSQL with AWS handling backups, patching and failover. |
+| [Amazon RDS Proxy](https://aws.amazon.com/rds/proxy/) | Managed connection pooler | Lets many Lambda functions share a small pool of database connections. |
+| [AWS Secrets Manager](https://aws.amazon.com/secrets-manager/) | Secrets store | Holds database passwords and API keys outside the code and rotates them. |
+| [Amazon Bedrock](https://aws.amazon.com/bedrock/) | Managed LLM API | Serves hosted foundation models in AWS in place of a self-run Ollama. |
+
+---
+
+## Appendix A. What is an ASGI server?
+
+* An **ASGI server** is the program that listens on the network, accepts HTTP requests, and passes each one to a Python app in a standard format.
+* In this post, **Uvicorn** is the server and **FastAPI** is the app.
+
+### A.1 Why one is needed
+
+* FastAPI code only defines what should happen for `/chat` or `/health`; it does not listen on a port.
+* Something has to open port 8000, read the raw HTTP bytes, and hand them to the app as a request.
+* That something is the ASGI server.
+
+::: {.diagram}
+```{mermaid}
+flowchart LR
+    C["Client<br/>curl / browser"] -->|raw HTTP over the network| U["Uvicorn<br/>ASGI server"]
+    U -->|standard Python call| F["FastAPI app<br/>application code"]
+    F -->|response| U
+    U -->|HTTP response| C
+```
+:::
+
+### A.2 A simple analogy
+
+* **Uvicorn is the waiter.** It takes orders at the door and brings food back to the table.
+* **FastAPI is the chef.** It only cooks and never talks to customers directly.
+* **ASGI is the order-ticket format.** Every waiter and every chef agree on it.
+* Because of that agreement, Uvicorn can be swapped for another ASGI server, such as Hypercorn, without changing the app.
+
+### A.3 What "ASGI" stands for
+
+* **A**synchronous **S**erver **G**ateway **I**nterface.
+* It is a standard contract between Python web servers and Python web apps.
+* It succeeded an older standard, **WSGI**, used by Flask and classic Django.
+
+| | WSGI (older) | ASGI (newer) |
+|---|---|---|
+| Style | Synchronous: one request at a time per worker | Asynchronous: one worker can juggle many requests |
+| Protocols | HTTP only | HTTP, WebSockets, Server-Sent Events |
+| Example servers | Gunicorn | Uvicorn, Hypercorn |
+
+### A.4 Why "asynchronous" matters for an LLM app
+
+* An LLM call can take several seconds, during which the code is mostly waiting.
+* An ASGI server can serve other requests while one is waiting, instead of sitting idle.
+* ASGI also supports streaming protocols such as Server-Sent Events, for answers streamed token by token later.
+
+::: {.diagram}
+```{mermaid}
+sequenceDiagram
+    participant U as Uvicorn
+    participant A as Request A
+    participant B as Request B
+    U->>A: start, call the LLM
+    Note over A: waiting on the LLM...
+    U->>B: serve /health meanwhile
+    B-->>U: done
+    A-->>U: LLM answered, done
+```
+:::
+
+### A.5 Where it appears in this post
+
+* **Local development:** `uv run fastapi dev main.py` starts Uvicorn automatically.
+* **EC2:** Nginx sits in front and handles TLS, then forwards requests to Uvicorn, which calls FastAPI.
+* **ECS Fargate:** the container runs Uvicorn, and the load balancer sends traffic to it.
+* **Lambda:** there is no long-running server; Mangum translates each Lambda event into an ASGI call, so FastAPI runs unchanged.
+
+::: {.diagram}
+```{mermaid}
+flowchart LR
+    N["Nginx<br/>front door, TLS"] --> U["Uvicorn<br/>ASGI server"] --> F["FastAPI<br/>application"]
+    L[Lambda event] --> M["Mangum<br/>adapter"] --> F
+```
+:::
+
+* In one line: **Uvicorn speaks HTTP to the outside world and ASGI to the FastAPI application.**
