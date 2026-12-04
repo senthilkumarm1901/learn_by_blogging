@@ -1,0 +1,2188 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Senthil Kumar">
+<meta name="dcterms.date" content="2026-12-03">
+<meta name="description" content="A minimal, stateful Python LLM service dissected layer by layer, from authoring and guarding to packaging, deployment on AWS, and invocation.">
+
+<title>The Anatomy of a Python LLM Application – Learn by Blogging</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../../">
+<script src="../../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../../site_libs/quarto-html/popper.min.js"></script>
+<script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../../site_libs/bootstrap/bootstrap-9abaca1eff8e6dd5344e1867a1ea5d0b.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script src="../../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+<style>
+/* Make Mermaid diagrams fill the available width instead of shrinking */
+.diagram svg {
+  width: 100% !important;
+  max-width: 100% !important;
+  height: auto !important;
+}
+.diagram { margin: 1.5rem 0 2rem 0; }
+</style>
+
+
+<link rel="stylesheet" href="../../styles.css">
+</head>
+
+<body class="nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top quarto-banner">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../../index.html">
+    <span class="navbar-title">Learn by Blogging</span>
+    </a>
+  </div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../../blog.html"> 
+<span class="menu-text">Blog</span></a>
+  </li>  
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/senthilkumarm1901"> <i class="bi bi-github" role="img">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://www.linkedin.com/in/senthilkumarm1901"> <i class="bi bi-linkedin" role="img">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+            <div id="quarto-search" class="" title="Search"></div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<header id="title-block-header" class="quarto-title-block default page-columns page-full">
+  <div class="quarto-title-banner page-columns page-full">
+    <div class="quarto-title column-body">
+      <h1 class="title">The Anatomy of a Python LLM Application</h1>
+            <p class="subtitle lead">How a minimal, stateful LLM service is authored, guarded, packaged, deployed, and invoked</p>
+                  <div>
+        <div class="description">
+          A minimal, stateful Python LLM service dissected layer by layer, from authoring and guarding to packaging, deployment on AWS, and invocation.
+        </div>
+      </div>
+                          <div class="quarto-categories">
+                <div class="quarto-category">Architecture</div>
+                <div class="quarto-category">Python</div>
+                <div class="quarto-category">LLM</div>
+                <div class="quarto-category">AWS</div>
+              </div>
+                  </div>
+  </div>
+    
+  
+  <div class="quarto-title-meta">
+
+      <div>
+      <div class="quarto-title-meta-heading">Author</div>
+      <div class="quarto-title-meta-contents">
+               <p>Senthil Kumar </p>
+            </div>
+    </div>
+      
+      <div>
+      <div class="quarto-title-meta-heading">Published</div>
+      <div class="quarto-title-meta-contents">
+        <p class="date">December 3, 2026</p>
+      </div>
+    </div>
+    
+      
+    </div>
+    
+  
+  </header><div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#what-is-being-built" id="toc-what-is-being-built" class="nav-link active" data-scroll-target="#what-is-being-built">1. What is being built</a>
+  <ul class="collapse">
+  <li><a href="#why-a-chatbot-is-the-specimen-not-the-subject" id="toc-why-a-chatbot-is-the-specimen-not-the-subject" class="nav-link" data-scroll-target="#why-a-chatbot-is-the-specimen-not-the-subject">1.1 Why a chatbot is the specimen, not the subject</a></li>
+  <li><a href="#the-harness-without-the-bells-and-whistles" id="toc-the-harness-without-the-bells-and-whistles" class="nav-link" data-scroll-target="#the-harness-without-the-bells-and-whistles">1.2 The harness, without the bells and whistles</a></li>
+  <li><a href="#the-system-in-one-picture" id="toc-the-system-in-one-picture" class="nav-link" data-scroll-target="#the-system-in-one-picture">1.3 The system in one picture</a></li>
+  <li><a href="#the-lifecycle-followed" id="toc-the-lifecycle-followed" class="nav-link" data-scroll-target="#the-lifecycle-followed">1.4 The lifecycle followed</a></li>
+  </ul></li>
+  <li><a href="#setup-one-command-before-any-code" id="toc-setup-one-command-before-any-code" class="nav-link" data-scroll-target="#setup-one-command-before-any-code">2. Setup: one command before any code</a></li>
+  <li><a href="#author-define-shape-before-behaviour" id="toc-author-define-shape-before-behaviour" class="nav-link" data-scroll-target="#author-define-shape-before-behaviour">3. Author: define shape before behaviour</a>
+  <ul class="collapse">
+  <li><a href="#fastapi-uvicorn-a-working-endpoint" id="toc-fastapi-uvicorn-a-working-endpoint" class="nav-link" data-scroll-target="#fastapi-uvicorn-a-working-endpoint">3.1 FastAPI + Uvicorn: a working endpoint</a></li>
+  <li><a href="#pydantic-validation-at-the-boundary" id="toc-pydantic-validation-at-the-boundary" class="nav-link" data-scroll-target="#pydantic-validation-at-the-boundary">3.2 pydantic: validation at the boundary</a></li>
+  <li><a href="#sqlalchemy-the-schema-as-python" id="toc-sqlalchemy-the-schema-as-python" class="nav-link" data-scroll-target="#sqlalchemy-the-schema-as-python">3.3 SQLAlchemy: the schema as Python</a></li>
+  <li><a href="#session-history-how-one-chat-window-remembers" id="toc-session-history-how-one-chat-window-remembers" class="nav-link" data-scroll-target="#session-history-how-one-chat-window-remembers">3.4 Session history: how one chat window remembers</a></li>
+  <li><a href="#other-sessions-kept-brief" id="toc-other-sessions-kept-brief" class="nav-link" data-scroll-target="#other-sessions-kept-brief">3.5 Other sessions: kept brief</a></li>
+  <li><a href="#alembic-versioned-schema-changes" id="toc-alembic-versioned-schema-changes" class="nav-link" data-scroll-target="#alembic-versioned-schema-changes">3.6 Alembic: versioned schema changes</a></li>
+  </ul></li>
+  <li><a href="#guard-fail-while-building-rectify-before-production" id="toc-guard-fail-while-building-rectify-before-production" class="nav-link" data-scroll-target="#guard-fail-while-building-rectify-before-production">4. Guard: fail while building, rectify before production</a>
+  <ul class="collapse">
+  <li><a href="#ruff-lint-and-format-in-one-tool" id="toc-ruff-lint-and-format-in-one-tool" class="nav-link" data-scroll-target="#ruff-lint-and-format-in-one-tool">4.1 ruff: lint and format in one tool</a></li>
+  <li><a href="#mypy-check-the-declared-contracts" id="toc-mypy-check-the-declared-contracts" class="nav-link" data-scroll-target="#mypy-check-the-declared-contracts">4.2 mypy: check the declared contracts</a></li>
+  <li><a href="#pytest-prove-the-behaviour" id="toc-pytest-prove-the-behaviour" class="nav-link" data-scroll-target="#pytest-prove-the-behaviour">4.3 pytest: prove the behaviour</a></li>
+  </ul></li>
+  <li><a href="#package-pin-exactly-what-runs" id="toc-package-pin-exactly-what-runs" class="nav-link" data-scroll-target="#package-pin-exactly-what-runs">5. Package: pin exactly what runs</a></li>
+  <li><a href="#run-on-postgresql-move-the-schema-then-the-code" id="toc-run-on-postgresql-move-the-schema-then-the-code" class="nav-link" data-scroll-target="#run-on-postgresql-move-the-schema-then-the-code">6. Run on PostgreSQL: move the schema, then the code</a>
+  <ul class="collapse">
+  <li><a href="#run-postgresql" id="toc-run-postgresql" class="nav-link" data-scroll-target="#run-postgresql">6.1 Run PostgreSQL</a></li>
+  <li><a href="#point-the-app-at-it-the-only-line-that-changes" id="toc-point-the-app-at-it-the-only-line-that-changes" class="nav-link" data-scroll-target="#point-the-app-at-it-the-only-line-that-changes">6.2 Point the app at it: the only line that changes</a></li>
+  <li><a href="#migrate-then-serve" id="toc-migrate-then-serve" class="nav-link" data-scroll-target="#migrate-then-serve">6.3 Migrate, then serve</a></li>
+  </ul></li>
+  <li><a href="#invoke-the-live-request-path" id="toc-invoke-the-live-request-path" class="nav-link" data-scroll-target="#invoke-the-live-request-path">7. Invoke: the live request path</a></li>
+  <li><a href="#deploy-to-aws-monolith-vs-serverless" id="toc-deploy-to-aws-monolith-vs-serverless" class="nav-link" data-scroll-target="#deploy-to-aws-monolith-vs-serverless">8. Deploy to AWS: monolith vs serverless</a>
+  <ul class="collapse">
+  <li><a href="#what-changes-when-the-app-leaves-the-laptop" id="toc-what-changes-when-the-app-leaves-the-laptop" class="nav-link" data-scroll-target="#what-changes-when-the-app-leaves-the-laptop">8.1 What changes when the app leaves the laptop</a></li>
+  <li><a href="#option-a-monolith-on-ec2" id="toc-option-a-monolith-on-ec2" class="nav-link" data-scroll-target="#option-a-monolith-on-ec2">8.2 Option A — Monolith on EC2</a></li>
+  <li><a href="#option-b-monolith-in-containers-ecs-on-fargate" id="toc-option-b-monolith-in-containers-ecs-on-fargate" class="nav-link" data-scroll-target="#option-b-monolith-in-containers-ecs-on-fargate">8.3 Option B — Monolith in containers (ECS on Fargate)</a></li>
+  <li><a href="#option-c-serverless-on-aws-lambda" id="toc-option-c-serverless-on-aws-lambda" class="nav-link" data-scroll-target="#option-c-serverless-on-aws-lambda">8.4 Option C — Serverless on AWS Lambda</a></li>
+  <li><a href="#side-by-side" id="toc-side-by-side" class="nav-link" data-scroll-target="#side-by-side">8.5 Side by side</a></li>
+  <li><a href="#a-pragmatic-choice" id="toc-a-pragmatic-choice" class="nav-link" data-scroll-target="#a-pragmatic-choice">8.6 A pragmatic choice</a></li>
+  </ul></li>
+  <li><a href="#conclusion-it-is-still-client-server-database" id="toc-conclusion-it-is-still-client-server-database" class="nav-link" data-scroll-target="#conclusion-it-is-still-client-server-database">9. Conclusion: it is still client, server, database</a>
+  <ul class="collapse">
+  <li><a href="#recap" id="toc-recap" class="nav-link" data-scroll-target="#recap">9.1 Recap</a></li>
+  <li><a href="#take-away-the-llm-and-the-anatomy-is-familiar" id="toc-take-away-the-llm-and-the-anatomy-is-familiar" class="nav-link" data-scroll-target="#take-away-the-llm-and-the-anatomy-is-familiar">9.2 Take away the LLM, and the anatomy is familiar</a></li>
+  <li><a href="#every-tool-protects-a-boundary" id="toc-every-tool-protects-a-boundary" class="nav-link" data-scroll-target="#every-tool-protects-a-boundary">9.3 Every tool protects a boundary</a></li>
+  <li><a href="#it-works-so-what-breaks-next" id="toc-it-works-so-what-breaks-next" class="nav-link" data-scroll-target="#it-works-so-what-breaks-next">9.4 It works… so what breaks next?</a></li>
+  <li><a href="#the-takeaway" id="toc-the-takeaway" class="nav-link" data-scroll-target="#the-takeaway">9.5 The takeaway</a></li>
+  </ul></li>
+  <li><a href="#technical-glossary" id="toc-technical-glossary" class="nav-link" data-scroll-target="#technical-glossary">10. Technical glossary</a>
+  <ul class="collapse">
+  <li><a href="#python-libraries-and-developer-tools" id="toc-python-libraries-and-developer-tools" class="nav-link" data-scroll-target="#python-libraries-and-developer-tools">10.1 Python libraries and developer tools</a></li>
+  <li><a href="#runtimes-databases-and-infrastructure-tools" id="toc-runtimes-databases-and-infrastructure-tools" class="nav-link" data-scroll-target="#runtimes-databases-and-infrastructure-tools">10.2 Runtimes, databases and infrastructure tools</a></li>
+  <li><a href="#aws-services" id="toc-aws-services" class="nav-link" data-scroll-target="#aws-services">10.3 AWS services</a></li>
+  </ul></li>
+  <li><a href="#appendix-a.-what-is-an-asgi-server" id="toc-appendix-a.-what-is-an-asgi-server" class="nav-link" data-scroll-target="#appendix-a.-what-is-an-asgi-server">Appendix A. What is an ASGI server?</a>
+  <ul class="collapse">
+  <li><a href="#a.1-why-one-is-needed" id="toc-a.1-why-one-is-needed" class="nav-link" data-scroll-target="#a.1-why-one-is-needed">A.1 Why one is needed</a></li>
+  <li><a href="#a.2-a-simple-analogy" id="toc-a.2-a-simple-analogy" class="nav-link" data-scroll-target="#a.2-a-simple-analogy">A.2 A simple analogy</a></li>
+  <li><a href="#a.3-what-asgi-stands-for" id="toc-a.3-what-asgi-stands-for" class="nav-link" data-scroll-target="#a.3-what-asgi-stands-for">A.3 What “ASGI” stands for</a></li>
+  <li><a href="#a.4-why-asynchronous-matters-for-an-llm-app" id="toc-a.4-why-asynchronous-matters-for-an-llm-app" class="nav-link" data-scroll-target="#a.4-why-asynchronous-matters-for-an-llm-app">A.4 Why “asynchronous” matters for an LLM app</a></li>
+  <li><a href="#a.5-where-it-appears-in-this-post" id="toc-a.5-where-it-appears-in-this-post" class="nav-link" data-scroll-target="#a.5-where-it-appears-in-this-post">A.5 Where it appears in this post</a></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content quarto-banner-title-block" id="quarto-document-content" tabindex="-1">
+
+
+
+
+
+<section id="what-is-being-built" class="level2">
+<h2 class="anchored" data-anchor-id="what-is-being-built">1. What is being built</h2>
+<ul>
+<li>A small LLM-based Chat app service
+<ul>
+<li>with the inclusion of a bare-minimum set of Python libraries to build such a Chat app</li>
+</ul></li>
+</ul>
+<section id="why-a-chatbot-is-the-specimen-not-the-subject" class="level3">
+<h3 class="anchored" data-anchor-id="why-a-chatbot-is-the-specimen-not-the-subject">1.1 Why a chatbot is the specimen, not the subject</h3>
+<ul>
+<li>This post covers <strong>the anatomy of an LLM application</strong>, not chat UX.</li>
+<li>A chatbot is simply the smallest LLM application that has <strong>state</strong>.</li>
+<li>State is what forces a schema, a database, migrations, and real deployment choices.</li>
+<li>A stateless “ask the LLM once” endpoint would never justify half the libraries here.</li>
+</ul>
+</section>
+<section id="the-harness-without-the-bells-and-whistles" class="level3">
+<h3 class="anchored" data-anchor-id="the-harness-without-the-bells-and-whistles">1.2 The harness, without the bells and whistles</h3>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>In scope</th>
+<th>Out of scope</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>One HTTP endpoint that calls an LLM</td>
+<td>Frontend / chat UI</td>
+</tr>
+<tr class="even">
+<td>Session history inside one chat window</td>
+<td>Streaming (SSE), WebSockets</td>
+</tr>
+<tr class="odd">
+<td>A brief list of past sessions</td>
+<td>RAG, agents, tools, guardrail models</td>
+</tr>
+<tr class="even">
+<td>Tests, typing, linting, locking</td>
+<td>Auth, rate limiting, observability</td>
+</tr>
+<tr class="odd">
+<td>A path to AWS</td>
+<td>Multi-region, autoscaling tuning</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="the-system-in-one-picture" class="level3">
+<h3 class="anchored" data-anchor-id="the-system-in-one-picture">1.3 The system in one picture</h3>
+<div class="diagram">
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    C["Client&lt;br/&gt;curl / browser"] --&gt;|HTTP JSON| A["FastAPI app"]
+    A --&gt;|messages| L["LLM&lt;br/&gt;Ollama locally"]
+    A &lt;--&gt;|sessions + messages| D[("Database&lt;br/&gt;SQLite → PostgreSQL")]
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section id="the-lifecycle-followed" class="level3">
+<h3 class="anchored" data-anchor-id="the-lifecycle-followed">1.4 The lifecycle followed</h3>
+<div class="diagram">
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    A[Author] --&gt; G[Guard] --&gt; P[Package] --&gt; D[Deploy] --&gt; I[Invoke]
+    I -.-&gt;|defects feed back| A
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</div>
+<ul>
+<li><strong>Author:</strong> define the shape of data before behaviour.</li>
+<li><strong>Guard:</strong> fail while building, rectify before production</li>
+<li><strong>Package:</strong> pin exactly what runs.</li>
+<li><strong>Deploy:</strong> move the schema, then the code.</li>
+<li><strong>Invoke:</strong> exercise the live request path.</li>
+</ul>
+<hr>
+</section>
+</section>
+<section id="setup-one-command-before-any-code" class="level2">
+<h2 class="anchored" data-anchor-id="setup-one-command-before-any-code">2. Setup: one command before any code</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> init llm-app <span class="at">--bare</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> llm-app</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> add <span class="st">"fastapi[standard]"</span> ollama</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li><a href="https://docs.astral.sh/uv/guides/projects/"><code>uv</code></a> creates <code>.venv</code>, writes dependencies to <code>pyproject.toml</code>, and records exact versions in <code>uv.lock</code>.</li>
+<li>Both files exist from this moment; Section 5 is about keeping them honest, not creating them.</li>
+<li><a href="https://github.com/ollama/ollama-python"><code>ollama</code></a> is the Python client for a locally running <a href="https://ollama.com/">Ollama</a> model.</li>
+</ul>
+<hr>
+</section>
+<section id="author-define-shape-before-behaviour" class="level2">
+<h2 class="anchored" data-anchor-id="author-define-shape-before-behaviour">3. Author: define shape before behaviour</h2>
+<div class="diagram">
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    F["FastAPI&lt;br/&gt;endpoint"] --&gt; P["pydantic&lt;br/&gt;request shape"]
+    P --&gt; S["SQLAlchemy&lt;br/&gt;table shape"]
+    S --&gt; AL["Alembic&lt;br/&gt;schema history"]
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</div>
+<section id="fastapi-uvicorn-a-working-endpoint" class="level3">
+<h3 class="anchored" data-anchor-id="fastapi-uvicorn-a-working-endpoint">3.1 FastAPI + Uvicorn: a working endpoint</h3>
+<ul>
+<li><strong>What:</strong> <a href="https://fastapi.tiangolo.com/tutorial/first-steps/">FastAPI</a> is the web framework; <a href="https://www.uvicorn.org/">Uvicorn</a> is the ASGI server that runs it (see Appendix A).</li>
+<li><strong>Why first:</strong> a callable endpoint should exist before anything else is added.</li>
+</ul>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># main.py</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> fastapi <span class="im">import</span> FastAPI</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>app <span class="op">=</span> FastAPI()</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="at">@app.get</span>(<span class="st">"/health"</span>)</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> health() <span class="op">-&gt;</span> <span class="bu">dict</span>[<span class="bu">str</span>, <span class="bu">str</span>]:</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">"status"</span>: <span class="st">"ok"</span>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run fastapi dev main.py   <span class="co"># uvicorn under the hood, auto-reload</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li><code>http://127.0.0.1:8000/docs</code> serves interactive OpenAPI docs, with none written by hand.</li>
+</ul>
+</section>
+<section id="pydantic-validation-at-the-boundary" class="level3">
+<h3 class="anchored" data-anchor-id="pydantic-validation-at-the-boundary">3.2 pydantic: validation at the boundary</h3>
+<ul>
+<li><strong>What:</strong> <a href="https://docs.pydantic.dev/latest/concepts/models/">pydantic</a> models parse and validate input and serialise output.</li>
+<li><strong>Why now:</strong> FastAPI reads these models to reject bad requests before application code runs.</li>
+</ul>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co"># main.py (continued)</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> ollama <span class="im">import</span> chat</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pydantic <span class="im">import</span> BaseModel, Field</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>MODEL <span class="op">=</span> <span class="st">"qwen3:8b"</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ChatRequest(BaseModel):</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>    session_id: <span class="bu">str</span> <span class="op">=</span> Field(min_length<span class="op">=</span><span class="dv">1</span>, max_length<span class="op">=</span><span class="dv">64</span>)</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>    question: <span class="bu">str</span> <span class="op">=</span> Field(min_length<span class="op">=</span><span class="dv">1</span>, max_length<span class="op">=</span><span class="dv">2000</span>)</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ChatResponse(BaseModel):</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>    answer: <span class="bu">str</span></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> ask_llm(messages: <span class="bu">list</span>[<span class="bu">dict</span>[<span class="bu">str</span>, <span class="bu">str</span>]]) <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>    response <span class="op">=</span> chat(model<span class="op">=</span>MODEL, messages<span class="op">=</span>messages)</span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> response.message.content <span class="kw">or</span> <span class="st">""</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li><code>ask_llm</code> takes a <strong>list of messages</strong>, not a single question, because history arrives in 3.4.</li>
+<li>An empty question now returns <code>422</code>, and the LLM is never called.</li>
+</ul>
+</section>
+<section id="sqlalchemy-the-schema-as-python" class="level3">
+<h3 class="anchored" data-anchor-id="sqlalchemy-the-schema-as-python">3.3 SQLAlchemy: the schema as Python</h3>
+<ul>
+<li><strong>What:</strong> <a href="https://docs.sqlalchemy.org/en/20/orm/quickstart.html">SQLAlchemy</a> defines tables as Python classes and talks to whichever database the URL points at.</li>
+<li><strong>What it is not:</strong> it does not create a database server.</li>
+<li><strong>The key move:</strong> start on SQLite (zero setup); Section 6 switches to PostgreSQL by changing only the URL.</li>
+</ul>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> add sqlalchemy</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co"># db.py</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> os</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> datetime <span class="im">import</span> datetime</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sqlalchemy <span class="im">import</span> DateTime, ForeignKey, String, Text, create_engine, func</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sqlalchemy.orm <span class="im">import</span> DeclarativeBase, Mapped, mapped_column</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>DATABASE_URL <span class="op">=</span> os.getenv(<span class="st">"DATABASE_URL"</span>, <span class="st">"sqlite:///./app.db"</span>)</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>engine <span class="op">=</span> create_engine(DATABASE_URL)</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Base(DeclarativeBase):</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">pass</span></span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ChatSession(Base):</span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>    __tablename__ <span class="op">=</span> <span class="st">"sessions"</span></span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>    <span class="bu">id</span>: Mapped[<span class="bu">str</span>] <span class="op">=</span> mapped_column(String(<span class="dv">64</span>), primary_key<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>    title: Mapped[<span class="bu">str</span>] <span class="op">=</span> mapped_column(String(<span class="dv">120</span>))</span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>    created_at: Mapped[datetime] <span class="op">=</span> mapped_column(DateTime, server_default<span class="op">=</span>func.now())</span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Message(Base):</span>
+<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a>    __tablename__ <span class="op">=</span> <span class="st">"messages"</span></span>
+<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a>    <span class="bu">id</span>: Mapped[<span class="bu">int</span>] <span class="op">=</span> mapped_column(primary_key<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb6-23"><a href="#cb6-23" aria-hidden="true" tabindex="-1"></a>    session_id: Mapped[<span class="bu">str</span>] <span class="op">=</span> mapped_column(ForeignKey(<span class="st">"sessions.id"</span>), index<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb6-24"><a href="#cb6-24" aria-hidden="true" tabindex="-1"></a>    role: Mapped[<span class="bu">str</span>] <span class="op">=</span> mapped_column(String(<span class="dv">16</span>))   <span class="co"># "user" | "assistant"</span></span>
+<span id="cb6-25"><a href="#cb6-25" aria-hidden="true" tabindex="-1"></a>    content: Mapped[<span class="bu">str</span>] <span class="op">=</span> mapped_column(Text)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="diagram">
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">erDiagram
+    SESSIONS ||--o{ MESSAGES : contains
+    SESSIONS {
+        string id PK
+        string title
+        datetime created_at
+    }
+    MESSAGES {
+        int id PK
+        string session_id FK
+        string role
+        text content
+    }
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</div>
+<ul>
+<li><code>Base.metadata.create_all()</code> is deliberately absent from the application; creating tables is Alembic’s job (3.6).</li>
+</ul>
+</section>
+<section id="session-history-how-one-chat-window-remembers" class="level3">
+<h3 class="anchored" data-anchor-id="session-history-how-one-chat-window-remembers">3.4 Session history: how one chat window remembers</h3>
+<ul>
+<li><strong>The core fact:</strong> the LLM is stateless; it only “remembers” what is resent on every call.</li>
+<li><strong>The harness’s job:</strong> rebuild the conversation from the database on each request.</li>
+</ul>
+<div class="diagram">
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">sequenceDiagram
+    participant C as Client
+    participant A as FastAPI
+    participant D as Database
+    participant L as LLM
+    C-&gt;&gt;A: POST /chat {session_id, question}
+    A-&gt;&gt;D: load last N messages for session_id
+    D--&gt;&gt;A: history
+    A-&gt;&gt;L: system + history + new question
+    L--&gt;&gt;A: answer
+    A-&gt;&gt;D: save user turn + assistant turn
+    A--&gt;&gt;C: {answer}
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co"># main.py (continued)</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sqlalchemy <span class="im">import</span> select</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sqlalchemy.orm <span class="im">import</span> Session</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> db <span class="im">import</span> ChatSession, Message, engine</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>SYSTEM_PROMPT <span class="op">=</span> <span class="st">"You are a concise, helpful assistant."</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>MAX_HISTORY_MESSAGES <span class="op">=</span> <span class="dv">20</span>   <span class="co"># last 10 turns</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> load_history(db: Session, session_id: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="bu">list</span>[<span class="bu">dict</span>[<span class="bu">str</span>, <span class="bu">str</span>]]:</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>    rows <span class="op">=</span> db.scalars(</span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>        select(Message)</span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>        .where(Message.session_id <span class="op">==</span> session_id)</span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>        .order_by(Message.<span class="bu">id</span>.desc())</span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>        .limit(MAX_HISTORY_MESSAGES)</span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>    ).<span class="bu">all</span>()</span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> [{<span class="st">"role"</span>: m.role, <span class="st">"content"</span>: m.content} <span class="cf">for</span> m <span class="kw">in</span> <span class="bu">reversed</span>(rows)]</span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a><span class="at">@app.post</span>(<span class="st">"/chat"</span>, response_model<span class="op">=</span>ChatResponse)</span>
+<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> chat_endpoint(req: ChatRequest) <span class="op">-&gt;</span> ChatResponse:</span>
+<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a>    <span class="cf">with</span> Session(engine) <span class="im">as</span> db:</span>
+<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> db.get(ChatSession, req.session_id) <span class="kw">is</span> <span class="va">None</span>:</span>
+<span id="cb7-23"><a href="#cb7-23" aria-hidden="true" tabindex="-1"></a>            db.add(ChatSession(<span class="bu">id</span><span class="op">=</span>req.session_id, title<span class="op">=</span>req.question[:<span class="dv">120</span>]))</span>
+<span id="cb7-24"><a href="#cb7-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-25"><a href="#cb7-25" aria-hidden="true" tabindex="-1"></a>        messages <span class="op">=</span> [</span>
+<span id="cb7-26"><a href="#cb7-26" aria-hidden="true" tabindex="-1"></a>            {<span class="st">"role"</span>: <span class="st">"system"</span>, <span class="st">"content"</span>: SYSTEM_PROMPT},</span>
+<span id="cb7-27"><a href="#cb7-27" aria-hidden="true" tabindex="-1"></a>            <span class="op">*</span>load_history(db, req.session_id),</span>
+<span id="cb7-28"><a href="#cb7-28" aria-hidden="true" tabindex="-1"></a>            {<span class="st">"role"</span>: <span class="st">"user"</span>, <span class="st">"content"</span>: req.question},</span>
+<span id="cb7-29"><a href="#cb7-29" aria-hidden="true" tabindex="-1"></a>        ]</span>
+<span id="cb7-30"><a href="#cb7-30" aria-hidden="true" tabindex="-1"></a>        answer <span class="op">=</span> ask_llm(messages)</span>
+<span id="cb7-31"><a href="#cb7-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-32"><a href="#cb7-32" aria-hidden="true" tabindex="-1"></a>        db.add_all([</span>
+<span id="cb7-33"><a href="#cb7-33" aria-hidden="true" tabindex="-1"></a>            Message(session_id<span class="op">=</span>req.session_id, role<span class="op">=</span><span class="st">"user"</span>, content<span class="op">=</span>req.question),</span>
+<span id="cb7-34"><a href="#cb7-34" aria-hidden="true" tabindex="-1"></a>            Message(session_id<span class="op">=</span>req.session_id, role<span class="op">=</span><span class="st">"assistant"</span>, content<span class="op">=</span>answer),</span>
+<span id="cb7-35"><a href="#cb7-35" aria-hidden="true" tabindex="-1"></a>        ])</span>
+<span id="cb7-36"><a href="#cb7-36" aria-hidden="true" tabindex="-1"></a>        db.commit()</span>
+<span id="cb7-37"><a href="#cb7-37" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> ChatResponse(answer<span class="op">=</span>answer)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>What the LLM actually receives on turn 3:</p>
+<div class="diagram">
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TB
+    S[system prompt] --&gt; H1[user: turn 1] --&gt; A1[assistant: turn 1]
+    A1 --&gt; H2[user: turn 2] --&gt; A2[assistant: turn 2]
+    A2 --&gt; Q[user: turn 3 — new question]
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</div>
+<p>Design choices worth naming:</p>
+<ul>
+<li><strong>History lives in the database, not in server memory.</strong>
+<ul>
+<li>Any process, container, or Lambda can serve the next turn.</li>
+<li>This single decision keeps every deployment option in Section 8 open.</li>
+</ul></li>
+<li><strong>The window is trimmed (<code>MAX_HISTORY_MESSAGES</code>).</strong>
+<ul>
+<li>Context windows are finite and tokens cost money.</li>
+<li>Counting messages is the simplest trim; token-based trimming or summarisation are later refinements.</li>
+</ul></li>
+<li><strong>The system prompt is never stored.</strong>
+<ul>
+<li>It is prepended per request, so changing it does not require rewriting history.</li>
+</ul></li>
+<li><strong>Both turns are saved only after the LLM succeeds.</strong>
+<ul>
+<li>A failed LLM call leaves no half-written turn behind.</li>
+</ul></li>
+</ul>
+</section>
+<section id="other-sessions-kept-brief" class="level3">
+<h3 class="anchored" data-anchor-id="other-sessions-kept-brief">3.5 Other sessions: kept brief</h3>
+<ul>
+<li>The <code>sessions</code> table is all a “past chats” sidebar needs.</li>
+<li>Each title is the first question, truncated; no LLM-generated titles.</li>
+</ul>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="at">@app.get</span>(<span class="st">"/sessions"</span>)</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> list_sessions() <span class="op">-&gt;</span> <span class="bu">list</span>[<span class="bu">dict</span>[<span class="bu">str</span>, <span class="bu">str</span>]]:</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">with</span> Session(engine) <span class="im">as</span> db:</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>        rows <span class="op">=</span> db.scalars(select(ChatSession).order_by(ChatSession.created_at.desc())).<span class="bu">all</span>()</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> [{<span class="st">"id"</span>: s.<span class="bu">id</span>, <span class="st">"title"</span>: s.title} <span class="cf">for</span> s <span class="kw">in</span> rows]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="alembic-versioned-schema-changes" class="level3">
+<h3 class="anchored" data-anchor-id="alembic-versioned-schema-changes">3.6 Alembic: versioned schema changes</h3>
+<ul>
+<li><strong>What:</strong> <a href="https://alembic.sqlalchemy.org/en/latest/tutorial.html">Alembic</a> turns every schema change into a versioned, reviewable script.</li>
+<li><strong>Why not <code>create_all</code>:</strong> it can create tables but can never safely change them later.</li>
+</ul>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> add alembic</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run alembic init migrations</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li>In <code>migrations/env.py</code>, <code>target_metadata</code> is set to <code>Base.metadata</code>.</li>
+<li>The URL is read from <code>DATABASE_URL</code> instead of being hard-coded in <code>alembic.ini</code>.</li>
+<li><code>render_as_batch=True</code> is passed to <code>context.configure(...)</code>, which <a href="https://alembic.sqlalchemy.org/en/latest/batch.html">SQLite needs for ALTER operations</a>.</li>
+</ul>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run alembic revision <span class="at">--autogenerate</span> <span class="at">-m</span> <span class="st">"create sessions and messages"</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run alembic upgrade head</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li>⚠️ An autogenerated script must be read before it is applied; it is a draft, not a verdict.</li>
+</ul>
+<hr>
+</section>
+</section>
+<section id="guard-fail-while-building-rectify-before-production" class="level2">
+<h2 class="anchored" data-anchor-id="guard-fail-while-building-rectify-before-production">4. Guard: fail while building, rectify before production</h2>
+<div class="diagram">
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    R["ruff&lt;br/&gt;milliseconds"] --&gt; M["mypy&lt;br/&gt;seconds"] --&gt; T["pytest&lt;br/&gt;slower"]
+    R -.-&gt;|fail| X[Fix code]
+    M -.-&gt;|fail| X
+    T -.-&gt;|fail| X
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</div>
+<ul>
+<li>The gates run cheapest-first, so the fast ones fail fast.</li>
+</ul>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> add <span class="at">--dev</span> ruff mypy pytest httpx</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<section id="ruff-lint-and-format-in-one-tool" class="level3">
+<h3 class="anchored" data-anchor-id="ruff-lint-and-format-in-one-tool">4.1 ruff: lint and format in one tool</h3>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run ruff check <span class="at">--fix</span> .</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run ruff format .</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li><a href="https://docs.astral.sh/ruff/">ruff</a> checks only <code>E</code> and <code>F</code> rules out of the box.</li>
+<li>Enabling <code>I</code> (import sorting), <code>UP</code> (modern syntax), and <code>B</code> (likely bugs) from the <a href="https://docs.astral.sh/ruff/rules/">rule list</a> is where it starts to pay off:</li>
+</ul>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode toml code-with-copy"><code class="sourceCode toml"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="kw">[tool.ruff.lint]</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="dt">select</span> <span class="op">=</span> <span class="op">[</span><span class="st">"E"</span><span class="op">,</span> <span class="st">"F"</span><span class="op">,</span> <span class="st">"I"</span><span class="op">,</span> <span class="st">"UP"</span><span class="op">,</span> <span class="st">"B"</span><span class="op">]</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="mypy-check-the-declared-contracts" class="level3">
+<h3 class="anchored" data-anchor-id="mypy-check-the-declared-contracts">4.2 mypy: check the declared contracts</h3>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run mypy <span class="at">--strict</span> .</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li>pydantic and SQLAlchemy declare the types; <a href="https://mypy.readthedocs.io/">mypy</a> checks that the code respects them.</li>
+<li>Some libraries ship without types and need their <code>types-*</code> stub packages (e.g.&nbsp;<code>types-pyyaml</code>).</li>
+<li>Without stubs, <code>--strict</code> <a href="https://mypy.readthedocs.io/en/stable/running_mypy.html#missing-imports">quietly loses its grip</a> on those imports.</li>
+</ul>
+</section>
+<section id="pytest-prove-the-behaviour" class="level3">
+<h3 class="anchored" data-anchor-id="pytest-prove-the-behaviour">4.3 pytest: prove the behaviour</h3>
+<ul>
+<li><a href="https://docs.pytest.org/en/stable/getting-started.html">pytest</a> runs the tests; FastAPI’s <a href="https://fastapi.tiangolo.com/tutorial/testing/"><code>TestClient</code></a> calls the app without a server.</li>
+<li>The LLM is mocked at the boundary, so unit tests never need Ollama running.</li>
+</ul>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="co"># tests/conftest.py</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> os</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>os.environ[<span class="st">"DATABASE_URL"</span>] <span class="op">=</span> <span class="st">"sqlite:///./test.db"</span></span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> db <span class="im">import</span> Base, engine  <span class="co"># noqa: E402</span></span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>Base.metadata.drop_all(engine)</span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>Base.metadata.create_all(engine)   <span class="co"># acceptable for tests; Alembic owns real databases</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="co"># tests/unit/test_api.py</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> fastapi.testclient <span class="im">import</span> TestClient</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> main</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>client <span class="op">=</span> TestClient(main.app)</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> test_health() <span class="op">-&gt;</span> <span class="va">None</span>:</span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> client.get(<span class="st">"/health"</span>).json() <span class="op">==</span> {<span class="st">"status"</span>: <span class="st">"ok"</span>}</span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> test_empty_question_rejected() <span class="op">-&gt;</span> <span class="va">None</span>:</span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a>    r <span class="op">=</span> client.post(<span class="st">"/chat"</span>, json<span class="op">=</span>{<span class="st">"session_id"</span>: <span class="st">"s1"</span>, <span class="st">"question"</span>: <span class="st">""</span>})</span>
+<span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> r.status_code <span class="op">==</span> <span class="dv">422</span></span>
+<span id="cb16-13"><a href="#cb16-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-14"><a href="#cb16-14" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> test_history_is_resent(monkeypatch) <span class="op">-&gt;</span> <span class="va">None</span>:</span>
+<span id="cb16-15"><a href="#cb16-15" aria-hidden="true" tabindex="-1"></a>    seen: <span class="bu">list</span>[<span class="bu">list</span>[<span class="bu">dict</span>[<span class="bu">str</span>, <span class="bu">str</span>]]] <span class="op">=</span> []</span>
+<span id="cb16-16"><a href="#cb16-16" aria-hidden="true" tabindex="-1"></a>    monkeypatch.<span class="bu">setattr</span>(main, <span class="st">"ask_llm"</span>, <span class="kw">lambda</span> msgs: seen.append(msgs) <span class="kw">or</span> <span class="st">"stubbed"</span>)</span>
+<span id="cb16-17"><a href="#cb16-17" aria-hidden="true" tabindex="-1"></a>    client.post(<span class="st">"/chat"</span>, json<span class="op">=</span>{<span class="st">"session_id"</span>: <span class="st">"s2"</span>, <span class="st">"question"</span>: <span class="st">"first"</span>})</span>
+<span id="cb16-18"><a href="#cb16-18" aria-hidden="true" tabindex="-1"></a>    client.post(<span class="st">"/chat"</span>, json<span class="op">=</span>{<span class="st">"session_id"</span>: <span class="st">"s2"</span>, <span class="st">"question"</span>: <span class="st">"second"</span>})</span>
+<span id="cb16-19"><a href="#cb16-19" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> [m[<span class="st">"content"</span>] <span class="cf">for</span> m <span class="kw">in</span> seen[<span class="dv">1</span>]][<span class="dv">1</span>:] <span class="op">==</span> [<span class="st">"first"</span>, <span class="st">"stubbed"</span>, <span class="st">"second"</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run pytest</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li>The third test proves the harness’s core promise: turn 2 sees turn 1.</li>
+</ul>
+<hr>
+</section>
+</section>
+<section id="package-pin-exactly-what-runs" class="level2">
+<h2 class="anchored" data-anchor-id="package-pin-exactly-what-runs">5. Package: pin exactly what runs</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>File</th>
+<th>Holds</th>
+<th>Analogy</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>pyproject.toml</code></td>
+<td>What was requested: ranges, dependency groups, tool config</td>
+<td>The recipe</td>
+</tr>
+<tr class="even">
+<td><code>uv.lock</code></td>
+<td>What was resolved: exact versions of every package, including transitive ones</td>
+<td>The receipt</td>
+</tr>
+</tbody>
+</table>
+<div class="diagram">
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    P["pyproject.toml&lt;br/&gt;ranges"] --&gt;|uv lock| L["uv.lock&lt;br/&gt;exact versions"]
+    L --&gt;|uv sync --locked| E["Identical env&lt;br/&gt;laptop · CI · container"]
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</div>
+<ul>
+<li>Both files are committed; <code>uv.lock</code> is never edited by hand.</li>
+<li><code>uv.lock</code> is universal: one file covers every OS, architecture, and Python version.</li>
+</ul>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> lock <span class="at">--check</span>              <span class="co"># CI gate: fails if lock and pyproject disagree</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> sync <span class="at">--locked</span> <span class="at">--no-dev</span>    <span class="co"># production install: fail on drift, skip dev tools</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li><code>--locked</code> fails if the lockfile is stale; <code>--frozen</code> installs it as-is without checking.</li>
+<li><code>--locked</code> is the right choice when drift should break the build (<a href="https://docs.astral.sh/uv/concepts/projects/sync/">docs</a>).</li>
+</ul>
+<hr>
+</section>
+<section id="run-on-postgresql-move-the-schema-then-the-code" class="level2">
+<h2 class="anchored" data-anchor-id="run-on-postgresql-move-the-schema-then-the-code">6. Run on PostgreSQL: move the schema, then the code</h2>
+<div class="diagram">
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    S[("SQLite&lt;br/&gt;laptop")] --&gt;|change DATABASE_URL only| P[("PostgreSQL&lt;br/&gt;durable")]
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</div>
+<section id="run-postgresql" class="level3">
+<h3 class="anchored" data-anchor-id="run-postgresql">6.1 Run PostgreSQL</h3>
+<ul>
+<li><strong>Option A — Docker (recommended):</strong> the <a href="https://hub.docker.com/_/postgres">official <code>postgres</code> image</a>.</li>
+</ul>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="ex">docker</span> run <span class="at">-d</span> <span class="at">--name</span> llm-pg <span class="at">-e</span> POSTGRES_PASSWORD=devpass <span class="at">-p</span> 5432:5432 postgres:17</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li><strong>Option B — uv-native, local development only:</strong> <a href="https://pypi.org/project/embedded-postgres/"><code>embedded-postgres</code></a> ships Postgres binaries as a wheel.</li>
+<li>It is a young project and is best kept out of production.</li>
+</ul>
+</section>
+<section id="point-the-app-at-it-the-only-line-that-changes" class="level3">
+<h3 class="anchored" data-anchor-id="point-the-app-at-it-the-only-line-that-changes">6.2 Point the app at it: the only line that changes</h3>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> add <span class="st">"psycopg[binary]"</span></span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">DATABASE_URL</span><span class="op">=</span><span class="st">"postgresql+psycopg://postgres:devpass@localhost:5432/postgres"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li>SQLAlchemy decides <em>what</em> to ask; <a href="https://www.psycopg.org/psycopg3/docs/">psycopg 3</a> is the driver that sends it over the wire.</li>
+<li>SQLite → PostgreSQL with zero code changes is what the abstraction buys.</li>
+</ul>
+</section>
+<section id="migrate-then-serve" class="level3">
+<h3 class="anchored" data-anchor-id="migrate-then-serve">6.3 Migrate, then serve</h3>
+<div class="diagram">
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    M[alembic upgrade head] --&gt; S[fastapi run main.py]
+    S --&gt; R[First request succeeds]
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run alembic upgrade head   <span class="co"># schema first, always</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run fastapi run main.py    <span class="co"># production mode: no reload</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li>Order matters: new code that expects a missing column fails on its first request (<a href="https://fastapi.tiangolo.com/deployment/concepts/">deployment concepts</a>).</li>
+</ul>
+<hr>
+</section>
+</section>
+<section id="invoke-the-live-request-path" class="level2">
+<h2 class="anchored" data-anchor-id="invoke-the-live-request-path">7. Invoke: the live request path</h2>
+<div class="diagram">
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    R[Request] --&gt; V{"pydantic&lt;br/&gt;valid?"}
+    V --&gt;|no| E["422&lt;br/&gt;no LLM call, no DB write"]
+    V --&gt;|yes| H[Load history] --&gt; L[LLM] --&gt; W[Save turns] --&gt; O[200 answer]
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Is it alive?</span></span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> <span class="at">-s</span> http://localhost:8000/health</span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Turn 1</span></span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> <span class="at">-s</span> <span class="at">-X</span> POST http://localhost:8000/chat <span class="at">-H</span> <span class="st">"Content-Type: application/json"</span> <span class="dt">\</span></span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">-d</span> <span class="st">'{"session_id": "s1", "question": "What is retrieval-augmented generation?"}'</span></span>
+<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Turn 2 — relies on history</span></span>
+<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> <span class="at">-s</span> <span class="at">-X</span> POST http://localhost:8000/chat <span class="at">-H</span> <span class="st">"Content-Type: application/json"</span> <span class="dt">\</span></span>
+<span id="cb22-10"><a href="#cb22-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">-d</span> <span class="st">'{"session_id": "s1", "question": "Give a one-line example of it."}'</span></span>
+<span id="cb22-11"><a href="#cb22-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-12"><a href="#cb22-12" aria-hidden="true" tabindex="-1"></a><span class="co"># Bad input — expect 422</span></span>
+<span id="cb22-13"><a href="#cb22-13" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> <span class="at">-s</span> <span class="at">-X</span> POST http://localhost:8000/chat <span class="at">-H</span> <span class="st">"Content-Type: application/json"</span> <span class="dt">\</span></span>
+<span id="cb22-14"><a href="#cb22-14" aria-hidden="true" tabindex="-1"></a>  <span class="at">-d</span> <span class="st">'{"session_id": "s1", "question": ""}'</span></span>
+<span id="cb22-15"><a href="#cb22-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-16"><a href="#cb22-16" aria-hidden="true" tabindex="-1"></a><span class="co"># Past sessions</span></span>
+<span id="cb22-17"><a href="#cb22-17" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> <span class="at">-s</span> http://localhost:8000/sessions</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li>Turn 2 only makes sense because turn 1 was reloaded from the database.</li>
+<li>The bad-input call shows the boundary at work: no LLM call and no database row.</li>
+</ul>
+<hr>
+</section>
+<section id="deploy-to-aws-monolith-vs-serverless" class="level2">
+<h2 class="anchored" data-anchor-id="deploy-to-aws-monolith-vs-serverless">8. Deploy to AWS: monolith vs serverless</h2>
+<section id="what-changes-when-the-app-leaves-the-laptop" class="level3">
+<h3 class="anchored" data-anchor-id="what-changes-when-the-app-leaves-the-laptop">8.1 What changes when the app leaves the laptop</h3>
+<div class="diagram">
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    subgraph Laptop
+        O[Ollama] ~~~ S[("SQLite / Docker PG")] ~~~ E[.env]
+    end
+    subgraph AWS
+        B["Amazon Bedrock&lt;br/&gt;or GPU EC2 + Ollama"] ~~~ R[("Amazon RDS&lt;br/&gt;PostgreSQL")] ~~~ SM[Secrets Manager]
+    end
+    O -.-&gt; B
+    S -.-&gt; R
+    E -.-&gt; SM
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</div>
+<ul>
+<li><strong>The LLM:</strong> only the body of <code>ask_llm</code> changes to call <a href="https://aws.amazon.com/bedrock/">Amazon Bedrock</a>, or Ollama is hosted on a GPU EC2 instance.</li>
+<li><strong>The database:</strong> <code>DATABASE_URL</code> points at <a href="https://aws.amazon.com/rds/postgresql/">Amazon RDS for PostgreSQL</a>.</li>
+<li><strong>Secrets:</strong> credentials move into <a href="https://aws.amazon.com/secrets-manager/">AWS Secrets Manager</a>.</li>
+<li><strong>What does not change:</strong> pydantic models, SQLAlchemy models, Alembic migrations, and tests.</li>
+<li>Because history lives in the database (3.4), the app is stateless and fits every option below.</li>
+</ul>
+</section>
+<section id="option-a-monolith-on-ec2" class="level3">
+<h3 class="anchored" data-anchor-id="option-a-monolith-on-ec2">8.2 Option A — Monolith on EC2</h3>
+<div class="diagram">
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    C[Client] --&gt; N[Nginx on EC2] --&gt; U["Uvicorn workers&lt;br/&gt;FastAPI"] --&gt; R[(RDS)]
+    U --&gt; B[Bedrock]
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</div>
+<ul>
+<li>A VM is provisioned, Python is installed with <code>uv</code>, and Uvicorn runs behind Nginx (<a href="https://blog.primerpy.com/2026/01/08/fastapi/deploy-fastapi-to-aws/">guide</a>).</li>
+<li><strong>Suited to:</strong> full control, long-running processes, and a self-hosted model on the same GPU box.</li>
+<li><strong>The cost:</strong> the team owns patching, process supervision, scaling, and TLS.</li>
+</ul>
+</section>
+<section id="option-b-monolith-in-containers-ecs-on-fargate" class="level3">
+<h3 class="anchored" data-anchor-id="option-b-monolith-in-containers-ecs-on-fargate">8.3 Option B — Monolith in containers (ECS on Fargate)</h3>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode dockerfile code-with-copy"><code class="sourceCode dockerfile"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> python:3.12-slim</span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a><span class="kw">COPY</span> <span class="op">--from=ghcr.io/astral-sh/uv:latest</span> /uv /bin/uv</span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a><span class="kw">WORKDIR</span> /app</span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a><span class="kw">COPY</span> pyproject.toml uv.lock ./</span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a><span class="kw">RUN</span> <span class="ex">uv</span> sync <span class="at">--locked</span> <span class="at">--no-dev</span></span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a><span class="kw">COPY</span> . .</span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a><span class="kw">CMD</span> [<span class="st">"uv"</span>, <span class="st">"run"</span>, <span class="st">"fastapi"</span>, <span class="st">"run"</span>, <span class="st">"main.py"</span>, <span class="st">"--port"</span>, <span class="st">"8000"</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="diagram">
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    C[Client] --&gt; ALB["Application&lt;br/&gt;Load Balancer"] --&gt; T1[Fargate task] &amp; T2[Fargate task]
+    T1 --&gt; R[(RDS)]
+    T2 --&gt; R
+    M["One-off task:&lt;br/&gt;alembic upgrade head"] -.-&gt;|before rollout| R
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</div>
+<ul>
+<li>The same <code>uv.lock</code> becomes the same image on every task.</li>
+<li>A typical setup needs ECR, an ECS service, an ALB, RDS in private subnets, security groups, and IAM roles (<a href="https://encore.dev/articles/deploy-fastapi-to-aws">overview</a>).</li>
+<li><a href="https://docs.aws.amazon.com/apprunner/latest/dg/apprunner-availability-change.html">Amazon ECS Express Mode</a> provisions a Fargate service, ALB, autoscaling, and networking from a container image and two IAM roles.</li>
+<li>AWS App Runner closed to new customers on 30 April 2026, and AWS points new workloads to ECS Express Mode instead (<a href="https://aws.amazon.com/apprunner/">AWS</a>).</li>
+<li>Fargate has no maximum execution time and suits long-lived connections (<a href="https://tomodahinata.com/en/blog/aws-ecs-fargate-vs-lambda-vs-app-runner-compute-selection-guide">comparison</a>).</li>
+<li>Alembic runs as a separate one-off task before traffic shifts, preserving “schema, then code”.</li>
+</ul>
+</section>
+<section id="option-c-serverless-on-aws-lambda" class="level3">
+<h3 class="anchored" data-anchor-id="option-c-serverless-on-aws-lambda">8.4 Option C — Serverless on AWS Lambda</h3>
+<div class="diagram">
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    C[Client] --&gt; G["API Gateway&lt;br/&gt;or Function URL"] --&gt; L["Lambda&lt;br/&gt;FastAPI via adapter"]
+    L --&gt; P[RDS Proxy] --&gt; R[(RDS)]
+    L --&gt; B[Bedrock]
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</div>
+<ul>
+<li>FastAPI runs on Lambda through an adapter such as <a href="https://github.com/Kludex/mangum">Mangum</a> or the <a href="https://github.com/awslabs/aws-lambda-web-adapter">AWS Lambda Web Adapter</a>.</li>
+<li>Billing is per request and duration, with scale-to-zero when idle (<a href="https://jayendrapatil.com/aws-lambda-vs-fargate-vs-app-runner/">comparison</a>).</li>
+<li>Limits matter for LLM apps: a 15-minute maximum run and a 6 MB synchronous payload (<a href="https://tomodahinata.com/en/blog/aws-ecs-fargate-vs-lambda-vs-app-runner-compute-selection-guide">comparison</a>).</li>
+<li>Cold starts add latency, and <a href="https://aws.amazon.com/rds/proxy/">RDS Proxy</a> keeps bursts of functions from exhausting Postgres connections.</li>
+<li>Self-hosted models are impractical here, so Lambda pairs with a managed LLM API such as Bedrock.</li>
+</ul>
+</section>
+<section id="side-by-side" class="level3">
+<h3 class="anchored" data-anchor-id="side-by-side">8.5 Side by side</h3>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Concern</th>
+<th>EC2 monolith</th>
+<th>ECS Fargate (containers)</th>
+<th>Lambda (serverless)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Unit of deploy</td>
+<td>Code on a VM</td>
+<td>Container image</td>
+<td>Zip or container image</td>
+</tr>
+<tr class="even">
+<td>Idle cost</td>
+<td>Always on</td>
+<td>At least one task</td>
+<td>Scales to zero</td>
+</tr>
+<tr class="odd">
+<td>Long LLM calls / streaming</td>
+<td>✅</td>
+<td>✅</td>
+<td>⚠️ 15-min cap, payload limits</td>
+</tr>
+<tr class="even">
+<td>Self-hosted model (Ollama)</td>
+<td>✅ with GPU instance</td>
+<td>⚠️ possible, not trivial</td>
+<td>❌</td>
+</tr>
+<tr class="odd">
+<td>Ops burden</td>
+<td>Highest</td>
+<td>Medium</td>
+<td>Lowest</td>
+</tr>
+<tr class="even">
+<td>DB connections</td>
+<td>Stable pool</td>
+<td>Stable pool</td>
+<td>Needs RDS Proxy</td>
+</tr>
+<tr class="odd">
+<td>Fits this harness when…</td>
+<td>The model is self-hosted</td>
+<td>Steady traffic, production default</td>
+<td>Spiky or low traffic, Bedrock LLM</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="a-pragmatic-choice" class="level3">
+<h3 class="anchored" data-anchor-id="a-pragmatic-choice">8.6 A pragmatic choice</h3>
+<div class="diagram">
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TD
+    Q1{"Self-hosting&lt;br/&gt;the model?"} --&gt;|yes| EC2[EC2 with GPU]
+    Q1 --&gt;|no| Q2{"Traffic steady&lt;br/&gt;or long/streamed calls?"}
+    Q2 --&gt;|yes| ECS["ECS Fargate&lt;br/&gt;via Express Mode"]
+    Q2 --&gt;|no, spiky / low| LAM[Lambda + RDS Proxy]
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</div>
+<ul>
+<li><strong>ECS Fargate</strong> is the starting point for a steady production service using Bedrock.</li>
+<li><strong>Lambda</strong> suits low or bursty traffic where short, non-streamed calls dominate.</li>
+<li><strong>EC2</strong> fits when the model itself must run on owned hardware.</li>
+</ul>
+<hr>
+</section>
+</section>
+<section id="conclusion-it-is-still-client-server-database" class="level2">
+<h2 class="anchored" data-anchor-id="conclusion-it-is-still-client-server-database">9. Conclusion: it is still client, server, database</h2>
+<section id="recap" class="level3">
+<h3 class="anchored" data-anchor-id="recap">9.1 Recap</h3>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Stage</th>
+<th>Library</th>
+<th>One-line job</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Author</td>
+<td><a href="https://fastapi.tiangolo.com/">FastAPI</a> + <a href="https://www.uvicorn.org/">Uvicorn</a></td>
+<td>Expose the app over HTTP</td>
+</tr>
+<tr class="even">
+<td>Author</td>
+<td><a href="https://docs.pydantic.dev/">pydantic</a></td>
+<td>Declare and enforce the shape of data</td>
+</tr>
+<tr class="odd">
+<td>Author</td>
+<td><a href="https://docs.sqlalchemy.org/">SQLAlchemy</a></td>
+<td>Schema as Python; database chosen by URL</td>
+</tr>
+<tr class="even">
+<td>Author</td>
+<td>Harness logic</td>
+<td>Rebuild session history on every call</td>
+</tr>
+<tr class="odd">
+<td>Author</td>
+<td><a href="https://alembic.sqlalchemy.org/">Alembic</a></td>
+<td>Versioned, reviewable schema changes</td>
+</tr>
+<tr class="even">
+<td>Guard</td>
+<td><a href="https://docs.astral.sh/ruff/">ruff</a></td>
+<td>Lint + format</td>
+</tr>
+<tr class="odd">
+<td>Guard</td>
+<td><a href="https://mypy.readthedocs.io/">mypy</a> (+ <code>types-*</code>)</td>
+<td>Static check of declared contracts</td>
+</tr>
+<tr class="even">
+<td>Guard</td>
+<td><a href="https://docs.pytest.org/">pytest</a></td>
+<td>Behavioural proof, LLM mocked</td>
+</tr>
+<tr class="odd">
+<td>Package</td>
+<td><a href="https://docs.astral.sh/uv/">uv</a>: <code>pyproject.toml</code> + <code>uv.lock</code></td>
+<td>Ranges declared; exact versions pinned</td>
+</tr>
+<tr class="even">
+<td>Deploy</td>
+<td><a href="https://www.postgresql.org/">PostgreSQL</a> + <a href="https://www.psycopg.org/psycopg3/">psycopg</a></td>
+<td>Durable store + wire driver</td>
+</tr>
+<tr class="odd">
+<td>Deploy</td>
+<td>EC2 / ECS Fargate / Lambda</td>
+<td>Where the same code runs in AWS</td>
+</tr>
+<tr class="even">
+<td>Invoke</td>
+<td><a href="https://curl.se/">curl</a></td>
+<td>The live request path</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="take-away-the-llm-and-the-anatomy-is-familiar" class="level3">
+<h3 class="anchored" data-anchor-id="take-away-the-llm-and-the-anatomy-is-familiar">9.2 Take away the LLM, and the anatomy is familiar</h3>
+<ul>
+<li>An LLM application is a client-server-database system with one extra outbound call from the server.</li>
+<li>The LLM is a dependency of the server, just like the database.</li>
+</ul>
+<div class="diagram">
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    C[Client] --&gt;|HTTP JSON| S["Server&lt;br/&gt;FastAPI"]
+    S &lt;--&gt;|sessions + messages| D[(Database)]
+    S --&gt;|messages in, answer out| L[LLM]
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section id="every-tool-protects-a-boundary" class="level3">
+<h3 class="anchored" data-anchor-id="every-tool-protects-a-boundary">9.3 Every tool protects a boundary</h3>
+<ul>
+<li>Data changes hands at a few boundaries.</li>
+<li>Each boundary has one place that declares the data’s shape and one place that enforces it.</li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Boundary</th>
+<th>Where the shape is declared</th>
+<th>What enforces it</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Client → Server</td>
+<td>pydantic <code>ChatRequest</code></td>
+<td>FastAPI rejects bad input with a 422</td>
+</tr>
+<tr class="even">
+<td>Server → Database</td>
+<td>SQLAlchemy <code>Message</code> / <code>ChatSession</code></td>
+<td>Alembic keeps the real tables in step</td>
+</tr>
+<tr class="odd">
+<td>Server → LLM</td>
+<td>The <code>messages</code> list built from history</td>
+<td>The harness rebuilds it on every call</td>
+</tr>
+<tr class="even">
+<td>Laptop → Production</td>
+<td><code>pyproject.toml</code> + <code>uv.lock</code></td>
+<td><code>uv sync --locked</code> fails on drift</td>
+</tr>
+<tr class="odd">
+<td>Code → Commit</td>
+<td>Type hints and tests</td>
+<td>ruff, mypy and pytest, cheapest first</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="it-works-so-what-breaks-next" class="level3">
+<h3 class="anchored" data-anchor-id="it-works-so-what-breaks-next">9.4 It works… so what breaks next?</h3>
+<ul>
+<li>No library here was added for its own sake.</li>
+<li>Each one fixes a problem that appeared once the previous step worked.</li>
+</ul>
+<div class="diagram">
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TB
+    A["Endpoint works"] --&gt;|"bad input reaches the LLM"| B["pydantic · 3.2"]
+    B --&gt;|"the LLM forgets every turn"| C["History in the DB · 3.4"]
+    C --&gt;|"the schema must change"| D["Alembic · 3.6"]
+    D --&gt;|"works on one laptop only"| E["uv.lock · 5"]
+    E --&gt;|"SQLite isn't durable or shared"| F["PostgreSQL · 6"]
+    F --&gt;|"one server hits a ceiling"| G["Fargate or Lambda · 8"]
+    G --&gt;|"Lambda exhausts connections"| H["RDS Proxy · 8.4"]
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section id="the-takeaway" class="level3">
+<h3 class="anchored" data-anchor-id="the-takeaway">9.5 The takeaway</h3>
+<ul>
+<li>The model was the easiest part to swap: moving from Ollama to Bedrock changes one function.</li>
+<li>The database came next: moving from SQLite to PostgreSQL changes one environment variable.</li>
+<li>The real engineering lies in the boundaries between client, server and database.</li>
+<li>The smallest set of building blocks that solves today’s problem wins, provided it does not close off the next step.</li>
+</ul>
+<hr>
+</section>
+</section>
+<section id="technical-glossary" class="level2">
+<h2 class="anchored" data-anchor-id="technical-glossary">10. Technical glossary</h2>
+<section id="python-libraries-and-developer-tools" class="level3">
+<h3 class="anchored" data-anchor-id="python-libraries-and-developer-tools">10.1 Python libraries and developer tools</h3>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Tool</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><a href="https://docs.astral.sh/uv/">uv</a></td>
+<td>Package &amp; project manager</td>
+<td>Creates the virtual environment, manages dependencies, and pins exact versions in <code>uv.lock</code>.</td>
+</tr>
+<tr class="even">
+<td><a href="https://fastapi.tiangolo.com/">FastAPI</a></td>
+<td>Python web framework</td>
+<td>Builds HTTP APIs from type-annotated Python functions and generates OpenAPI docs automatically.</td>
+</tr>
+<tr class="odd">
+<td><a href="https://www.uvicorn.org/">Uvicorn</a></td>
+<td>ASGI server</td>
+<td>Runs the FastAPI app and serves its HTTP requests.</td>
+</tr>
+<tr class="even">
+<td><a href="https://docs.pydantic.dev/">pydantic</a></td>
+<td>Python library</td>
+<td>Validates incoming data and serialises outgoing data using type-annotated models.</td>
+</tr>
+<tr class="odd">
+<td><a href="https://github.com/ollama/ollama-python">ollama-python</a></td>
+<td>Python client library</td>
+<td>Sends chat messages from Python to a locally running Ollama model.</td>
+</tr>
+<tr class="even">
+<td><a href="https://docs.sqlalchemy.org/">SQLAlchemy</a></td>
+<td>Python ORM &amp; SQL toolkit</td>
+<td>Defines database tables as Python classes and queries whichever database the URL points to.</td>
+</tr>
+<tr class="odd">
+<td><a href="https://alembic.sqlalchemy.org/">Alembic</a></td>
+<td>Migration tool</td>
+<td>Turns each schema change into a versioned, reviewable migration script.</td>
+</tr>
+<tr class="even">
+<td><a href="https://www.psycopg.org/psycopg3/docs/">psycopg 3</a></td>
+<td>PostgreSQL driver</td>
+<td>Sends SQLAlchemy’s queries to PostgreSQL.</td>
+</tr>
+<tr class="odd">
+<td><a href="https://docs.astral.sh/ruff/">ruff</a></td>
+<td>Linter &amp; formatter</td>
+<td>Finds style issues and likely bugs and formats code in one very fast tool.</td>
+</tr>
+<tr class="even">
+<td><a href="https://mypy.readthedocs.io/">mypy</a></td>
+<td>Static type checker</td>
+<td>Checks, before the code runs, that it respects the declared types.</td>
+</tr>
+<tr class="odd">
+<td><a href="https://mypy.readthedocs.io/en/stable/running_mypy.html#missing-imports">types-* stubs</a></td>
+<td>Type stub packages</td>
+<td>Add type information for libraries that do not ship their own, so mypy can check them.</td>
+</tr>
+<tr class="even">
+<td><a href="https://docs.pytest.org/">pytest</a></td>
+<td>Test framework</td>
+<td>Discovers and runs tests to show the app behaves as expected.</td>
+</tr>
+<tr class="odd">
+<td><a href="https://www.python-httpx.org/">HTTPX</a></td>
+<td>HTTP client library</td>
+<td>Powers FastAPI’s <code>TestClient</code>, which calls the app in tests without starting a server.</td>
+</tr>
+<tr class="even">
+<td><a href="https://pypi.org/project/embedded-postgres/">embedded-postgres</a></td>
+<td>Python package</td>
+<td>Ships PostgreSQL binaries as a wheel for local development without Docker.</td>
+</tr>
+<tr class="odd">
+<td><a href="https://github.com/Kludex/mangum">Mangum</a></td>
+<td>Python adapter</td>
+<td>Translates AWS Lambda events into ASGI calls so FastAPI can run on Lambda.</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="runtimes-databases-and-infrastructure-tools" class="level3">
+<h3 class="anchored" data-anchor-id="runtimes-databases-and-infrastructure-tools">10.2 Runtimes, databases and infrastructure tools</h3>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Tool</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><a href="https://ollama.com/">Ollama</a></td>
+<td>Local LLM runtime</td>
+<td>Downloads and serves open-weight LLMs on a local machine.</td>
+</tr>
+<tr class="even">
+<td><a href="https://www.sqlite.org/">SQLite</a></td>
+<td>File-based database</td>
+<td>Stores data in a single local file with no setup, which suits early development.</td>
+</tr>
+<tr class="odd">
+<td><a href="https://www.postgresql.org/">PostgreSQL</a></td>
+<td>Relational database</td>
+<td>Durable, production-grade database that stores sessions and messages.</td>
+</tr>
+<tr class="even">
+<td><a href="https://docs.docker.com/">Docker</a></td>
+<td>Container platform</td>
+<td>Packages the app or PostgreSQL into portable containers that run the same everywhere.</td>
+</tr>
+<tr class="odd">
+<td><a href="https://nginx.org/">Nginx</a></td>
+<td>Reverse proxy / web server</td>
+<td>Sits in front of Uvicorn on EC2, handling TLS and forwarding requests to the app.</td>
+</tr>
+<tr class="even">
+<td><a href="https://curl.se/">curl</a></td>
+<td>Command-line HTTP client</td>
+<td>Sends test requests to the running API from the terminal.</td>
+</tr>
+<tr class="odd">
+<td><a href="https://github.com/awslabs/aws-lambda-web-adapter">AWS Lambda Web Adapter</a></td>
+<td>Lambda extension</td>
+<td>Lets an ordinary web app run on Lambda without code changes.</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="aws-services" class="level3">
+<h3 class="anchored" data-anchor-id="aws-services">10.3 AWS services</h3>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Tool</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><a href="https://aws.amazon.com/ec2/">Amazon EC2</a></td>
+<td>Virtual machines</td>
+<td>Rents virtual servers on which the app is installed and run.</td>
+</tr>
+<tr class="even">
+<td><a href="https://aws.amazon.com/ecr/">Amazon ECR</a></td>
+<td>Container registry</td>
+<td>Stores the Docker images that ECS or Lambda pull and run.</td>
+</tr>
+<tr class="odd">
+<td><a href="https://aws.amazon.com/ecs/">Amazon ECS</a></td>
+<td>Container orchestrator</td>
+<td>Runs containers as a long-lived service and keeps them healthy.</td>
+</tr>
+<tr class="even">
+<td><a href="https://aws.amazon.com/fargate/">AWS Fargate</a></td>
+<td>Serverless container compute</td>
+<td>Runs ECS containers without managing the underlying servers.</td>
+</tr>
+<tr class="odd">
+<td><a href="https://docs.aws.amazon.com/apprunner/latest/dg/apprunner-availability-change.html">ECS Express Mode</a></td>
+<td>ECS deployment mode</td>
+<td>Sets up a Fargate service, load balancer, autoscaling and networking from a container image.</td>
+</tr>
+<tr class="even">
+<td><a href="https://aws.amazon.com/apprunner/">AWS App Runner</a></td>
+<td>Managed container service</td>
+<td>Simple container hosting, now closed to new customers in favour of ECS Express Mode.</td>
+</tr>
+<tr class="odd">
+<td><a href="https://aws.amazon.com/elasticloadbalancing/application-load-balancer/">Application Load Balancer</a></td>
+<td>Load balancer</td>
+<td>Spreads incoming HTTP traffic across healthy containers.</td>
+</tr>
+<tr class="even">
+<td><a href="https://aws.amazon.com/lambda/">AWS Lambda</a></td>
+<td>Serverless functions</td>
+<td>Runs code per request, bills per use and scales to zero when idle.</td>
+</tr>
+<tr class="odd">
+<td><a href="https://aws.amazon.com/api-gateway/">Amazon API Gateway</a></td>
+<td>Managed API front door</td>
+<td>Gives Lambda a public HTTP endpoint with routing, throttling and auth.</td>
+</tr>
+<tr class="even">
+<td><a href="https://docs.aws.amazon.com/lambda/latest/dg/urls-configuration.html">Lambda Function URLs</a></td>
+<td>Built-in HTTPS endpoint</td>
+<td>A simpler alternative to API Gateway that gives a function its own direct URL.</td>
+</tr>
+<tr class="odd">
+<td><a href="https://aws.amazon.com/rds/postgresql/">Amazon RDS for PostgreSQL</a></td>
+<td>Managed database</td>
+<td>Runs PostgreSQL with AWS handling backups, patching and failover.</td>
+</tr>
+<tr class="even">
+<td><a href="https://aws.amazon.com/rds/proxy/">Amazon RDS Proxy</a></td>
+<td>Managed connection pooler</td>
+<td>Lets many Lambda functions share a small pool of database connections.</td>
+</tr>
+<tr class="odd">
+<td><a href="https://aws.amazon.com/secrets-manager/">AWS Secrets Manager</a></td>
+<td>Secrets store</td>
+<td>Holds database passwords and API keys outside the code and rotates them.</td>
+</tr>
+<tr class="even">
+<td><a href="https://aws.amazon.com/bedrock/">Amazon Bedrock</a></td>
+<td>Managed LLM API</td>
+<td>Serves hosted foundation models in AWS in place of a self-run Ollama.</td>
+</tr>
+</tbody>
+</table>
+<hr>
+</section>
+</section>
+<section id="appendix-a.-what-is-an-asgi-server" class="level2">
+<h2 class="anchored" data-anchor-id="appendix-a.-what-is-an-asgi-server">Appendix A. What is an ASGI server?</h2>
+<ul>
+<li>An <strong>ASGI server</strong> is the program that listens on the network, accepts HTTP requests, and passes each one to a Python app in a standard format.</li>
+<li>In this post, <strong>Uvicorn</strong> is the server and <strong>FastAPI</strong> is the app.</li>
+</ul>
+<section id="a.1-why-one-is-needed" class="level3">
+<h3 class="anchored" data-anchor-id="a.1-why-one-is-needed">A.1 Why one is needed</h3>
+<ul>
+<li>FastAPI code only defines what should happen for <code>/chat</code> or <code>/health</code>; it does not listen on a port.</li>
+<li>Something has to open port 8000, read the raw HTTP bytes, and hand them to the app as a request.</li>
+<li>That something is the ASGI server.</li>
+</ul>
+<div class="diagram">
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    C["Client&lt;br/&gt;curl / browser"] --&gt;|raw HTTP over the network| U["Uvicorn&lt;br/&gt;ASGI server"]
+    U --&gt;|standard Python call| F["FastAPI app&lt;br/&gt;application code"]
+    F --&gt;|response| U
+    U --&gt;|HTTP response| C
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section id="a.2-a-simple-analogy" class="level3">
+<h3 class="anchored" data-anchor-id="a.2-a-simple-analogy">A.2 A simple analogy</h3>
+<ul>
+<li><strong>Uvicorn is the waiter.</strong> It takes orders at the door and brings food back to the table.</li>
+<li><strong>FastAPI is the chef.</strong> It only cooks and never talks to customers directly.</li>
+<li><strong>ASGI is the order-ticket format.</strong> Every waiter and every chef agree on it.</li>
+<li>Because of that agreement, Uvicorn can be swapped for another ASGI server, such as Hypercorn, without changing the app.</li>
+</ul>
+</section>
+<section id="a.3-what-asgi-stands-for" class="level3">
+<h3 class="anchored" data-anchor-id="a.3-what-asgi-stands-for">A.3 What “ASGI” stands for</h3>
+<ul>
+<li><strong>A</strong>synchronous <strong>S</strong>erver <strong>G</strong>ateway <strong>I</strong>nterface.</li>
+<li>It is a standard contract between Python web servers and Python web apps.</li>
+<li>It succeeded an older standard, <strong>WSGI</strong>, used by Flask and classic Django.</li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th>WSGI (older)</th>
+<th>ASGI (newer)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Style</td>
+<td>Synchronous: one request at a time per worker</td>
+<td>Asynchronous: one worker can juggle many requests</td>
+</tr>
+<tr class="even">
+<td>Protocols</td>
+<td>HTTP only</td>
+<td>HTTP, WebSockets, Server-Sent Events</td>
+</tr>
+<tr class="odd">
+<td>Example servers</td>
+<td>Gunicorn</td>
+<td>Uvicorn, Hypercorn</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="a.4-why-asynchronous-matters-for-an-llm-app" class="level3">
+<h3 class="anchored" data-anchor-id="a.4-why-asynchronous-matters-for-an-llm-app">A.4 Why “asynchronous” matters for an LLM app</h3>
+<ul>
+<li>An LLM call can take several seconds, during which the code is mostly waiting.</li>
+<li>An ASGI server can serve other requests while one is waiting, instead of sitting idle.</li>
+<li>ASGI also supports streaming protocols such as Server-Sent Events, for answers streamed token by token later.</li>
+</ul>
+<div class="diagram">
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">sequenceDiagram
+    participant U as Uvicorn
+    participant A as Request A
+    participant B as Request B
+    U-&gt;&gt;A: start, call the LLM
+    Note over A: waiting on the LLM...
+    U-&gt;&gt;B: serve /health meanwhile
+    B--&gt;&gt;U: done
+    A--&gt;&gt;U: LLM answered, done
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section id="a.5-where-it-appears-in-this-post" class="level3">
+<h3 class="anchored" data-anchor-id="a.5-where-it-appears-in-this-post">A.5 Where it appears in this post</h3>
+<ul>
+<li><strong>Local development:</strong> <code>uv run fastapi dev main.py</code> starts Uvicorn automatically.</li>
+<li><strong>EC2:</strong> Nginx sits in front and handles TLS, then forwards requests to Uvicorn, which calls FastAPI.</li>
+<li><strong>ECS Fargate:</strong> the container runs Uvicorn, and the load balancer sends traffic to it.</li>
+<li><strong>Lambda:</strong> there is no long-running server; Mangum translates each Lambda event into an ASGI call, so FastAPI runs unchanged.</li>
+</ul>
+<div class="diagram">
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    N["Nginx&lt;br/&gt;front door, TLS"] --&gt; U["Uvicorn&lt;br/&gt;ASGI server"] --&gt; F["FastAPI&lt;br/&gt;application"]
+    L[Lambda event] --&gt; M["Mangum&lt;br/&gt;adapter"] --&gt; F
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</div>
+<ul>
+<li>In one line: <strong>Uvicorn speaks HTTP to the outside world and ASGI to the FastAPI application.</strong></li>
+</ul>
+
+
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+<script src="https://utteranc.es/client.js" repo="senthilkumarm1901/QuartoBlogComments" issue-term="pathname" theme="github-light" crossorigin="anonymous" async="">
+</script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>
