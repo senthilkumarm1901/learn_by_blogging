@@ -109,9 +109,11 @@ flowchart LR
 
 ![](./images/big_o_complexity.png)
 
-### II. 1. Understanding the intuition behind `cut the problem size in half`
+### II. 1. Understanding the intuition behind `cut the problem size in half` - $O(\log_2 N)$
  
-**Explaining the intuition `cut the problem size in half` complexity with an example: Search 11 in [1, 3, 5, 7, 11, 15, 19]
+Explaining the intuition `cut the problem size in half` complexity with an example: 
+
+- **Problem**: Search 11 in [1, 3, 5, 7, 11, 15, 19]
 
 - Check 7. Since 11 > 7, everything at or to the left of 7 is too small. Keep [11, 15, 19].
 - Check 15. Since 11 < 15, everything at or to the right of 15 is too large. Keep [11].
@@ -119,9 +121,9 @@ flowchart LR
 
 Search space: 7 → 3 → 1 candidates.
 
-**Explaining $O(\log N)$ logic:
+Explaining $O(\log_2 N)$ logic:
 
-- Because $log⁡2N\log_2 N$ :
+- Because $\log_2 N$ :
  - if N=16, log⁡2(16)=k
  - ⇒2^k=16⇒k=4:
 
@@ -130,7 +132,7 @@ How many times can I halve N=16 to reach 1 element?
 - For example, if N=16, 16→8→4→2→116 \to 8 \to 4 \to 2 \to 1 takes 4 halvings. Doubling the array size adds at most one more comparison in the worst case.
 
 
-### II. 2. Understanding the Intuition behind MergeSort O(N log N)
+### II. 2. Understanding the Intuition behind MergeSort - O(N log N)
 
 - **Problem**: Sorting entries in a huge log file using timestamps. Constraint: The entire file cannot fit in memory at once. Solution: Use **Merge Sort** to sort the file in chunks.
 
@@ -884,78 +886,84 @@ def search(nums: list[int], target: int) -> int:
 
 ---
 
+
 ### IV.5. Pattern: Breadth-First Search (BFS)
 
-The **Breadth-First Search (BFS)** pattern explores a tree or graph **level by level**, visiting all immediate neighbors before moving deeper. It relies on a **Queue (FIFO)** and is the go-to pattern for finding the **shortest path** in unweighted graphs or grouping tree nodes by depth.
+The **Breadth-First Search (BFS)** pattern explores a network or grid **level by level** (like ripples expanding outward in a pond), visiting all immediate neighbors before moving deeper. It relies on a **Queue (FIFO)** and is the go-to pattern whenever you need the **shortest path** (fewest hops/steps) in an unweighted network.
 
-#### Visualizing BFS (Level-by-Level Traversal)
+#### Real-World Intuition: LinkedIn "Degrees of Separation"
+
+Imagine I want an introduction to a Hiring Manager (`"Target"`). I first check my **1st-degree connections** (`Alice`, `Bob`). If neither knows the target, I check their friends—my **2nd-degree connections** (`Charlie`, `David`)—and so on. Because you search ring-by-ring, the *very first time* I find `"Target"`, I am mathematically guaranteed to have found the **shortest chain of introductions**.
+
+#### Visualizing BFS (Expanding Ring-by-Ring)
 
 ```{mermaid}
 graph TD
-    subgraph L0 ["Level 0 (Queue: [3])"]
-        N3((3))
+    subgraph L0 ["0 Hops (Start)"]
+        You(("You"))
     end
 
-    subgraph L1 ["Level 1 (Queue: [9, 20])"]
-        N9((9))
-        N20((20))
+    subgraph L1 ["1st-Degree Connections"]
+        Alice(("Alice"))
+        Bob(("Bob"))
     end
 
-    subgraph L2 ["Level 2 (Queue: [15, 7])"]
-        N15((15))
-        N7((7))
+    subgraph L2 ["2nd-Degree Connections"]
+        Charlie(("Charlie"))
+        David(("David"))
     end
 
-    N3 --> N9
-    N3 --> N20
-    N20 --> N15
-    N20 --> N7
+    subgraph L3 ["3rd-Degree (Target Found! ✅)"]
+        Target(("Hiring<br>Manager"))
+    end
+
+    You --> Alice
+    You --> Bob
+    Alice --> Charlie
+    Bob --> David
+    Charlie --> Target
 
     style L0 fill:#fae8ff,stroke:#a21caf,stroke-width:2px
     style L1 fill:#f3e8ff,stroke:#9333ea,stroke-width:2px
     style L2 fill:#ede9fe,stroke:#7e22ce,stroke-width:2px
+    style L3 fill:#dcfce7,stroke:#16a34a,stroke-width:2px
 
 ```
 
-#### Example Problem: Binary Tree Level Order Traversal
+#### Example Problem: Minimum Introductions (Shortest Path in a Social Network)
 
-Given the `root` of a binary tree, return the level-by-level traversal of its nodes' values (i.e., from left to right, level by level).
+Given a social network represented as an adjacency dictionary `network` (mapping each person to their list of direct friends), a `start` person, and a `target` person, return the **minimum number of introductions (hops)** required to reach `target`. Return `-1` if no connection exists.
 
 **Intuition & Mechanics**
 
-* Place the `root` node into a double-ended queue (`collections.deque`).
-* While the queue is not empty, record `level_size = len(queue)` to isolate the exact number of nodes on the current level.
-* Pop `level_size` nodes from the front of the queue, record their values, and push their `left` and `right` children to the back of the queue for the next level.
+* Push `(start, 0)` into a double-ended queue (`collections.deque`) and add `start` to a `visited` set so you never check the same person twice.
+* Pop the oldest person from the front of the queue (`popleft()`) to ensure closer connections are always processed before distant ones.
+* Check all their friends: if one is `target`, return `hops + 1` immediately; otherwise, mark them `visited` and push `(friend, hops + 1)` to the back of the queue.
 
-#### ❌ Naive / Suboptimal Approach (Using a Python `list` as a Queue)
+#### ❌ Naive / Brute-Force Approach (Exploring All Possible Paths via DFS)
 
 ```python
-def levelOrder_naive(root: TreeNode | None) -> list[list[int]]:
-    if not root:
-        return []
-        
-    result = []
-    queue = [root]  # ❌ Using a standard Python list instead of deque
-    
-    while queue:
-        level_size = len(queue)
-        current_level = []
-        
-        for _ in range(level_size):
-            node = queue.pop(0)  # ❌ O(N) operation! Shifts all remaining items left
-            current_level.append(node.val)
-            if node.left:
-                queue.append(node.left)
-            if node.right:
-                queue.append(node.right)
-                
-        result.append(current_level)
-    return result
+def min_introductions_naive(network: dict[str, list[str]], start: str, target: str) -> int:
+    # Explores every possible chain of friends to the end before comparing lengths
+    def find_all_paths(current: str, visited: set[str]) -> int:
+        if current == target:
+            return 0
+            
+        shortest = float('inf')
+        for friend in network.get(current, []):
+            if friend not in visited:
+                # ❌ Branches out across all permutations of paths
+                hops = 1 + find_all_paths(friend, visited | {friend})
+                shortest = min(shortest, hops)
+        return shortest
+
+    ans = find_all_paths(start, {start})
+    return ans if ans != float('inf') else -1
 
 ```
 
-* **Why it's slow:** Calling `list.pop(0)` removes the first element from contiguous memory, forcing Python to shift every remaining element in the queue one slot to the left ($O(N)$ per pop). Across $N$ nodes, this degrades the entire traversal to $O(N^2)$ time.
-* **Complexity:** **Time:** $O(N^2)$ | **Space:** $O(N)$
+* **Why it's slow:** Without BFS's level-by-level guarantee, finding the shortest path via unguided depth exploration forces you to trace *every possible chain of introductions* across the network and take the minimum. In a connected graph, the number of simple paths explodes factorially—even if the target is just 2 hops away.
+* **Complexity:** **Time:** $O(V!)$ | **Space:** $O(V^2)$ (due to copying `visited` sets at each recursion depth)
 
 ---
 
@@ -964,151 +972,179 @@ def levelOrder_naive(root: TreeNode | None) -> list[list[int]]:
 ```python
 from collections import deque
 
-def levelOrder(root: TreeNode | None) -> list[list[int]]:
-    if not root:
-        return []
+def min_introductions(network: dict[str, list[str]], start: str, target: str) -> int:
+    if start == target:
+        return 0
         
-    result = []
-    queue = deque([root])
+    queue = deque([(start, 0)])  # (person, degrees_of_separation)
+    visited = {start}
     
     while queue:
-        level_size = len(queue)
-        current_level = []
+        person, hops = queue.popleft()  # ✅ FIFO: inspect closest connections first
         
-        for _ in range(level_size):
-            node = queue.popleft()  # ✅ O(1) operation via doubly-linked list
-            current_level.append(node.val)
-            
-            if node.left:
-                queue.append(node.left)
-            if node.right:
-                queue.append(node.right)
+        for friend in network.get(person, []):
+            if friend == target:
+                return hops + 1  # ✅ First hit is guaranteed shortest!
+            if friend not in visited:
+                visited.add(friend)
+                queue.append((friend, hops + 1))
                 
-        result.append(current_level)
-        
-    return result
+    return -1
 
 ```
 
-* **Time Complexity Calculation — $O(N)$:**
-* Let $N$ be the total number of nodes in the tree.
-* Every node is pushed (`append`) onto `queue` **once** and popped (`popleft`) from `queue` **once**.
-* Because `collections.deque` is implemented as a doubly-linked list under the hood, both `append` and `popleft` take $O(1)$ time. $N \text{ nodes} \times O(1) = O(N)$.
+* **Time Complexity Calculation — $O(V + E)$:**
+* Let $V$ be the total number of people (vertices) and $E$ be the total number of friendships (edges) in the network.
+* Because of the `visited` set, every person is added to and popped from `queue` at most **once** ($O(V)$ operations, since `deque.popleft()` is $O(1)$).
+* For each person popped, we loop through their direct friends once, inspecting each friendship edge at most twice ($O(E)$ operations).
+* Total time: $O(V) + O(E) = O(V + E)$.
 
 
-* **Space Complexity Calculation — $O(N)$:**
-* Two structures consume memory:
-1. `result` stores all $N$ node values ($O(N)$).
-2. `queue` holds at most one full level of the tree at any time. In a perfectly balanced binary tree, the bottom level contains $\frac{N}{2}$ nodes, which simplifies to $O(N)$ auxiliary space.
+* **Space Complexity Calculation — $O(V)$:**
+* Both `visited` and `queue` store unique people from the network. In the worst case (e.g., `start` is directly connected to everyone else), both hold up to $V$ entries, requiring $O(V)$ auxiliary memory.
+
+
 
 ---
 
 ### IV.6. Pattern: Depth-First Search (DFS) / Backtracking
 
-The **Depth-First Search (DFS) / Backtracking** pattern plunges as deep as possible down one path before turning back (backtracking) to explore alternative branches. It uses **recursion** (the call stack) or an explicit **Stack (LIFO)** and is ideal for exploring mazes, trees, and generating all valid subsets or combinations.
+The **Depth-First Search (DFS) / Backtracking** pattern plunges as deep as possible down one path until it hits a goal or a dead end, then **backtracks** to the last decision point to try an alternative route. It uses **recursion** (the call stack) or an explicit **Stack (LIFO)** and is ideal for maze navigation, file-system searches, and exploring all valid configurations.
 
-### Visualizing DFS / Backtracking (Decision Tree for Subsets of `[1, 2]`)
+#### Real-World Intuition: Navigating a Maze (or Nested Folders)
+
+When I solve a maze on paper—or search nested folders on my laptop (`Work -> 2026 -> Q3 -> Invoices`)—I don't take one step down every hallway simultaneously. I commit to **one corridor** and walk all the way down until I hit a brick wall. When blocked, I **backtrack** to the most recent intersection, mark that dead-end corridor so I don't repeat it, and try the next turn.
+
+#### Visualizing DFS / Backtracking (Maze Exploration)
 
 ```{mermaid}
 graph TD
-    Root(["Start: []"])
+    Start(["Start: (0,0)"])
     
-    Root -->|"Include 1"| L1(["[1]"])
-    Root -->|"Exclude 1"| R1(["[]"])
+    Start -->|"Move Down"| D1(["(1,0)"])
+    Start -->|"Move Right"| R1(["(0,1)"])
     
-    L1 -->|"Include 2"| L2(["[1, 2] ✅"])
-    L1 -->|"Exclude 2"| L3(["[1] ✅"])
+    D1 -->|"Move Right"| Dead(["(1,1) Brick Wall ❌<br>Backtrack to Start!"])
     
-    R1 -->|"Include 2"| R2(["[2] ✅"])
-    R1 -->|"Exclude 2"| R3(["[] ✅"])
+    R1 -->|"Move Right"| R2(["(0,2)"])
+    R2 -->|"Move Down"| Exit(["(1,2) Exit Found! ✅"])
 
-    classDef leaf fill:#ffe4e6,stroke:#e11d48,stroke-width:2px,font-weight:bold,color:#881337;
-    class L2,L3,R2,R3 leaf;
-
-    style Root fill:#f8fafc,stroke:#475569,stroke-width:2px
+    classDef deadNode fill:#f1f5f9,stroke:#94a3b8,stroke-dasharray: 4 4,color:#475569;
+    classDef winNode fill:#ffe4e6,stroke:#e11d48,stroke-width:3px,font-weight:bold,color:#881337;
+    
+    class Dead deadNode;
+    class Exit winNode;
+    style Start fill:#f8fafc,stroke:#475569,stroke-width:2px
 
 ```
 
-#### Example Problem: Subsets (Power Set)
+#### Example Problem: Robot Maze Escape (Grid Pathfinding)
 
-Given an integer array `nums` of unique elements, return all possible subsets (the power set) without duplicate subsets.
+Given a 2D city/warehouse grid `maze` where `0` represents an open road and `1` represents a roadblock, find **any valid path** of coordinates from the top-left start `(0, 0)` to the bottom-right exit `(rows - 1, cols - 1)`. Return an empty list `[]` if the exit is completely blocked.
 
 **Intuition & Mechanics**
 
-* At every index `i`, you have a binary choice: **include** `nums[i]` in your current path, or **exclude** it.
-* **Choose:** Append `nums[i]` to the current path and recursively explore `i + 1`.
-* **Backtrack (Undo):** Pop `nums[i]` off the path so you can explore the branch where `nums[i]` was excluded.
-* When `i` reaches the end of the array, save a copy of the current path to `result`.
+* **Validate:** Check if the current coordinate `(r, c)` is out of bounds, is a roadblock (`1`), or has already been visited. If so, return `False`.
+* **Choose:** Mark `(r, c)` in `visited` and append it to your current `path`. If `(r, c)` is the exit, return `True`.
+* **Explore:** Recursively try moving in all 4 directions (`Down`, `Right`, `Up`, `Left`).
+* **Backtrack (Undo):** If none of the 4 directions reach the exit, pop `(r, c)` off `path` (undoing the step) and return `False` so the caller tries another branch.
 
-
-#### ❌ Naive / Brute-Force Approach (Copying & Mutating Lists at Every Step)
-
-```python
-def subsets_naive(nums: list[int]) -> list[list[int]]:
-    result = [[]]
-    # Iteratively clone every existing subset and concatenate a new list
-    for num in nums:
-        new_subsets = []
-        for curr in result:
-            # ❌ Creates brand-new list copies on every intermediate step
-            new_subsets = new_subsets + [curr + [num]]
-        result = result + new_subsets
-    return result
-
-```
-
-* **Why it's slower / memory-heavy:** Reassigning `new_subsets = new_subsets + [...]` inside the inner loop allocates and copies an increasingly large list on *every single iteration*, leading to $O(N \cdot 2^{2N})$ time and heavy intermediate garbage-collection overhead instead of modifying a single path in-place.
-* **Complexity:** **Time:** $O(N \cdot 2^{2N})$ | **Space:** $O(N \cdot 2^N)$
-
----
-
-#### ✅ Optimal Approach (DFS / Backtracking with In-Place Path)
+#### ❌ Naive / Brute-Force Approach (Exploring Without Tracking Visited Cells)
 
 ```python
-def subsets(nums: list[int]) -> list[list[int]]:
-    result = []
+def find_maze_path_naive(maze: list[list[int]]) -> list[tuple[int, int]]:
+    rows, cols = len(maze), len(maze[0])
     path = []
-    
-    def backtrack(index: int):
-        if index == len(nums):
-            result.append(path.copy())
-            return
-            
-        # Choice 1: Include nums[index]
-        path.append(nums[index])
-        backtrack(index + 1)
-        
-        # Backtrack: Undo the choice
+
+    # ❌ No visited set! Prevents infinite loops only by capping max steps
+    def dfs(r: int, c: int, steps_left: int) -> bool:
+        if r < 0 or r >= rows or c < 0 or c >= cols or maze[r][c] == 1 or steps_left < 0:
+            return False
+
+        path.append((r, c))
+        if (r, c) == (rows - 1, cols - 1):
+            return True
+
+        # ❌ Re-explores the same open cells from 4 different directions repeatedly
+        for dr, dc in [(1, 0), (0, 1), (-1, 0), (0, -1)]:
+            if dfs(r + dr, c + dc, steps_left - 1):
+                return True
+
         path.pop()
-        
-        # Choice 2: Exclude nums[index]
-        backtrack(index + 1)
-        
-    backtrack(0)
-    return result
+        return False
+
+    dfs(0, 0, rows * cols)
+    return path
 
 ```
 
-* **Time Complexity Calculation — $O(N \cdot 2^N)$:**
-* For each of the $N$ elements in `nums`, we make **2** recursive choices (include or exclude). This generates $2 \times 2 \times \dots \times 2 = 2^N$ total leaf nodes (subsets).
-* At each of the $2^N$ leaves, we execute `path.copy()`, which iterates over up to $N$ elements to clone the list ($O(N)$ work per leaf).
-* Multiplying the number of leaves by the work done at each leaf gives $O(N \cdot 2^N)$.
-
-
-* **Space Complexity Calculation — $O(N)$ auxiliary (or $O(N \cdot 2^N)$ including output):**
-* **Auxiliary Space (Excluding Output):** The `path` list holds at most $N$ elements, and the recursion call stack goes at most $N$ levels deep (`index` from `0` to `N`). Thus, extra working memory is $O(N) + O(N) = O(N)$.
-* **Total Space (Including Output):** Since we must store and return $2^N$ subsets, each of average length $\frac{N}{2}$, the `result` list itself occupies $O(N \cdot 2^N)$ memory. *(Interviewers usually distinguish these by saying "$O(N)$ auxiliary space, $O(N \cdot 2^N)$ total space").*
+* **Why it's slow:** Without a `visited` set to remember dead ends, the robot repeatedly wanders back and forth over the same open tiles (`(0,0) -> (0,1) -> (0,0)...`), branching 4 ways at every single step and causing an exponential explosion of redundant work.
+* **Complexity:** **Time:** $O(4^{R \times C})$ | **Space:** $O(R \times C)$
 
 ---
 
-### Complete 6-Pattern Quick Reference
+#### ✅ Optimal Approach (DFS + Backtracking with `visited` Set)
 
-| Pattern | Core Data Structure | Time Complexity | Primary Trigger Clues in Interviews |
-| --- | --- | --- | --- |
-| **1. Two Pointers** | Array / Linked List | $O(N)$ | Sorted array, finding pairs/triplets, palindromes. |
-| **2. Sliding Window** | Array / String + Hash Map | $O(N)$ | Contiguous subarray/substring, longest/shortest/max sum. |
-| **3. Hash Map Frequency** | Dictionary / Set | $O(N)$ | Counting occurrences, anagrams, duplicates, fast $O(1)$ lookup. |
-| **4. Binary Search** | Sorted Array / Range | $O(\log N)$ | Sorted input, finding boundaries, minimizing/maximizing a value. |
-| **5. Breadth-First Search** | Queue (`deque`) | $O(V + E)$ | Shortest path (unweighted), level-by-level tree traversal. |
-| **6. DFS / Backtracking** | Recursion / Stack | $O(V + E)$ or $O(2^N)$ | All combinations/permutations, maze paths, tree depth/subtrees. |
+```python
+def find_maze_path(maze: list[list[int]]) -> list[tuple[int, int]]:
+    rows, cols = len(maze), len(maze[0])
+    visited = set()
+    path = []
 
+    def dfs(r: int, c: int) -> bool:
+        # Base case: out of bounds, roadblock, or already explored
+        if r < 0 or r >= rows or c < 0 or c >= cols or maze[r][c] == 1 or (r, c) in visited:
+            return False
+
+        # 1. Choose: record breadcrumb and step onto cell
+        visited.add((r, c))
+        path.append((r, c))
+
+        if (r, c) == (rows - 1, cols - 1):
+            return True
+
+        # 2. Explore: plunge deep in each direction
+        for dr, dc in [(1, 0), (0, 1), (-1, 0), (0, -1)]:
+            if dfs(r + dr, c + dc):
+                return True
+
+        # 3. Backtrack: dead end! Undo step from path (keep in visited)
+        path.pop()
+        return False
+
+    dfs(0, 0)
+    return path
+
+```
+
+* **Time Complexity Calculation — $O(R \times C)$:**
+* Let $R$ be the number of rows and $C$ be the number of columns in the grid (total cells $N = R \times C$).
+* Because `visited.add((r, c))` marks every cell the first time we step on it—and we never unmark `visited` when backtracking from a dead end—each cell is processed **at most once**.
+* At each cell, we perform $O(1)$ set operations and check at most 4 neighboring directions. Total work: $O(R \times C)$.
+
+
+* **Space Complexity Calculation — $O(R \times C)$:**
+* Three structures store coordinates: the `visited` set, the `path` list, and the recursive call stack.
+* In the worst case (a winding, snake-like maze that passes through every single cell before reaching the exit), each of these holds up to $R \times C$ cells simultaneously, giving $O(R \times C)$ space.
+
+
+
+---
+
+### IV.5–6. Summary: BFS vs. DFS — Choosing the Right Traversal
+
+| Use Breadth-First Search (BFS) When: | Use Depth-First Search (DFS) When: |
+| --- | --- |
+| Finding the **shortest path** or **minimum steps/hops** in an unweighted graph/grid. | Checking if **any path exists** (e.g., maze escape, network reachability). |
+| Exploring nodes **level by level** (e.g., org charts, tree depth, social network degrees). | Exploring **all possible combinations, subsets, or permutations** (Backtracking). |
+| The target is likely **close to the starting point**. | The target is **deep down a branch** (e.g., leaf nodes, deeply nested folders). |
+| Simulating multi-source spread (e.g., virus spread, nearest exit, rotting oranges). | Detecting **cycles** or topological dependencies (e.g., course prerequisites). |
+
+#### Under-the-Hood Comparison
+
+| Dimension                    | Breadth-First Search (BFS)                                           | Depth-First Search (DFS)                                                           |
+| ---------------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| **Core Data Structure**      | **Queue** (`collections.deque` — FIFO)                               | **Recursion Call Stack** or **Stack** (`list` — LIFO)                              |
+| **Movement Pattern**         | **Wide & Shallow:** Sweeps outward in concentric rings.              | **Narrow & Deep:** Plunges down one branch to the end, then backtracks.            |
+| **Shortest Path Guarantee?** | **Yes** (for unweighted graphs/grids).                               | **No** (may find a long, winding path before a short one).                         |
+| **Worst-Case Memory**        | **Wide Graphs:** Queue holds an entire level at once ($O(W)$ width). | **Deep Graphs:** Recursion stack goes as deep as the longest path ($O(H)$ height). |
