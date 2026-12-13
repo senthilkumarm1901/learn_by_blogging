@@ -79,7 +79,15 @@ AWS compute falls into **three categories**:
     - Optional software
 
 
-![](./images/ami_ec2_rootvolume.png)
+```{mermaid}
+flowchart LR
+    AMI["AMI"] -->|"Launch Instance"| EC2["EC2 Instance"]
+    EC2 --- EBS[("Root Volume")]
+
+    style AMI fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    style EC2 fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    style EBS fill:#F1F8E9,stroke:#689F38,stroke-width:2px
+```
 
 **AMI vs EC2**
 
@@ -92,7 +100,17 @@ AWS compute falls into **three categories**:
 - Create once, launch many identical instances
 - Avoids manual reconfiguration and errors
 
-![](./images/create_ami_from_running_instance.png)
+```{mermaid}
+flowchart LR
+    AMI1["AMI #1"] -->|"Launch Instance"| EC1["EC2 Instance #1"]
+    EC1 -->|"Create Image"| AMI2["AMI #2"]
+    AMI2 -->|"Launch Instance"| EC2["EC2 Instance #2"]
+
+    style AMI1 fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    style AMI2 fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    style EC1 fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    style EC2 fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+```
 
 ---
 
@@ -149,7 +167,88 @@ flowchart TD
 - Most common container runtime
 - Simplifies container build and execution
 
-![](./images/containers_and_virtual_machines.png)
+```{mermaid}
+flowchart BT
+
+    subgraph VMS["Virtual Machines (VMs)"]
+        direction BT
+
+        VS["Server"]
+        VOS["Host Operating System"]
+        VP["Virtualization Platform"]
+
+        subgraph VM_GROUP[" "]
+            direction LR
+
+            subgraph VM1["VM 1"]
+                direction BT
+                G1["Guest OS"]
+                A1["Application 1"]
+                G1 --> A1
+            end
+
+            subgraph VM2["VM 2"]
+                direction BT
+                G2["Guest OS"]
+                A2["Application 2"]
+                G2 --> A2
+            end
+
+            subgraph VM3["VM 3"]
+                direction BT
+                G3["Guest OS"]
+                A3["Application 3"]
+                G3 --> A3
+            end
+        end
+
+        VS --> VOS --> VP
+        VP --> G1
+        VP --> G2
+        VP --> G3
+    end
+
+    subgraph CONTAINERS["Containers"]
+        direction BT
+
+        CS["Server"]
+        COS["Operating System"]
+        CP["Containerization Platform"]
+
+        subgraph C_GROUP[" "]
+            direction LR
+
+            C1["Container 1<br/>Application 1"]
+            C2["Container 2<br/>Application 2"]
+            C3["Container 3<br/>Application 3"]
+        end
+
+        CS --> COS --> CP
+        CP --> C1
+        CP --> C2
+        CP --> C3
+    end
+
+    style VS fill:#79BDB5,stroke:none
+    style CS fill:#79BDB5,stroke:none
+
+    style VOS fill:#D5D9D9,stroke:none
+    style COS fill:#D5D9D9,stroke:none
+
+    style VP fill:#BCE4D0,stroke:none
+    style CP fill:#BCE36B,stroke:none
+
+    style G1 fill:#8393DF,stroke:none
+    style A1 fill:#8393DF,stroke:none
+    style G2 fill:#D5D9D9,stroke:none
+    style A2 fill:#D5D9D9,stroke:none
+    style G3 fill:#9BCDE3,stroke:none
+    style A3 fill:#9BCDE3,stroke:none
+
+    style C1 fill:#8393DF,stroke:none
+    style C2 fill:#D5D9D9,stroke:none
+    style C3 fill:#9BCDE3,stroke:none
+```
 
 **Containers vs VMs**
 
@@ -179,7 +278,39 @@ AWS orchestration services:
 - AWS‑native container orchestration
 - Runs containers on EC2 or **AWS Fargate**
 
-![](./images/one_ec2_multiple_containers.png)
+```{mermaid}
+flowchart TB
+    subgraph ECS["Amazon ECS Cluster"]
+        direction TB
+
+        subgraph EC2_1["EC2 Container Instance 1"]
+            direction LR
+            C1["Container 1"]
+            C2["Container 2"]
+            C3["Container 3"]
+
+            C1 ~~~ C2 ~~~ C3
+        end
+
+        subgraph EC2_2["EC2 Container Instance 2"]
+            direction LR
+            C4["Container 4"]
+            C5["Container 5"]
+
+            C4 ~~~ C5
+        end
+
+        EC2_1 ~~~ EC2_2
+    end
+
+    style ECS fill:#FFFFFF,stroke:#444,stroke-width:2px
+    style EC2_1 fill:#F8F9FA,stroke:#888,stroke-width:2px
+    style EC2_2 fill:#F8F9FA,stroke:#888,stroke-width:2px
+
+    classDef container fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+
+    class C1,C2,C3,C4,C5 container
+```
 
 
 
@@ -189,8 +320,39 @@ AWS orchestration services:
 - EC2 + agent = **container instance**
 
 
+```{mermaid}
+flowchart TB
+    subgraph ECS["Amazon ECS Cluster"]
+        direction TB
 
-![](./images/ecs_agent_to_orchestrate_containers.png)
+        subgraph EC2["EC2 Container Instance"]
+            direction TB
+
+            subgraph CONTAINERS[" "]
+                direction LR
+                C1["Container 1"]
+                C2["Container 2"]
+                C3["Container 3"]
+
+                C1 ~~~ C2 ~~~ C3
+            end
+
+            AGENT["ECS Agent"]
+
+            CONTAINERS ~~~ AGENT
+        end
+    end
+
+    classDef container fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    classDef agent fill:#F3E5F5,stroke:#7B1FA2,stroke-width:2px
+
+    class C1,C2,C3 container
+    class AGENT agent
+
+    style ECS fill:#FFFFFF,stroke:#444,stroke-width:2px
+    style EC2 fill:#F8F9FA,stroke:#888,stroke-width:2px
+    style CONTAINERS fill:transparent,stroke:none
+```
 
 ### Task Definition
 
@@ -247,7 +409,76 @@ AWS orchestration services:
 | A `task` refers to a set of one or more containers that are scheduled together                                                                     | A `pod` - the smallest deployable unit and equivalent of `task` in ECS - consists of one or more containers that share resources                                                                      |
 | Summary: In ECS, the EC2 instances where containers run are called container instances because they have the ECS agent installed to manage `tasks` | Summary: In EKS (Kubernetes), the EC2 instances are called worker nodes, and they are part of the broader Kubernetes cluster. Kubernetes distributes containers (in the form of pods) to these nodes. |
 
-![](./images/a_EKS_worker_node.png)
+```{mermaid}
+flowchart TB
+    subgraph NODE["Kubernetes Node"]
+        direction TB
+
+        subgraph PODS["Pods"]
+            direction LR
+
+            subgraph P1["Pod · 10.10.10.1"]
+                direction TB
+                C1["📦 Container 1"]
+            end
+
+            subgraph P2["Pod · 10.10.10.2"]
+                direction TB
+                C2["📦 Container 2"]
+                V2[("Volume")]
+            end
+
+            subgraph P3["Pod · 10.10.10.3"]
+                direction TB
+                C3["📦 Container 3"]
+                C4["📦 Container 4"]
+                V3[("Volume")]
+            end
+
+            subgraph P4["Pod · 10.10.10.4"]
+                direction TB
+                C5["📦 Container 5"]
+                C6["📦 Container 6"]
+                C7["📦 Container 7"]
+                V4A[("Volume 1")]
+                V4B[("Volume 2")]
+            end
+        end
+
+        subgraph PROCESSES["Node Processes"]
+            direction LR
+            K["Kubelet"]
+            D["Docker"]
+        end
+
+        PODS ~~~ PROCESSES
+    end
+
+    classDef container fill:#D5FFF5,stroke:#00A896,stroke-width:2px,color:#003D35
+    classDef volume fill:#E8D5FF,stroke:#7B2CBF,stroke-width:2px,color:#4A148C
+    classDef process fill:#D6E9FF,stroke:#2878C8,stroke-width:2px
+
+    class C1,C2,C3,C4,C5,C6,C7 container
+    class V2,V3,V4A,V4B volume
+    class K,D process
+
+    style NODE fill:#FFFFFF,stroke:#2878C8,stroke-width:3px
+    style PODS fill:#FFFFFF,stroke:none
+    style PROCESSES fill:#F0F7FF,stroke:#2878C8,stroke-width:1px
+
+    style P1 fill:#F0FAFF,stroke:#2878C8,stroke-width:2px
+    style P2 fill:#F0FAFF,stroke:#2878C8,stroke-width:2px
+    style P3 fill:#F0FAFF,stroke:#2878C8,stroke-width:2px
+    style P4 fill:#F0FAFF,stroke:#2878C8,stroke-width:2px
+```
+
+* Kubelet: The Kubernetes Agent on Each Node
+* Docker: The container runtime on the node
+* Pod: The smallest deployable unit in Kubernetes, consisting of one or more containers
+* Volume: A storage unit that can be attached to a pod to persist data
+* Node: A physical or virtual machine that runs Kubernetes pods
+
+> Responsibility of Kubelet: Make sure the Pods assigned to the Node are running according to their specifications.
 
 |ECS|EKS|
 |---|---|
@@ -327,4 +558,3 @@ def handler_name(event, context): 
 - ECS + EC2 → user manages instances
 - ECS + Fargate → AWS manages infrastructure
 - Serverless does not require VPC but can run inside one
-
