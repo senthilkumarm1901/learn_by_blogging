@@ -82,7 +82,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-d6a877bffe6c7ab964dda8ae20fe6b14.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-9abaca1eff8e6dd5344e1867a1ea5d0b.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -257,7 +257,25 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li>Optional software</li>
 </ul></li>
 </ul>
-<p><img src="./images/ami_ec2_rootvolume.png" class="img-fluid"></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    AMI["AMI"] --&gt;|"Launch Instance"| EC2["EC2 Instance"]
+    EC2 --- EBS[("Root Volume")]
+
+    style AMI fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    style EC2 fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    style EBS fill:#F1F8E9,stroke:#689F38,stroke-width:2px
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
 <p><strong>AMI vs EC2</strong></p>
 <ul>
 <li>AMI = template / recipe</li>
@@ -269,7 +287,27 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li>Create once, launch many identical instances</li>
 <li>Avoids manual reconfiguration and errors</li>
 </ul>
-<p><img src="./images/create_ami_from_running_instance.png" class="img-fluid"></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    AMI1["AMI #1"] --&gt;|"Launch Instance"| EC1["EC2 Instance #1"]
+    EC1 --&gt;|"Create Image"| AMI2["AMI #2"]
+    AMI2 --&gt;|"Launch Instance"| EC2["EC2 Instance #2"]
+
+    style AMI1 fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    style AMI2 fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    style EC1 fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    style EC2 fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
 <hr>
 </section>
 <section id="where-can-you-find-amis" class="level3">
@@ -338,7 +376,98 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li>Most common container runtime</li>
 <li>Simplifies container build and execution</li>
 </ul>
-<p><img src="./images/containers_and_virtual_machines.png" class="img-fluid"></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart BT
+
+    subgraph VMS["Virtual Machines (VMs)"]
+        direction BT
+
+        VS["Server"]
+        VOS["Host Operating System"]
+        VP["Virtualization Platform"]
+
+        subgraph VM_GROUP[" "]
+            direction LR
+
+            subgraph VM1["VM 1"]
+                direction BT
+                G1["Guest OS"]
+                A1["Application 1"]
+                G1 --&gt; A1
+            end
+
+            subgraph VM2["VM 2"]
+                direction BT
+                G2["Guest OS"]
+                A2["Application 2"]
+                G2 --&gt; A2
+            end
+
+            subgraph VM3["VM 3"]
+                direction BT
+                G3["Guest OS"]
+                A3["Application 3"]
+                G3 --&gt; A3
+            end
+        end
+
+        VS --&gt; VOS --&gt; VP
+        VP --&gt; G1
+        VP --&gt; G2
+        VP --&gt; G3
+    end
+
+    subgraph CONTAINERS["Containers"]
+        direction BT
+
+        CS["Server"]
+        COS["Operating System"]
+        CP["Containerization Platform"]
+
+        subgraph C_GROUP[" "]
+            direction LR
+
+            C1["Container 1&lt;br/&gt;Application 1"]
+            C2["Container 2&lt;br/&gt;Application 2"]
+            C3["Container 3&lt;br/&gt;Application 3"]
+        end
+
+        CS --&gt; COS --&gt; CP
+        CP --&gt; C1
+        CP --&gt; C2
+        CP --&gt; C3
+    end
+
+    style VS fill:#79BDB5,stroke:none
+    style CS fill:#79BDB5,stroke:none
+
+    style VOS fill:#D5D9D9,stroke:none
+    style COS fill:#D5D9D9,stroke:none
+
+    style VP fill:#BCE4D0,stroke:none
+    style CP fill:#BCE36B,stroke:none
+
+    style G1 fill:#8393DF,stroke:none
+    style A1 fill:#8393DF,stroke:none
+    style G2 fill:#D5D9D9,stroke:none
+    style A2 fill:#D5D9D9,stroke:none
+    style G3 fill:#9BCDE3,stroke:none
+    style A3 fill:#9BCDE3,stroke:none
+
+    style C1 fill:#8393DF,stroke:none
+    style C2 fill:#D5D9D9,stroke:none
+    style C3 fill:#9BCDE3,stroke:none
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
 <p><strong>Containers vs VMs</strong></p>
 <ul>
 <li>Containers share host OS → lightweight, fast startup</li>
@@ -369,14 +498,98 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li>AWS‑native container orchestration</li>
 <li>Runs containers on EC2 or <strong>AWS Fargate</strong></li>
 </ul>
-<p><img src="./images/one_ec2_multiple_containers.png" class="img-fluid"></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TB
+    subgraph ECS["Amazon ECS Cluster"]
+        direction TB
+
+        subgraph EC2_1["EC2 Container Instance 1"]
+            direction LR
+            C1["Container 1"]
+            C2["Container 2"]
+            C3["Container 3"]
+
+            C1 ~~~ C2 ~~~ C3
+        end
+
+        subgraph EC2_2["EC2 Container Instance 2"]
+            direction LR
+            C4["Container 4"]
+            C5["Container 5"]
+
+            C4 ~~~ C5
+        end
+
+        EC2_1 ~~~ EC2_2
+    end
+
+    style ECS fill:#FFFFFF,stroke:#444,stroke-width:2px
+    style EC2_1 fill:#F8F9FA,stroke:#888,stroke-width:2px
+    style EC2_2 fill:#F8F9FA,stroke:#888,stroke-width:2px
+
+    classDef container fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+
+    class C1,C2,C3,C4,C5 container
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
 <section id="ecs-agent" class="level3">
 <h3 class="anchored" data-anchor-id="ecs-agent">ECS Agent</h3>
 <ul>
 <li>Installed on EC2 instances</li>
 <li>EC2 + agent = <strong>container instance</strong></li>
 </ul>
-<p><img src="./images/ecs_agent_to_orchestrate_containers.png" class="img-fluid"></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TB
+    subgraph ECS["Amazon ECS Cluster"]
+        direction TB
+
+        subgraph EC2["EC2 Container Instance"]
+            direction TB
+
+            subgraph CONTAINERS[" "]
+                direction LR
+                C1["Container 1"]
+                C2["Container 2"]
+                C3["Container 3"]
+
+                C1 ~~~ C2 ~~~ C3
+            end
+
+            AGENT["ECS Agent"]
+
+            CONTAINERS ~~~ AGENT
+        end
+    end
+
+    classDef container fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    classDef agent fill:#F3E5F5,stroke:#7B1FA2,stroke-width:2px
+
+    class C1,C2,C3 container
+    class AGENT agent
+
+    style ECS fill:#FFFFFF,stroke:#444,stroke-width:2px
+    style EC2 fill:#F8F9FA,stroke:#888,stroke-width:2px
+    style CONTAINERS fill:transparent,stroke:none
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
 </section>
 <section id="task-definition" class="level3">
 <h3 class="anchored" data-anchor-id="task-definition">Task Definition</h3>
@@ -452,7 +665,88 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 </tbody>
 </table>
-<p><img src="./images/a_EKS_worker_node.png" class="img-fluid"></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TB
+    subgraph NODE["Kubernetes Node"]
+        direction TB
+
+        subgraph PODS["Pods"]
+            direction LR
+
+            subgraph P1["Pod · 10.10.10.1"]
+                direction TB
+                C1["📦 Container 1"]
+            end
+
+            subgraph P2["Pod · 10.10.10.2"]
+                direction TB
+                C2["📦 Container 2"]
+                V2[("Volume")]
+            end
+
+            subgraph P3["Pod · 10.10.10.3"]
+                direction TB
+                C3["📦 Container 3"]
+                C4["📦 Container 4"]
+                V3[("Volume")]
+            end
+
+            subgraph P4["Pod · 10.10.10.4"]
+                direction TB
+                C5["📦 Container 5"]
+                C6["📦 Container 6"]
+                C7["📦 Container 7"]
+                V4A[("Volume 1")]
+                V4B[("Volume 2")]
+            end
+        end
+
+        subgraph PROCESSES["Node Processes"]
+            direction LR
+            K["Kubelet"]
+            D["Docker"]
+        end
+
+        PODS ~~~ PROCESSES
+    end
+
+    classDef container fill:#D5FFF5,stroke:#00A896,stroke-width:2px,color:#003D35
+    classDef volume fill:#E8D5FF,stroke:#7B2CBF,stroke-width:2px,color:#4A148C
+    classDef process fill:#D6E9FF,stroke:#2878C8,stroke-width:2px
+
+    class C1,C2,C3,C4,C5,C6,C7 container
+    class V2,V3,V4A,V4B volume
+    class K,D process
+
+    style NODE fill:#FFFFFF,stroke:#2878C8,stroke-width:3px
+    style PODS fill:#FFFFFF,stroke:none
+    style PROCESSES fill:#F0F7FF,stroke:#2878C8,stroke-width:1px
+
+    style P1 fill:#F0FAFF,stroke:#2878C8,stroke-width:2px
+    style P2 fill:#F0FAFF,stroke:#2878C8,stroke-width:2px
+    style P3 fill:#F0FAFF,stroke:#2878C8,stroke-width:2px
+    style P4 fill:#F0FAFF,stroke:#2878C8,stroke-width:2px
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<ul>
+<li>Kubelet: The Kubernetes Agent on Each Node</li>
+<li>Docker: The container runtime on the node</li>
+<li>Pod: The smallest deployable unit in Kubernetes, consisting of one or more containers</li>
+<li>Volume: A storage unit that can be attached to a pod to persist data</li>
+<li>Node: A physical or virtual machine that runs Kubernetes pods</li>
+</ul>
+<blockquote class="blockquote">
+<p>Responsibility of Kubelet: Make sure the Pods assigned to the Node are running according to their specifications.</p>
+</blockquote>
 <table class="caption-top table">
 <thead>
 <tr class="header">

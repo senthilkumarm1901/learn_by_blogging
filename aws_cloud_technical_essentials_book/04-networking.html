@@ -82,7 +82,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-d6a877bffe6c7ab964dda8ae20fe6b14.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-9abaca1eff8e6dd5344e1867a1ea5d0b.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -110,6 +110,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     "search-label": "Search"
   }
 }</script>
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
 
 
 <link rel="stylesheet" href="../styles.css">
@@ -244,7 +247,50 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="ipv4-cidr-why-you-need-ranges" class="level2">
 <h2 class="anchored" data-anchor-id="ipv4-cidr-why-you-need-ranges">4.2 IPv4 → CIDR (why you need ranges)</h2>
-<p><img src="./images/ipv4_notation.png" class="img-fluid"></p>
+<ul>
+<li>IPv4 = 32 bits = 4 octets × 8 bits</li>
+<li>Example: <code>192.168.1.1</code> → 192 = first octet, 168 = second octet, 1 = third octet, 1 = fourth octet</li>
+</ul>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    subgraph O1["Octet 1"]
+        direction TB
+        B1["11000000"] --&gt; D1["192"]
+    end
+
+    subgraph O2["Octet 2"]
+        direction TB
+        B2["10101000"] --&gt; D2["168"]
+    end
+
+    subgraph O3["Octet 3"]
+        direction TB
+        B3["00000001"] --&gt; D3["1"]
+    end
+
+    subgraph O4["Octet 4"]
+        direction TB
+        B4["00011110"] --&gt; D4["30"]
+    end
+
+    O1 ~~~ O2 ~~~ O3 ~~~ O4
+
+    classDef binary fill:#00BFAF,stroke:#008577,color:#FFFFFF
+    classDef decimal fill:#00695C,stroke:#004D40,color:#FFFFFF
+
+    class B1,B2,B3,B4 binary
+    class D1,D2,D3,D4 decimal
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
 <ul>
 <li><strong>IPv4</strong> identifies a single host (32 bits → dotted decimal <code>x.x.x.x</code>).</li>
 <li>Networks need <strong>ranges</strong>, not single IPs → use <strong>CIDR</strong>.</li>
@@ -268,7 +314,54 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="aws-vpc" class="level2">
 <h2 class="anchored" data-anchor-id="aws-vpc">4.3 AWS VPC</h2>
-<p><img src="./images/vpc_azs_region.png" class="img-fluid"></p>
+<ul>
+<li>AWS Cloud → Region → VPC (<code>10.0.0.0/16</code>)</li>
+</ul>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TB
+    subgraph AWS["AWS Cloud"]
+        direction TB
+
+        subgraph REGION["AWS Region"]
+            direction TB
+
+            subgraph VPC["VPC (10.0.0.0/16)"]
+                direction LR
+
+                subgraph AZ1["Availability Zone 1"]
+                    direction TB
+                    A1[" "]
+                end
+
+                subgraph AZ2["Availability Zone 2"]
+                    direction TB
+                    A2[" "]
+                end
+
+                A1 ~~~ A2
+            end
+        end
+    end
+
+    style AWS fill:#FFFFFF,stroke:#232F3E,stroke-width:2px
+    style REGION fill:#FFFFFF,stroke:#888888,stroke-width:1px,stroke-dasharray:5 5
+    style VPC fill:#F7FCFF,stroke:#0073BB,stroke-width:2px
+    style AZ1 fill:#FFFFFF,stroke:#999999,stroke-width:1px,stroke-dasharray:5 5
+    style AZ2 fill:#FFFFFF,stroke:#999999,stroke-width:1px,stroke-dasharray:5 5
+
+    style A1 fill:transparent,stroke:none
+    style A2 fill:transparent,stroke:none
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
 <p><strong>VPC requires:</strong></p>
 <ol type="1">
 <li><strong>Name</strong></li>
@@ -285,7 +378,64 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="subnets-how-you-place-resources" class="level2">
 <h2 class="anchored" data-anchor-id="subnets-how-you-place-resources">4.4 Subnets (how you place resources)</h2>
-<p><img src="./images/VPC-split-by-subnet.png" class="img-fluid"></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TB
+    VPC["VPC: 10.0.0.0/22&lt;br/&gt;Total IPs: 1,024"]
+
+    S1["Subnet 1&lt;br/&gt;10.0.0.0/24&lt;br/&gt;(256 IPs)"]
+    S2["Subnet 2&lt;br/&gt;10.0.1.0/24&lt;br/&gt;(256 IPs)"]
+    S3["Subnet 3&lt;br/&gt;10.0.2.0/24&lt;br/&gt;(256 IPs)"]
+    S4["Subnet 4&lt;br/&gt;10.0.3.0/24&lt;br/&gt;(256 IPs)"]
+
+    U1["251 Usable IPs"]
+    R1["5 Reserved by AWS"]
+
+    U2["251 Usable IPs"]
+    R2["5 Reserved by AWS"]
+
+    U3["251 Usable IPs"]
+    R3["5 Reserved by AWS"]
+
+    U4["251 Usable IPs"]
+    R4["5 Reserved by AWS"]
+
+    VPC --&gt; S1
+    VPC --&gt; S2
+    VPC --&gt; S3
+    VPC --&gt; S4
+
+    S1 --&gt; U1
+    S1 --&gt; R1
+
+    S2 --&gt; U2
+    S2 --&gt; R2
+
+    S3 --&gt; U3
+    S3 --&gt; R3
+
+    S4 --&gt; U4
+    S4 --&gt; R4
+
+    classDef vpc fill:#FF9966,stroke:#444,color:#000,stroke-width:2px
+    classDef subnet fill:#B8B8F8,stroke:#666,color:#000
+    classDef usable fill:#F0F0FF,stroke:#9370DB,color:#000
+    classDef reserved fill:#FF9999,stroke:#666,color:#000
+
+    class VPC vpc
+    class S1,S2,S3,S4 subnet
+    class U1,U2,U3,U4 usable
+    class R1,R2,R3,R4 reserved
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
 <ul>
 <li><strong>Subnet = smaller CIDR block inside a VPC</strong>, tied to <strong>one AZ</strong>.</li>
 <li>Subnet CIDR must be a <strong>subset</strong> of VPC CIDR.</li>
@@ -317,7 +467,81 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="reserved-ips-in-every-subnet" class="level3">
 <h3 class="anchored" data-anchor-id="reserved-ips-in-every-subnet">4.4.1 Reserved IPs in every subnet</h3>
-<p><img src="./images/5_reserved_ip_addresses.png" class="img-fluid"></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TB
+    VPC["VPC: 10.0.0.0/22&lt;br/&gt;1,024 Total IPs"]
+
+    VPC --&gt; S1
+    VPC --&gt; S2
+    VPC --&gt; S3
+    VPC --&gt; S4
+
+    subgraph SUB1["Subnet 1"]
+        S1["10.0.0.0/24&lt;br/&gt;256 IPs"]
+        S1 --&gt; U1["251 Usable IPs"]
+        S1 --&gt; R1["5 Reserved IPs"]
+        R1 --&gt; R1A["10.0.0.0 - Network"]
+        R1 --&gt; R1B["10.0.0.1 - Router"]
+        R1 --&gt; R1C["10.0.0.2 - DNS"]
+        R1 --&gt; R1D["10.0.0.3 - Future Use"]
+        R1 --&gt; R1E["10.0.0.255 - Broadcast"]
+    end
+
+    subgraph SUB2["Subnet 2"]
+        S2["10.0.1.0/24&lt;br/&gt;256 IPs"]
+        %% S2 --&gt; U2["251 Usable IPs"]
+        %% S2 --&gt; R2["5 Reserved IPs"]
+        %% R2 --&gt; R2A["10.0.1.0 - Network"]
+        %% R2 --&gt; R2B["10.0.1.1 - Router"]
+        %% R2 --&gt; R2C["10.0.1.2 - DNS"]
+        %% R2 --&gt; R2D["10.0.1.3 - Future Use"]
+        %% R2 --&gt; R2E["10.0.1.255 - Broadcast"]
+    end
+
+    subgraph SUB3["Subnet 3"]
+        S3["10.0.2.0/24&lt;br/&gt;256 IPs"]
+        %% S3 --&gt; U3["251 Usable IPs"]
+        %% S3 --&gt; R3["5 Reserved IPs"]
+        %% R3 --&gt; R3A["10.0.2.0 - Network"]
+        %% R3 --&gt; R3B["10.0.2.1 - Router"]
+        %% R3 --&gt; R3C["10.0.2.2 - DNS"]
+        %% R3 --&gt; R3D["10.0.2.3 - Future Use"]
+        %% R3 --&gt; R3E["10.0.2.255 - Broadcast"]
+    end
+
+    subgraph SUB4["Subnet 4"]
+        S4["10.0.3.0/24&lt;br/&gt;256 IPs"]
+        %% S4 --&gt; U4["251 Usable IPs"]
+        %% S4 --&gt; R4["5 Reserved IPs"]
+        %% R4 --&gt; R4A["10.0.3.0 - Network"]
+        %% R4 --&gt; R4B["10.0.3.1 - Router"]
+        %% R4 --&gt; R4C["10.0.3.2 - DNS"]
+        %% R4 --&gt; R4D["10.0.3.3 - Future Use"]
+        %% R4 --&gt; R4E["10.0.3.255 - Broadcast"]
+    end
+
+    classDef vpc fill:#FF9966,stroke:#444,color:#000,stroke-width:2px
+    classDef subnet fill:#B8B8F8,stroke:#666,color:#000
+    classDef usable fill:#D5F5E3,stroke:#27AE60,color:#000
+    classDef reserved fill:#FF9999,stroke:#C0392B,color:#000
+    classDef detail fill:#FFF0F0,stroke:#E6A0A0,color:#000
+
+    class VPC vpc
+    class S1,S2,S3,S4 subnet
+    class U1,U2,U3,U4 usable
+    class R1,R2,R3,R4 reserved
+    class R1A,R1B,R1C,R1D,R1E,R2A,R2B,R2C,R2D,R2E,R3A,R3B,R3C,R3D,R3E,R4A,R4B,R4C,R4D,R4E detail
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
 <ul>
 <li>AWS reserves <strong>5 IP addresses per subnet</strong> for routing/DNS/management.<br>
 → Plan subnet sizes with this overhead in mind.</li>
@@ -327,7 +551,74 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="public-vs-private-subnets" class="level2">
 <h2 class="anchored" data-anchor-id="public-vs-private-subnets">4.5 Public vs Private subnets</h2>
-<p><img src="./images/public_and_private_subnetets_inside_vpc.png" class="img-fluid"></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TB
+    subgraph AWS["AWS Cloud"]
+        direction TB
+
+        subgraph REGION["AWS Region"]
+            direction TB
+
+            subgraph VPC["VPC (10.0.0.0/16)"]
+                direction LR
+
+                subgraph AZ1["Availability Zone 1"]
+                    direction TB
+
+                    subgraph PUB1["Public Subnet (10.0.0.0/24)"]
+                        EC2["EC2 Instance"]
+                    end
+
+                    subgraph PRIV1["Private Subnet"]
+                        P1[" "]
+                    end
+                end
+
+                subgraph AZ2["Availability Zone 2"]
+                    direction TB
+
+                    subgraph PUB2["Public Subnet"]
+                        P2[" "]
+                    end
+
+                    subgraph PRIV2["Private Subnet"]
+                        P3[" "]
+                    end
+                end
+            end
+        end
+    end
+
+    classDef ec2 fill:#FF9900,stroke:#C77727,color:#FFFFFF,stroke-width:2px
+    class EC2 ec2
+
+    style AWS fill:#FFFFFF,stroke:#232F3E,stroke-width:2px
+    style REGION fill:#FFFFFF,stroke:#999999,stroke-width:1px,stroke-dasharray:5 5
+    style VPC fill:#FFFFFF,stroke:#0073BB,stroke-width:2px
+
+    style AZ1 fill:#FFFFFF,stroke:#999999,stroke-width:1px,stroke-dasharray:5 5
+    style AZ2 fill:#FFFFFF,stroke:#999999,stroke-width:1px,stroke-dasharray:5 5
+
+    style PUB1 fill:#EAF4E3,stroke:#6A9F40,stroke-width:1px,color:#4F8A10
+    style PUB2 fill:#EAF4E3,stroke:#6A9F40,stroke-width:1px,color:#4F8A10
+
+    style PRIV1 fill:#E8F2FA,stroke:#5B9BD5,stroke-width:1px,color:#2878C8
+    style PRIV2 fill:#E8F2FA,stroke:#5B9BD5,stroke-width:1px,color:#2878C8
+
+    style P1 fill:transparent,stroke:none
+    style P2 fill:transparent,stroke:none
+    style P3 fill:transparent,stroke:none
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
 <ul>
 <li><strong>Public subnet</strong>: has a route to an <strong>Internet Gateway (IGW)</strong>.</li>
 <li><strong>Private subnet</strong>: no direct IGW route; inbound from internet is blocked by design.</li>
@@ -396,11 +687,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">--destination-cidr-block</span> 0.0.0.0/0 <span class="dt">\</span></span>
 <span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">--nat-gateway-id</span> <span class="op">&lt;</span>nat-gateway-id<span class="op">&gt;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <blockquote class="blockquote">
-<blockquote class="blockquote">
-
-</blockquote>
-</blockquote>
 <p>💡 NAT enables outbound-only internet from private subnets.</p>
+</blockquote>
 <hr>
 </section>
 </section>
@@ -408,7 +696,24 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h2 class="anchored" data-anchor-id="vpc-routing-security">4.7 VPC Routing &amp; Security</h2>
 <section id="main-route-table" class="level3">
 <h3 class="anchored" data-anchor-id="main-route-table">4.7.1 Main Route Table</h3>
-<p><img src="./images/main_route_table_of_a_vpc.png" class="img-fluid"></p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Destination</th>
+<th>Target</th>
+<th>Status</th>
+<th>Propagated</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>10.0.0.0/16</td>
+<td>local</td>
+<td>active</td>
+<td>no</td>
+</tr>
+</tbody>
+</table>
 <ul>
 <li>Default route table created with the VPC.</li>
 <li>Contains routes (Destination → Target).</li>
@@ -417,7 +722,92 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="custom-route-tables" class="level3">
 <h3 class="anchored" data-anchor-id="custom-route-tables">4.7.2 Custom Route Tables</h3>
-<p><img src="./images/custom_route_tables.png" class="img-fluid"></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TB
+    subgraph AWS["AWS Cloud"]
+        direction TB
+
+        subgraph REGION["AWS Region"]
+            direction TB
+
+            subgraph VPC["VPC (10.0.0.0/16)"]
+                direction TB
+
+                IGW["Internet Gateway"]
+
+                subgraph AZ1["Availability Zone 1"]
+                    direction TB
+
+                    subgraph PUB1["Public Subnet (10.0.0.0/24)"]
+                        EC2A["EC2 Instance"]
+                    end
+
+                    subgraph PRIV1["Private Subnet"]
+                        DB[("Database")]
+                    end
+                end
+
+                subgraph AZ2["Availability Zone 2"]
+                    direction TB
+
+                    subgraph PUB2["Public Subnet (10.0.1.0/24)"]
+                        EC2B["EC2 Instance"]
+                    end
+                end
+            end
+        end
+    end
+
+    subgraph ROUTES["Route Tables"]
+        direction TB
+
+        RT1["Public Custom Route Table&lt;br/&gt;10.0.0.0/16 → local&lt;br/&gt;0.0.0.0/0 → igw-id"]
+
+        RT2["Private Custom Route Table&lt;br/&gt;10.0.0.0/16 → local"]
+
+        RT3["Main Route Table&lt;br/&gt;10.0.0.0/16 → local"]
+    end
+
+    PUB1 -.-&gt;|"Associated"| RT1
+    PUB2 -.-&gt;|"Associated"| RT1
+    PRIV1 -.-&gt;|"Associated"| RT2
+
+    RT1 --&gt;|"Default route"| IGW
+    RT3 -.-&gt;|"Main route table"| VPC
+
+    classDef ec2 fill:#FF9900,stroke:#C77727,color:#FFFFFF,stroke-width:2px
+    classDef database fill:#FFE0B2,stroke:#C77727,color:#000000,stroke-width:2px
+    classDef gateway fill:#EDE0FF,stroke:#7B2CBF,color:#000000,stroke-width:2px
+    classDef route fill:#DCEAF7,stroke:#5B9BD5,color:#000000,stroke-width:1px
+
+    class EC2A,EC2B ec2
+    class DB database
+    class IGW gateway
+    class RT1,RT2,RT3 route
+
+    style AWS fill:#FFFFFF,stroke:#232F3E,stroke-width:2px
+    style REGION fill:#FFFFFF,stroke:#999999,stroke-dasharray:5 5
+    style VPC fill:#FFFFFF,stroke:#0073BB,stroke-width:2px
+
+    style AZ1 fill:#FFFFFF,stroke:#999999,stroke-dasharray:5 5
+    style AZ2 fill:#FFFFFF,stroke:#999999,stroke-dasharray:5 5
+
+    style PUB1 fill:#EAF4E3,stroke:#6A9F40,stroke-width:1px
+    style PUB2 fill:#EAF4E3,stroke:#6A9F40,stroke-width:1px
+    style PRIV1 fill:#E8F2FA,stroke:#5B9BD5,stroke-width:1px
+
+    style ROUTES fill:#FFFFFF,stroke:#999999,stroke-dasharray:5 5
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
 <ul>
 <li>Route tables can be attached to <strong>specific subnets</strong> for custom routing.</li>
 <li>If a subnet has a custom route table, it uses that instead of the main route table.</li>
@@ -435,7 +825,100 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="network-acls-subnet-level-firewall" class="level3">
 <h3 class="anchored" data-anchor-id="network-acls-subnet-level-firewall">4.7.3 Network ACLs (subnet-level firewall)</h3>
-<p><img src="./images/network_acl_inbound_and_outbound_rules.png" class="img-fluid"></p>
+<p><strong>Inbound Rules</strong></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 6%">
+<col style="width: 15%">
+<col style="width: 8%">
+<col style="width: 4%">
+<col style="width: 6%">
+<col style="width: 57%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Rule #</th>
+<th>Source IP</th>
+<th>Protocol</th>
+<th>Port</th>
+<th>Action</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>100</td>
+<td><code>0.0.0.0/0</code></td>
+<td>TCP</td>
+<td>443</td>
+<td>ALLOW</td>
+<td>Allow HTTPS traffic from anywhere</td>
+</tr>
+<tr class="even">
+<td>130</td>
+<td><code>192.0.2.0/24</code></td>
+<td>TCP</td>
+<td>3389</td>
+<td>ALLOW</td>
+<td>Allow RDP access from the specified public IP range</td>
+</tr>
+<tr class="odd">
+<td>*</td>
+<td>All IPv4</td>
+<td>All</td>
+<td>All</td>
+<td>DENY</td>
+<td>Block traffic not matched by earlier rules</td>
+</tr>
+<tr class="even">
+<td>*</td>
+<td>All IPv6</td>
+<td>All</td>
+<td>All</td>
+<td>DENY</td>
+<td>Block traffic not matched by earlier rules</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outbound Rules</strong>:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 5%">
+<col style="width: 12%">
+<col style="width: 7%">
+<col style="width: 8%">
+<col style="width: 5%">
+<col style="width: 60%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Rule #</th>
+<th>Destination IP</th>
+<th>Protocol</th>
+<th>Port</th>
+<th>Action</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>120</td>
+<td><code>0.0.0.0/0</code></td>
+<td>TCP</td>
+<td>1025–65535</td>
+<td>ALLOW</td>
+<td>Allow responses to internet clients on the specified ephemeral ports</td>
+</tr>
+<tr class="even">
+<td>*</td>
+<td><code>0.0.0.0/0</code></td>
+<td>All</td>
+<td>All</td>
+<td>DENY</td>
+<td>Block traffic not matched by earlier rules</td>
+</tr>
+</tbody>
+</table>
 <ul>
 <li><strong>NACL = stateless</strong> subnet firewall.</li>
 <li>Must allow <strong>both inbound and outbound</strong> explicitly (return traffic isn’t automatic).</li>
@@ -444,7 +927,58 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="security-groups-instance-level-firewall" class="level3">
 <h3 class="anchored" data-anchor-id="security-groups-instance-level-firewall">4.7.4 Security Groups (instance-level firewall)</h3>
-<p><img src="./images/NACL_vs_sec_group_rules.png" class="img-fluid"></p>
+<p><strong>NACL vs.&nbsp;Security Group</strong></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 14%">
+<col style="width: 48%">
+<col style="width: 36%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Feature</th>
+<th>Network ACL (NACL)</th>
+<th>Security Group</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Scope</strong></td>
+<td>Subnet level</td>
+<td>Resource/network interface level</td>
+</tr>
+<tr class="even">
+<td><strong>State</strong></td>
+<td>Stateless; return traffic needs explicit rules</td>
+<td>Stateful; return traffic is automatically allowed</td>
+</tr>
+<tr class="odd">
+<td><strong>Rules</strong></td>
+<td>Supports ALLOW and DENY</td>
+<td>Supports ALLOW only</td>
+</tr>
+<tr class="even">
+<td><strong>Traffic</strong></td>
+<td>Controls inbound and outbound</td>
+<td>Controls inbound and outbound</td>
+</tr>
+<tr class="odd">
+<td><strong>Evaluation</strong></td>
+<td>Rules evaluated in ascending numerical order; first match wins</td>
+<td>All applicable rules considered; no priority order</td>
+</tr>
+<tr class="even">
+<td><strong>Default behavior</strong></td>
+<td>Default NACL allows all; custom NACL denies all until rules are added</td>
+<td>New SG denies inbound and allows outbound by default</td>
+</tr>
+<tr class="odd">
+<td><strong>Best use</strong></td>
+<td>Subnet-wide traffic filtering</td>
+<td>Fine-grained resource access control</td>
+</tr>
+</tbody>
+</table>
 <ul>
 <li><strong>Security Group = stateful</strong> instance firewall.</li>
 <li>Default SG behavior:
@@ -452,9 +986,56 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li><strong>Inbound: deny all</strong></li>
 <li><strong>Outbound: allow all</strong></li>
 </ul></li>
-<li>For web servers, allow inbound HTTP/HTTPS:</li>
 </ul>
-<p><img src="./images/inbound_sg_rules_for_http_https.png" class="img-fluid"></p>
+<p><strong>Security Group Inbound Rules: HTTP and HTTPS</strong></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 8%">
+<col style="width: 13%">
+<col style="width: 6%">
+<col style="width: 18%">
+<col style="width: 54%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Type</th>
+<th>Protocol</th>
+<th>Port</th>
+<th>Source</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>HTTP</td>
+<td>TCP (6)</td>
+<td>80</td>
+<td><code>0.0.0.0/0</code></td>
+<td>Allow HTTP from any IPv4 address</td>
+</tr>
+<tr class="even">
+<td>HTTP</td>
+<td>TCP (6)</td>
+<td>80</td>
+<td><code>::/0</code></td>
+<td>Allow HTTP from any IPv6 address</td>
+</tr>
+<tr class="odd">
+<td>HTTPS</td>
+<td>TCP (6)</td>
+<td>443</td>
+<td><code>0.0.0.0/0</code></td>
+<td>Allow HTTPS from any IPv4 address</td>
+</tr>
+<tr class="even">
+<td>HTTPS</td>
+<td>TCP (6)</td>
+<td>443</td>
+<td><code>::/0</code></td>
+<td>Allow HTTPS from any IPv6 address</td>
+</tr>
+</tbody>
+</table>
 </section>
 <section id="cli-security-group-rules-httphttps" class="level3">
 <h3 class="anchored" data-anchor-id="cli-security-group-rules-httphttps">🧪 CLI: Security Group Rules (HTTP/HTTPS)</h3>
@@ -479,16 +1060,145 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="port-80-vs-443-only-what-matters" class="level2">
 <h2 class="anchored" data-anchor-id="port-80-vs-443-only-what-matters">4.8 Port 80 vs 443 (only what matters)</h2>
-<p><img src="./images/http_vs_https.png" class="img-fluid"></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 14%">
+<col style="width: 45%">
+<col style="width: 40%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Aspect</th>
+<th>HTTP (Port 80)</th>
+<th>HTTPS (Port 443)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Security</strong></td>
+<td>Unencrypted communication</td>
+<td>Encrypted using TLS</td>
+</tr>
+<tr class="even">
+<td><strong>Default port</strong></td>
+<td>80</td>
+<td>443</td>
+</tr>
+<tr class="odd">
+<td><strong>Use case</strong></td>
+<td>HTTP-to-HTTPS redirects; internal traffic where appropriate</td>
+<td>Websites, APIs, authentication, sensitive data</td>
+</tr>
+<tr class="even">
+<td><strong>Data protection</strong></td>
+<td>Data can be intercepted or modified in transit</td>
+<td>TLS protects confidentiality and integrity in transit</td>
+</tr>
+<tr class="odd">
+<td><strong>SEO</strong></td>
+<td>No HTTPS-specific ranking benefit</td>
+<td>HTTPS is a lightweight Google ranking signal</td>
+</tr>
+<tr class="even">
+<td><strong>Certificate</strong></td>
+<td>No TLS certificate required</td>
+<td>Requires a valid TLS certificate</td>
+</tr>
+</tbody>
+</table>
 <ul>
 <li><strong>80 = HTTP</strong> (unencrypted)</li>
 <li><strong>443 = HTTPS</strong> (encrypted via TLS)</li>
 </ul>
+<p><strong>Summary</strong></p>
+<blockquote class="blockquote">
+<p>Use Security Groups for primary resource-level access control, NACLs when subnet-level filtering is needed, and HTTPS for secure application communication.</p>
+</blockquote>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 23%">
+<col style="width: 76%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Component</th>
+<th>Primary Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>NACL</strong></td>
+<td>Subnet-level traffic filtering using ordered ALLOW/DENY rules</td>
+</tr>
+<tr class="even">
+<td><strong>Security Group</strong></td>
+<td>Stateful access control for resources</td>
+</tr>
+<tr class="odd">
+<td><strong>HTTP (80)</strong></td>
+<td>Unencrypted web communication</td>
+</tr>
+<tr class="even">
+<td><strong>HTTPS (443)</strong></td>
+<td>TLS-encrypted web communication</td>
+</tr>
+<tr class="odd">
+<td><strong>Ephemeral ports</strong></td>
+<td>Temporary ports used by clients and return connections</td>
+</tr>
+</tbody>
+</table>
 <hr>
 </section>
 <section id="multi-tier-security-group-isolation-typical-3-tier" class="level2">
 <h2 class="anchored" data-anchor-id="multi-tier-security-group-isolation-typical-3-tier">4.9 Multi-tier security group isolation (typical 3-tier)</h2>
-<p><img src="./images/networking_sg_rules_for_a_multi_tier_system.png" class="img-fluid"></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TB
+    INTERNET["Internet&lt;br/&gt;0.0.0.0/0"]
+
+    subgraph AZ["Availability Zone 1"]
+        direction TB
+
+        subgraph WEB["Web Tier Security Group"]
+            W["EC2 Instance&lt;br/&gt;Web Tier"]
+        end
+
+        subgraph APP["Application Security Group"]
+            A["EC2 Instance&lt;br/&gt;Application Tier"]
+        end
+
+        subgraph DB["Database Security Group"]
+            D[("Database Instance&lt;br/&gt;TCP Port 3306")]
+        end
+    end
+
+    INTERNET --&gt;|"Inbound: HTTPS Port 443&lt;br/&gt;Source: 0.0.0.0/0 (any)"| W
+    W --&gt;|"Inbound: HTTP Port 80&lt;br/&gt;Source: Web Tier SG"| A
+    A --&gt;|"Inbound: TCP Port 3306&lt;br/&gt;Source: Application SG"| D
+
+    classDef external fill:#F5F5F5,stroke:#666,color:#000
+    classDef ec2 fill:#FFF3E0,stroke:#C77727,color:#000,stroke-width:2px
+    classDef database fill:#FFE0B2,stroke:#C77727,color:#000,stroke-width:2px
+
+    class INTERNET external
+    class W,A ec2
+    class D database
+
+    style AZ fill:#FFFFFF,stroke:#999999,stroke-width:2px,stroke-dasharray:5 5
+    style WEB fill:#FFF8F5,stroke:#D9534F,stroke-width:2px
+    style APP fill:#FFF8F5,stroke:#D9534F,stroke-width:2px
+    style DB fill:#FFF8F5,stroke:#D9534F,stroke-width:2px
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
 <ul>
 <li>Web tier: allow internet → web over <strong>HTTPS</strong></li>
 <li>App tier: allow web → app over <strong>HTTP/needed ports</strong></li>
@@ -499,7 +1209,81 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="how-private-subnet-ec2-reaches-the-internet" class="level2">
 <h2 class="anchored" data-anchor-id="how-private-subnet-ec2-reaches-the-internet">4.10 How private-subnet EC2 reaches the internet</h2>
-<p><img src="./images/how_EC2_in_private_subnet.png" class="img-fluid"></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TB
+    INTERNET["Internet"]
+
+    subgraph AWS["AWS Cloud"]
+        subgraph ACCOUNT["AWS Account"]
+            subgraph REGION["AWS Region"]
+                subgraph VPC["VPC"]
+                    direction TB
+
+                    IGW["Internet Gateway"]
+
+                    subgraph AZ1["Availability Zone 1"]
+                        direction LR
+
+                        subgraph PUBLIC["Public Subnet"]
+                            NAT["NAT Gateway"]
+                        end
+
+                        subgraph PRIVATE["Private Subnet"]
+                            subgraph SG["Security Group"]
+                                EC2["EC2 Instance"]
+                            end
+                        end
+                    end
+
+                    subgraph ROUTING["Subnet Route Tables"]
+                        direction LR
+
+                        PUBRT["Public Subnet Route Table&lt;br/&gt;━━━━━━━━━━━━━━━━&lt;br/&gt;VPC CIDR → local&lt;br/&gt;0.0.0.0/0 → Internet Gateway"]
+
+                        PRIVRT["Private Subnet Route Table&lt;br/&gt;━━━━━━━━━━━━━━━━&lt;br/&gt;VPC CIDR → local&lt;br/&gt;0.0.0.0/0 → NAT Gateway"]
+                    end
+                end
+            end
+        end
+    end
+
+    EC2 --&gt;|"Outbound traffic"| PRIVRT
+    PRIVRT --&gt;|"Default route"| NAT
+    NAT --&gt;|"Uses public subnet routing"| PUBRT
+    PUBRT --&gt;|"Default route"| IGW
+    IGW &lt;--&gt; INTERNET
+
+    classDef internet fill:#E8F2FF,stroke:#2878C8,color:#000
+    classDef gateway fill:#F3E5F5,stroke:#7B2CBF,color:#000,stroke-width:2px
+    classDef compute fill:#FFF3E0,stroke:#C77727,color:#000,stroke-width:2px
+    classDef route fill:#FFF8E1,stroke:#D4A017,color:#000,stroke-width:2px
+
+    class INTERNET internet
+    class IGW,NAT gateway
+    class EC2 compute
+    class PUBRT,PRIVRT route
+
+    style AWS fill:#FFFFFF,stroke:#232F3E,stroke-width:2px
+    style ACCOUNT fill:#FFFFFF,stroke:#D63384,stroke-width:2px
+    style REGION fill:#FFFFFF,stroke:#5B9BD5,stroke-dasharray:5 5
+    style VPC fill:#FFFFFF,stroke:#6A9F40,stroke-width:2px
+    style AZ1 fill:#FFFFFF,stroke:#5B9BD5,stroke-dasharray:5 5
+
+    style PUBLIC fill:#EAF4E3,stroke:#6A9F40,stroke-width:2px
+    style PRIVATE fill:#E8F2FA,stroke:#5B9BD5,stroke-width:2px
+    style SG fill:#FFF8F5,stroke:#D9534F,stroke-width:2px
+    style ROUTING fill:#FFFFFF,stroke:#999999,stroke-dasharray:5 5
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
 <ul>
 <li>Private EC2 → routes outbound traffic to <strong>NAT Gateway</strong> (in a public subnet) → internet.</li>
 <li>No direct inbound internet connectivity to private EC2.</li>
