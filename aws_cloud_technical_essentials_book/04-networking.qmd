@@ -466,6 +466,37 @@ aws ec2 create-route \
 
 ### 4.7.2 Custom Route Tables
 
+**Custom route tables allow you to control routing for specific subnets.**
+```{mermaid}
+flowchart TB
+    subgraph REGION["AWS Region"]
+        IGW["Internet Gateway"]
+
+        subgraph VPC["VPC: 10.0.0.0/16"]
+            RT1["Public Route Table"]
+            RT2["Private Route Table"]
+            RT3["Main Route Table"]
+
+            PUB["Public Subnet"]
+            PRIV["Private Subnet"]
+
+            PUB -.->|"Associated with"| RT1
+            PRIV -.->|"Associated with"| RT2
+        end
+
+        IGW ---|"Attached to VPC"| VPC
+        RT1 -->|"0.0.0.0/0"| IGW
+    end
+
+    classDef route fill:#DCEAF7,stroke:#5B9BD5,color:#000
+    class RT1,RT2,RT3 route
+
+    style REGION fill:#FFFFFF,stroke:#999999,stroke-dasharray:5 5
+    style VPC fill:#FFFFFF,stroke:#0073BB,stroke-width:2px
+```
+
+
+**Example: Custom Route Tables and Subnet Associations with EC2 & DB Instances**
 ```{mermaid}
 flowchart TB
     subgraph AWS["AWS Cloud"]
@@ -474,10 +505,12 @@ flowchart TB
         subgraph REGION["AWS Region"]
             direction TB
 
+            IGW["Internet Gateway"]
+
             subgraph VPC["VPC (10.0.0.0/16)"]
                 direction TB
 
-                IGW["Internet Gateway"]
+                AZ1 ~~~ AZ2
 
                 subgraph AZ1["Availability Zone 1"]
                     direction TB
@@ -498,19 +531,23 @@ flowchart TB
                         EC2B["EC2 Instance"]
                     end
                 end
+
+                subgraph ROUTES["Route Tables"]
+                    direction TB
+
+                    RT1 ~~~ RT2 ~~~ RT3
+
+                    RT1["Public Custom Route Table<br/>━━━━━━━━━━━━━━━━<br/>10.0.0.0/16 → local<br/>0.0.0.0/0 → Internet Gateway"]
+
+                    RT2["Private Custom Route Table<br/>━━━━━━━━━━━━━━━━<br/>10.0.0.0/16 → local"]
+
+                    RT3["Main Route Table<br/>━━━━━━━━━━━━━━━━<br/>10.0.0.0/16 → local"]
+                end
             end
         end
     end
 
-    subgraph ROUTES["Route Tables"]
-        direction TB
-
-        RT1["Public Custom Route Table<br/>10.0.0.0/16 → local<br/>0.0.0.0/0 → igw-id"]
-
-        RT2["Private Custom Route Table<br/>10.0.0.0/16 → local"]
-
-        RT3["Main Route Table<br/>10.0.0.0/16 → local"]
-    end
+    IGW -.-|"Attached to"| VPC
 
     PUB1 -.->|"Associated"| RT1
     PUB2 -.->|"Associated"| RT1
@@ -519,26 +556,26 @@ flowchart TB
     RT1 -->|"Default route"| IGW
     RT3 -.->|"Main route table"| VPC
 
-    classDef ec2 fill:#FF9900,stroke:#C77727,color:#FFFFFF,stroke-width:2px
+    classDef gateway fill:#F3E5F5,stroke:#7B2CBF,color:#000000,stroke-width:2px
+    classDef compute fill:#FFF3E0,stroke:#C77727,color:#000000,stroke-width:2px
     classDef database fill:#FFE0B2,stroke:#C77727,color:#000000,stroke-width:2px
-    classDef gateway fill:#EDE0FF,stroke:#7B2CBF,color:#000000,stroke-width:2px
-    classDef route fill:#DCEAF7,stroke:#5B9BD5,color:#000000,stroke-width:1px
+    classDef route fill:#FFF8E1,stroke:#D4A017,color:#000000,stroke-width:2px
 
-    class EC2A,EC2B ec2
-    class DB database
     class IGW gateway
+    class EC2A,EC2B compute
+    class DB database
     class RT1,RT2,RT3 route
 
     style AWS fill:#FFFFFF,stroke:#232F3E,stroke-width:2px
-    style REGION fill:#FFFFFF,stroke:#999999,stroke-dasharray:5 5
-    style VPC fill:#FFFFFF,stroke:#0073BB,stroke-width:2px
+    style REGION fill:#FFFFFF,stroke:#5B9BD5,stroke-dasharray:5 5
+    style VPC fill:#FFFFFF,stroke:#6A9F40,stroke-width:2px
 
-    style AZ1 fill:#FFFFFF,stroke:#999999,stroke-dasharray:5 5
-    style AZ2 fill:#FFFFFF,stroke:#999999,stroke-dasharray:5 5
+    style AZ1 fill:#FFFFFF,stroke:#5B9BD5,stroke-dasharray:5 5
+    style AZ2 fill:#FFFFFF,stroke:#5B9BD5,stroke-dasharray:5 5
 
-    style PUB1 fill:#EAF4E3,stroke:#6A9F40,stroke-width:1px
-    style PUB2 fill:#EAF4E3,stroke:#6A9F40,stroke-width:1px
-    style PRIV1 fill:#E8F2FA,stroke:#5B9BD5,stroke-width:1px
+    style PUB1 fill:#EAF4E3,stroke:#6A9F40,stroke-width:2px
+    style PUB2 fill:#EAF4E3,stroke:#6A9F40,stroke-width:2px
+    style PRIV1 fill:#E8F2FA,stroke:#5B9BD5,stroke-width:2px
 
     style ROUTES fill:#FFFFFF,stroke:#999999,stroke-dasharray:5 5
 ```
@@ -718,10 +755,12 @@ flowchart TB
     subgraph AWS["AWS Cloud"]
         subgraph ACCOUNT["AWS Account"]
             subgraph REGION["AWS Region"]
+                direction TB
+
+                IGW["Internet Gateway"]
+
                 subgraph VPC["VPC"]
                     direction TB
-
-                    IGW["Internet Gateway"]
 
                     subgraph AZ1["Availability Zone 1"]
                         direction LR
@@ -754,6 +793,8 @@ flowchart TB
     NAT -->|"Uses public subnet routing"| PUBRT
     PUBRT -->|"Default route"| IGW
     IGW <--> INTERNET
+
+    IGW -.-|"Attached to"| VPC
 
     classDef internet fill:#E8F2FF,stroke:#2878C8,color:#000
     classDef gateway fill:#F3E5F5,stroke:#7B2CBF,color:#000,stroke-width:2px
