@@ -349,6 +349,7 @@ ul.task-list li input[type="checkbox"] {
 </section>
 <section id="managed-databases-in-aws" class="level3">
 <h3 class="anchored" data-anchor-id="managed-databases-in-aws">6.4 Managed databases in AWS</h3>
+<p><img src="./excalidraw_images/Picture13.png" class="img-fluid"></p>
 <div class="cell" data-layout-align="default">
 <div class="cell-output-display">
 <div>
@@ -441,49 +442,70 @@ ul.task-list li input[type="checkbox"] {
 <div>
 
 <pre class="mermaid mermaid-js">flowchart TB
-  DB[Choices&lt;br&gt;in Selecing a DB&lt;br&gt;in AWS]
-  ENG[Engine]
-  STORAGE[Storage]
-  COMPUTE[Compute]  
+    DB["Choices in Selecting&lt;br/&gt;a Database in AWS"]
 
-  ENG1((Commercial))
-  ENG2((Open Source))
-  ENG3((AWS Native))
+    ENG["Engine"]
+    STORAGE["Storage"]
+    COMPUTE["Compute"]
 
-  ENG1A[[Oracle&lt;br&gt;SQLServer]]
-  ENG2A[[MySQL&lt;br&gt;PostgreSQL]]
-  ENG3A[[Amazon Aurora]]
+    ENG1(("Commercial"))
+    ENG2(("Open Source"))
+    ENG3(("AWS Native"))
 
-  
-  STORAGE1[[EBS Volumes for RDS]]
-  COMPUTE1[[Compute Instance &lt;br&gt;Size and Family &lt;br&gt;&lt;br&gt;db.xx?]]   
+    ENG1A[["Oracle&lt;br/&gt;SQL Server"]]
+    ENG2A[["MySQL&lt;br/&gt;PostgreSQL"]]
+    ENG3A[["Amazon Aurora"]]
 
-  TYPE1[Standard&lt;br&gt; &lt;code&gt;m&lt;/code&gt; classes?]
-  TYPE2[Memory&lt;br&gt;Optimized&lt;br&gt;&lt;code&gt;r&lt;/code&gt; and &lt;code&gt;x` classes?]
-  TYPE3[Burstable&lt;br&gt;&lt;code&gt;t&lt;/code&gt; classes?]
+    STORAGE1[["EBS Volumes for RDS"]]
+    COMPUTE1[["Compute Instance&lt;br/&gt;Size and Family&lt;br/&gt;&lt;br/&gt;db.xx?"]]
 
-  S1[SSD?]
-  S2[HDD?]
-  S3[Magnetic Storage?] 
+    TYPE1["Standard&lt;br/&gt;m classes?"]
+    TYPE2["Memory Optimized&lt;br/&gt;r and x classes?"]
+    TYPE3["Burstable&lt;br/&gt;t classes?"]
 
-  DB --&gt; ENG --&gt; ENG1
-  ENG --&gt; ENG2
-  ENG --&gt; ENG3
+    S1["SSD?"]
+    S2["HDD?"]
+    S3["Magnetic Storage?"]
 
-  ENG1 --&gt; ENG1A
-  ENG2 --&gt; ENG2A
-  ENG3 --&gt; ENG3A
+    DB --&gt; ENG
+    DB --&gt; STORAGE
+    DB --&gt; COMPUTE
 
-  DB --&gt; STORAGE --&gt; STORAGE1
-  DB --&gt; COMPUTE --&gt; COMPUTE1
+    ENG --&gt; ENG1
+    ENG --&gt; ENG2
+    ENG --&gt; ENG3
 
-  STORAGE1 --&gt; S1
-  STORAGE1 --&gt; S2
-  STORAGE1 --&gt; S3   
+    ENG1 --&gt; ENG1A
+    ENG2 --&gt; ENG2A
+    ENG3 --&gt; ENG3A
 
-  COMPUTE1 --&gt; TYPE1
-  COMPUTE1 --&gt; TYPE2
-  COMPUTE1 --&gt; TYPE3
+    STORAGE --&gt; STORAGE1
+
+    STORAGE1 --&gt; S1
+    STORAGE1 --&gt; S2
+    STORAGE1 --&gt; S3
+
+    COMPUTE --&gt; COMPUTE1
+
+    COMPUTE1 --&gt; TYPE1
+    COMPUTE1 --&gt; TYPE2
+    COMPUTE1 --&gt; TYPE3
+
+    %% COLOR DEFINITIONS
+    classDef root fill:#FFFFFF,stroke:#232F3E,color:#000000,stroke-width:2px
+    classDef category fill:#E8F2FF,stroke:#2878C8,color:#000000,stroke-width:2px
+    classDef group fill:#F3E5F5,stroke:#7B2CBF,color:#000000,stroke-width:2px
+    classDef option fill:#FFFFFF,stroke:#999999,color:#000000,stroke-width:1px
+    classDef storage fill:#EAF4E3,stroke:#6A9F40,color:#000000,stroke-width:2px
+    classDef compute fill:#FFF3E0,stroke:#C77727,color:#000000,stroke-width:2px
+
+    %% APPLY COLORS
+    class DB root
+    class ENG,STORAGE,COMPUTE category
+    class ENG1,ENG2,ENG3 group
+    class ENG1A,ENG2A,ENG3A option
+    class STORAGE1,S1,S2,S3 storage
+    class COMPUTE1,TYPE1,TYPE2,TYPE3 compute
 </pre>
 </div>
 <p></p></figure><p></p>
@@ -507,7 +529,50 @@ ul.task-list li input[type="checkbox"] {
 <h3 class="anchored" data-anchor-id="where-database-instances-sit-in-aws-networking">6.6 Where database instances sit in AWS networking</h3>
 <section id="rds-lies-inside-vpc-private-subnet" class="level4">
 <h4 class="anchored" data-anchor-id="rds-lies-inside-vpc-private-subnet">6.6.1 RDS lies inside VPC Private Subnet</h4>
-<p><img src="./images/dbs_inside_private_subnet.png" class="img-fluid"></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TB
+    subgraph AWS["AWS Cloud"]
+        direction TB
+
+        subgraph REGION["AWS Region"]
+            direction TB
+
+            subgraph VPC["VPC"]
+                direction TB
+
+                subgraph PRIVATE["Private Subnet"]
+                    direction LR
+
+                    LAMBDA["AWS Lambda"]
+                    RDS[("Amazon RDS")]
+
+                    LAMBDA --&gt; RDS
+                end
+            end
+        end
+    end
+
+    classDef compute fill:#FFF3E0,stroke:#C77727,color:#000000,stroke-width:2px
+    classDef database fill:#F3E5F5,stroke:#7B2CBF,color:#000000,stroke-width:2px
+
+    class LAMBDA compute
+    class RDS database
+
+    style AWS fill:#FFFFFF,stroke:#232F3E,stroke-width:2px
+    style REGION fill:#FFFFFF,stroke:#5B9BD5,stroke-dasharray:5 5
+    style VPC fill:#FFFFFF,stroke:#6A9F40,stroke-width:2px
+    style PRIVATE fill:#E8F2FA,stroke:#5B9BD5,stroke-width:2px
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
 <p>Amazon RDS is <strong>deployed into your VPC</strong> (into subnets you choose via a DB subnet group), so it behaves like a <strong>VPC resource</strong>: it gets private IPs and is governed by <strong>VPC routing + security groups</strong>.</p>
 <ul>
 <li>The primary control plane for “who can connect” is the <strong>VPC security group</strong> attached to the DB instance. You typically allow inbound DB ports only from your app tier’s security group (or a tight CIDR), not from the open internet.</li>
@@ -525,11 +590,307 @@ ul.task-list li input[type="checkbox"] {
 <li><p>DynamoDB doesn’t live in your VPC.</p></li>
 <li><p>If you need <strong>private subnet → DynamoDB</strong> access <em>without</em> NAT/internet egress (and often to reduce NAT cost / keep traffic on AWS network), use a <strong>DynamoDB VPC endpoint</strong> (gateway endpoint is the common choice for in-VPC access).</p></li>
 </ul>
-<p><img src="./images/dynamo_DB_lies_outside_vpc.png" class="img-fluid"></p>
+<p><strong>A. Lambda in Private Subnet → DynamoDB</strong>:</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TB
+    subgraph AWS["AWS Cloud"]
+        direction TB
+
+        subgraph REGION["AWS Region"]
+            direction TB
+
+            DYNAMO[("Amazon DynamoDB")]
+
+            subgraph VPC["VPC"]
+                direction TB
+
+                subgraph PRIVATE["Private Subnet"]
+                    LAMBDA["AWS Lambda"]
+                end
+
+                RT["Private Subnet Route Table&lt;br/&gt;━━━━━━━━━━━━━━━━&lt;br/&gt;❖ VPC CIDR → local&lt;br/&gt;❖ DynamoDB Prefix List &lt;br/&gt;→ VPCE"]
+
+                ENDPOINT["DynamoDB Gateway&lt;br/&gt;VPC Endpoint"]
+            end
+        end
+    end
+
+    LAMBDA --&gt;|"DynamoDB API request"| RT
+    RT --&gt;|"Prefix-list route"| ENDPOINT
+    ENDPOINT --&gt;|"Private AWS network"| DYNAMO
+
+    classDef compute fill:#FFF3E0,stroke:#C77727,color:#000000,stroke-width:2px
+    classDef database fill:#F3E5F5,stroke:#7B2CBF,color:#000000,stroke-width:2px
+    classDef gateway fill:#F3E5F5,stroke:#7B2CBF,color:#000000,stroke-width:2px
+    classDef route fill:#FFF8E1,stroke:#D4A017,color:#000000,stroke-width:2px
+
+    class LAMBDA compute
+    class DYNAMO database
+    class ENDPOINT gateway
+    class RT route
+
+    style AWS fill:#FFFFFF,stroke:#232F3E,stroke-width:2px
+    style REGION fill:#FFFFFF,stroke:#5B9BD5,stroke-dasharray:5 5
+    style VPC fill:#FFFFFF,stroke:#6A9F40,stroke-width:2px
+    style PRIVATE fill:#E8F2FA,stroke:#5B9BD5,stroke-width:2px
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p><strong>B. Lambda in Public Subnet → DynamoDB</strong></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TB
+    subgraph AWS["AWS Cloud"]
+        direction TB
+
+        subgraph REGION["AWS Region"]
+            direction TB
+
+            DYNAMO[("Amazon DynamoDB")]
+
+            IGW["Internet Gateway"]
+
+            subgraph VPC["VPC"]
+                direction TB
+
+                subgraph PUBLIC["Public Subnet"]
+                    LAMBDA["AWS Lambda"]
+                end
+
+                RT["Public Subnet Route Table&lt;br/&gt;━━━━━━━━━━━━━━━━&lt;br/&gt;❖ VPC CIDR → local&lt;br/&gt;❖ 0.0.0.0/0 → IGW&lt;br/&gt;❖ DynamoDB Prefix List&lt;br&gt;→ VPCE"]
+
+                ENDPOINT["DynamoDB Gateway&lt;br/&gt;VPC Endpoint"]
+            end
+        end
+    end
+
+    LAMBDA --&gt;|"DynamoDB API request"| RT
+    RT --&gt;|"Prefix-list route"| ENDPOINT
+    ENDPOINT --&gt;|"Private AWS network"| DYNAMO
+
+    RT -.-&gt;|"Default internet route"| IGW
+    IGW -.-|"Attached to"| VPC
+
+    classDef compute fill:#FFF3E0,stroke:#C77727,color:#000000,stroke-width:2px
+    classDef database fill:#F3E5F5,stroke:#7B2CBF,color:#000000,stroke-width:2px
+    classDef gateway fill:#F3E5F5,stroke:#7B2CBF,color:#000000,stroke-width:2px
+    classDef route fill:#FFF8E1,stroke:#D4A017,color:#000000,stroke-width:2px
+
+    class LAMBDA compute
+    class DYNAMO database
+    class IGW,ENDPOINT gateway
+    class RT route
+
+    style AWS fill:#FFFFFF,stroke:#232F3E,stroke-width:2px
+    style REGION fill:#FFFFFF,stroke:#5B9BD5,stroke-dasharray:5 5
+    style VPC fill:#FFFFFF,stroke:#6A9F40,stroke-width:2px
+    style PUBLIC fill:#EAF4E3,stroke:#6A9F40,stroke-width:2px
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TB
+    subgraph VPC["VPC"]
+        subgraph PUBLIC["Public Subnet"]
+            LAMBDA["AWS Lambda&lt;br/&gt;VPC Network Interface&lt;br/&gt;Private IP only"]
+        end
+
+        RT["Route Table&lt;br/&gt;0.0.0.0/0 → IGW"]
+    end
+
+    IGW["Internet Gateway"]
+    DDB[("DynamoDB Public API")]
+
+    LAMBDA --&gt; RT
+    RT -.-&gt;|"No direct IPv4 connectivity"| IGW
+    IGW -.-&gt;|"Request cannot complete"| DDB
+
+    classDef compute fill:#FFF3E0,stroke:#C77727,color:#000
+    classDef gateway fill:#F3E5F5,stroke:#7B2CBF,color:#000
+
+    class LAMBDA compute
+    class IGW gateway
+
+    style VPC fill:#FFFFFF,stroke:#6A9F40,stroke-width:2px
+    style PUBLIC fill:#EAF4E3,stroke:#6A9F40,stroke-width:2px
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
 <ul>
-<li>Use <strong>no endpoint</strong> when your runtime already has outbound access to AWS public endpoints.</li>
-<li>Use a <strong>gateway VPC endpoint</strong> when your runtime is in <strong>private subnets</strong> and you want <strong>no NAT/IGW dependency</strong> for DynamoDB traffic.</li>
+<li>Lambda initiates an HTTPS request to DynamoDB.</li>
+<li>The subnet route table identifies the IGW as the default route.</li>
+<li>However, Lambda’s VPC network interface has only a private IPv4 address.</li>
+<li>The IGW cannot provide the required public IPv4 mapping for that interface.</li>
+<li>The request cannot successfully reach DynamoDB through this IPv4 path.</li>
 </ul>
+<p><strong>C. EC2 in Public Subnet → Amazon DynamoDB</strong></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TB
+    INTERNET["AWS Public Service Endpoint"]
+
+    subgraph AWS["AWS Cloud"]
+        direction TB
+
+        subgraph REGION["AWS Region"]
+            direction TB
+
+            DYNAMO[("Amazon DynamoDB")]
+            IGW["Internet Gateway"]
+
+            subgraph VPC["VPC"]
+                direction TB
+
+                subgraph PUBLIC["Public Subnet"]
+                    EC2["EC2 Instance&lt;br/&gt;Public IPv4 Address"]
+                end
+
+                RT["Public Subnet Route Table&lt;br/&gt;━━━━━━━━━━━━━━━━&lt;br/&gt;VPC CIDR → local&lt;br/&gt;0.0.0.0/0 → IGW"]
+            end
+        end
+    end
+
+    EC2 --&gt;|"DynamoDB API request"| RT
+    RT --&gt;|"Default route"| IGW
+    IGW --&gt; INTERNET
+    INTERNET --&gt; DYNAMO
+
+    IGW -.-|"Attached to"| VPC
+
+    classDef compute fill:#FFF3E0,stroke:#C77727,color:#000000,stroke-width:2px
+    classDef database fill:#F3E5F5,stroke:#7B2CBF,color:#000000,stroke-width:2px
+    classDef gateway fill:#F3E5F5,stroke:#7B2CBF,color:#000000,stroke-width:2px
+    classDef route fill:#FFF8E1,stroke:#D4A017,color:#000000,stroke-width:2px
+    classDef internet fill:#E8F2FF,stroke:#2878C8,color:#000000
+
+    class EC2 compute
+    class DYNAMO database
+    class IGW gateway
+    class RT route
+    class INTERNET internet
+
+    style AWS fill:#FFFFFF,stroke:#232F3E,stroke-width:2px
+    style REGION fill:#FFFFFF,stroke:#5B9BD5,stroke-dasharray:5 5
+    style VPC fill:#FFFFFF,stroke:#6A9F40,stroke-width:2px
+    style PUBLIC fill:#EAF4E3,stroke:#6A9F40,stroke-width:2px
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p><strong>How Public Subnet EC2 reaches DynamoDB (without a VPC Endpoint)</strong></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    subgraph VPC["VPC"]
+        subgraph PUBLIC["Public Subnet"]
+            EC2["EC2 Instance&lt;br/&gt;AWS CLI / SDK"]
+        end
+
+        RT["Route Table&lt;br/&gt;0.0.0.0/0 → IGW"]
+    end
+
+    IGW["Internet Gateway"]
+    ENDPOINT["DynamoDB Public API Endpoint"]
+    DYNAMO[("Amazon DynamoDB")]
+
+    EC2 --&gt;|"HTTPS request"| RT
+    RT --&gt; IGW
+    IGW --&gt; ENDPOINT
+    ENDPOINT --&gt; DYNAMO
+
+    classDef compute fill:#FFF3E0,stroke:#C77727,color:#000
+    classDef gateway fill:#F3E5F5,stroke:#7B2CBF,color:#000
+    classDef database fill:#F3E5F5,stroke:#7B2CBF,color:#000
+
+    class EC2 compute
+    class IGW,ENDPOINT gateway
+    class DYNAMO database
+
+    style VPC fill:#FFFFFF,stroke:#6A9F40,stroke-width:2px
+    style PUBLIC fill:#EAF4E3,stroke:#6A9F40,stroke-width:2px
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<ul>
+<li>EC2 sends an HTTPS request to DynamoDB.</li>
+<li>The route table directs the request toward the IGW.</li>
+<li>The IGW supports the public/private IPv4 address mapping for EC2.</li>
+<li>DynamoDB receives the request.</li>
+<li>The response returns to EC2.</li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 13%">
+<col style="width: 35%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Scenario</th>
+<th>Connectivity to DynamoDB</th>
+<th>NAT Required?</th>
+<th>IGW Required?</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Lambda in private subnet</td>
+<td>Gateway VPC Endpoint</td>
+<td>No</td>
+<td>No</td>
+</tr>
+<tr class="even">
+<td>Lambda in public subnet</td>
+<td>Gateway VPC Endpoint</td>
+<td>No</td>
+<td>No, for DynamoDB</td>
+</tr>
+<tr class="odd">
+<td><strong>EC2 in public subnet</strong></td>
+<td>Public endpoint via IGW</td>
+<td>No</td>
+<td><strong>Yes, for the illustrated path</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Summary for DynamoDB Connectivity</strong></p>
 <p>High-level intuition:</p>
 <ul>
 <li><strong>RDS</strong> is deployed into your VPC (commonly private subnets).</li>
@@ -541,6 +902,62 @@ ul.task-list li input[type="checkbox"] {
 </section>
 <section id="backups-in-rds" class="level2">
 <h2 class="anchored" data-anchor-id="backups-in-rds">6.7 Backups in RDS</h2>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TB
+    DB["AWS Database Configuration&lt;br/&gt;Settings (Broadly)"]
+
+    DB --&gt; ENGINE["Database Engine"]
+    DB --&gt; STORAGE["Storage"]
+    DB --&gt; COMPUTE["Compute"]
+
+    %% ENGINE
+    ENGINE --&gt; COMMERCIAL(("Commercial"))
+    ENGINE --&gt; OPEN(("Open Source"))
+    ENGINE --&gt; NATIVE(("AWS Native"))
+
+    COMMERCIAL --&gt; CDB["Oracle&lt;br/&gt;SQL Server"]
+    OPEN --&gt; ODB["MySQL&lt;br/&gt;PostgreSQL"]
+    NATIVE --&gt; AURORA["Amazon Aurora"]
+
+    %% STORAGE
+    STORAGE --&gt; EBS["EBS Volumes for RDS"]
+
+    EBS --&gt; SSD["SSD"]
+    EBS --&gt; HDD["HDD"]
+    EBS --&gt; MAG["Magnetic Storage"]
+
+    %% COMPUTE
+    COMPUTE --&gt; INSTANCE["DB Instance Size &amp; Family&lt;br/&gt;db.xx"]
+
+    INSTANCE --&gt; STANDARD["Standard Classes"]
+    INSTANCE --&gt; MEMORY["Memory Optimized&lt;br/&gt;R and X Classes"]
+    INSTANCE --&gt; BURST["Burstable&lt;br/&gt;T Classes"]
+
+    %% COLORS
+    classDef root fill:#FFFFFF,stroke:#232F3E,color:#000000,stroke-width:2px
+    classDef category fill:#E8F2FF,stroke:#2878C8,color:#000000,stroke-width:2px
+    classDef group fill:#F3E5F5,stroke:#7B2CBF,color:#000000,stroke-width:2px
+    classDef option fill:#FFFFFF,stroke:#999999,color:#000000,stroke-width:1px
+    classDef storage fill:#EAF4E3,stroke:#6A9F40,color:#000000,stroke-width:2px
+    classDef compute fill:#FFF3E0,stroke:#C77727,color:#000000,stroke-width:2px
+
+    class DB root
+    class ENGINE,STORAGE,COMPUTE category
+    class COMMERCIAL,OPEN,NATIVE group
+    class CDB,ODB,AURORA option
+    class EBS,SSD,HDD,MAG storage
+    class INSTANCE,STANDARD,MEMORY,BURST compute
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
 <div class="cell" data-layout-align="default">
 <div class="cell-output-display">
 <div>
@@ -745,6 +1162,7 @@ This ensures seamless migration of data from unencrypted to encrypted EBS volume
 <li>Example: user sessions, leaderboards, event data</li>
 </ul></li>
 </ul>
+<hr>
 
 
 </section>

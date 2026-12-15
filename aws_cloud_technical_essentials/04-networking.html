@@ -237,7 +237,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <li><a href="#cli-create-subnets-public-private" id="toc-cli-create-subnets-public-private" class="nav-link" data-scroll-target="#cli-create-subnets-public-private">🧪 CLI: Create Subnets (Public + Private)</a></li>
   <li><a href="#reserved-ips-in-every-subnet" id="toc-reserved-ips-in-every-subnet" class="nav-link" data-scroll-target="#reserved-ips-in-every-subnet">4.4.1 Reserved IPs in every subnet</a></li>
   </ul></li>
-  <li><a href="#public-vs-private-subnets" id="toc-public-vs-private-subnets" class="nav-link" data-scroll-target="#public-vs-private-subnets">4.5 Public vs Private subnets</a></li>
+  <li><a href="#public-vs-private-subnets" id="toc-public-vs-private-subnets" class="nav-link" data-scroll-target="#public-vs-private-subnets">4.5 Public vs Private subnets</a>
+  <ul class="collapse">
+  <li><a href="#public-subnets-public-ips-and-internet-access" id="toc-public-subnets-public-ips-and-internet-access" class="nav-link" data-scroll-target="#public-subnets-public-ips-and-internet-access">4.5.1 Public Subnets, Public IPs, and Internet Access</a></li>
+  </ul></li>
   <li><a href="#gateways" id="toc-gateways" class="nav-link" data-scroll-target="#gateways">4.6 Gateways</a>
   <ul class="collapse">
   <li><a href="#internet-gateway-igw" id="toc-internet-gateway-igw" class="nav-link" data-scroll-target="#internet-gateway-igw">4.6.1 Internet Gateway (IGW)</a></li>
@@ -736,7 +739,248 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li><strong>NAT Gateway</strong>: private subnet with outbound internet access (updates, external APIs)</li>
 </ul></li>
 </ul>
+<section id="public-subnets-public-ips-and-internet-access" class="level3">
+<h3 class="anchored" data-anchor-id="public-subnets-public-ips-and-internet-access">4.5.1 Public Subnets, Public IPs, and Internet Access</h3>
+<p>A common misconception is that placing a resource in a <strong>public subnet automatically gives it internet access</strong>.</p>
+<p>A subnet is considered public when its route table has a default route (<code>0.0.0.0/0</code>) pointing to an Internet Gateway (IGW). However, for direct IPv4 internet access, the resource also needs a public IPv4 address and appropriate network permissions.</p>
+<section id="understanding-the-route-table" class="level4">
+<h4 class="anchored" data-anchor-id="understanding-the-route-table">Understanding the Route Table</h4>
+<p>Assume your VPC CIDR is <code>10.0.0.0/16</code>.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Destination</th>
+<th>Target</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>10.0.0.0/16</code></td>
+<td><code>local</code></td>
+<td>Route traffic to private IP addresses within the VPC</td>
+</tr>
+<tr class="even">
+<td><code>0.0.0.0/0</code></td>
+<td><code>igw-id</code></td>
+<td>Route other IPv4 traffic toward the Internet Gateway</td>
+</tr>
+</tbody>
+</table>
+<p>For example, suppose your VPC contains:</p>
+<ul>
+<li><strong>EC2-A:</strong> <code>10.0.1.10</code> (Public Subnet)</li>
+<li><strong>EC2-B:</strong> <code>10.0.2.20</code> (Private Subnet)</li>
+</ul>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TB
+    EC2["EC2-A&lt;br/&gt;10.0.1.10"]
+
+    RT{"Route Table&lt;br/&gt;Destination IP?"}
+
+    LOCAL["10.0.0.0/16 → local"]
+    IGW["0.0.0.0/0 → IGW"]
+
+    EC2B["EC2-B&lt;br/&gt;10.0.2.20"]
+    INTERNET["Internet&lt;br/&gt;8.8.8.8"]
+
+    EC2 --&gt; RT
+
+    RT --&gt;|"10.0.2.20"| LOCAL
+    RT --&gt;|"8.8.8.8"| IGW
+
+    LOCAL --&gt; EC2B
+    IGW --&gt; INTERNET
+
+    classDef compute fill:#FFF3E0,stroke:#C77727,color:#000
+    classDef route fill:#FFF8E1,stroke:#D4A017,color:#000
+    classDef gateway fill:#F3E5F5,stroke:#7B2CBF,color:#000
+
+    class EC2,EC2B compute
+    class LOCAL,RT route
+    class IGW gateway
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</section>
+<section id="why-does-aws-choose-local" class="level4">
+<h4 class="anchored" data-anchor-id="why-does-aws-choose-local">Why Does AWS Choose <code>local</code>?</h4>
+<p>AWS uses <strong>longest prefix matching</strong>, meaning the most specific matching route wins.</p>
+<p>Consider two requests originating from EC2-A:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 21%">
+<col style="width: 32%">
+<col style="width: 46%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Destination IP</th>
+<th>Matching Route</th>
+<th>Why?</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>10.0.2.20</code></td>
+<td><code>10.0.0.0/16 → local</code></td>
+<td>Destination belongs to the VPC</td>
+</tr>
+<tr class="even">
+<td><code>8.8.8.8</code></td>
+<td><code>0.0.0.0/0 → IGW</code></td>
+<td>Destination is outside the VPC</td>
+</tr>
+</tbody>
+</table>
+<p>Both addresses technically match <code>0.0.0.0/0</code>, but <code>10.0.0.0/16</code> is more specific, so AWS selects the local route for <code>10.0.2.20</code>.</p>
+</section>
+<section id="how-ec2-gets-a-public-ipv4-address" class="level4">
+<h4 class="anchored" data-anchor-id="how-ec2-gets-a-public-ipv4-address">How EC2 Gets a Public IPv4 Address</h4>
+<p>An EC2 instance can receive a public IPv4 address automatically or through explicit configuration.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Scenario</th>
+<th>Public IPv4 Assigned?</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Subnet with auto-assign public IPv4 enabled</td>
+<td>Yes, automatically</td>
+</tr>
+<tr class="even">
+<td>Subnet with auto-assign disabled</td>
+<td>No, unless explicitly requested</td>
+</tr>
+<tr class="odd">
+<td>Explicitly enable public IP during EC2 launch</td>
+<td>Yes</td>
+</tr>
+<tr class="even">
+<td>Associate an Elastic IP after launch</td>
+<td>Yes</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Important:</strong> An EC2 instance’s Elastic Network Interface (ENI) has a private IPv4 address. When a public IPv4 address is assigned, AWS maps it to the private address through the Internet Gateway.</p>
+<p>The public IPv4 address is associated with the instance’s network interface, but it is not directly configured inside the instance’s operating system.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    subgraph VPC["VPC"]
+        subgraph PUBLIC["Public Subnet"]
+            EC2["EC2 Instance&lt;br/&gt;Private IP: 10.0.1.10&lt;br/&gt;Public IP: 54.x.x.x"]
+        end
+
+        RT["Public Route Table&lt;br/&gt;━━━━━━━━━━━━━━━━&lt;br/&gt;VPC CIDR → local&lt;br/&gt;0.0.0.0/0 → IGW"]
+    end
+
+    IGW["Internet Gateway&lt;br/&gt;Public / Private IP Mapping"]
+    INTERNET["Internet"]
+
+    EC2 --&gt; RT
+    RT --&gt; IGW
+    IGW &lt;--&gt; INTERNET
+
+    IGW -.-|"Attached to"| VPC
+
+    classDef compute fill:#FFF3E0,stroke:#C77727,color:#000000,stroke-width:2px
+    classDef gateway fill:#F3E5F5,stroke:#7B2CBF,color:#000000,stroke-width:2px
+    classDef route fill:#FFF8E1,stroke:#D4A017,color:#000000,stroke-width:2px
+    classDef internet fill:#E8F2FF,stroke:#2878C8,color:#000000
+
+    class EC2 compute
+    class IGW gateway
+    class RT route
+    class INTERNET internet
+
+    style VPC fill:#FFFFFF,stroke:#6A9F40,stroke-width:2px
+    style PUBLIC fill:#EAF4E3,stroke:#6A9F40,stroke-width:2px
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</section>
+<section id="why-aws-lambda-behaves-differently" class="level4">
+<h4 class="anchored" data-anchor-id="why-aws-lambda-behaves-differently">Why AWS Lambda Behaves Differently</h4>
+<p>Unlike EC2, a standard VPC-attached Lambda function does not receive a public IPv4 address through its VPC network interface.</p>
+<p>Lambda uses AWS-managed <strong>Hyperplane ENIs</strong> to access resources within your VPC. These interfaces have private IPv4 addresses, but AWS does not assign public IPv4 addresses to them.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Feature</th>
+<th>EC2</th>
+<th>Standard VPC-Attached Lambda</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Private IPv4</td>
+<td>Yes</td>
+<td>Yes, through Hyperplane ENIs</td>
+</tr>
+<tr class="even">
+<td>Automatic public IPv4 assignment</td>
+<td>Possible</td>
+<td>No</td>
+</tr>
+<tr class="odd">
+<td>Explicit public IPv4 assignment</td>
+<td>Yes</td>
+<td>No</td>
+</tr>
+<tr class="even">
+<td>Elastic IP association</td>
+<td>Yes</td>
+<td>No</td>
+</tr>
+<tr class="odd">
+<td>Direct IPv4 internet access through IGW</td>
+<td>Yes, with public IP</td>
+<td>No</td>
+</tr>
+</tbody>
+</table>
+<p>Therefore, placing Lambda in a public subnet does not automatically provide internet connectivity.</p>
+<p>For outbound IPv4 internet access, a VPC-attached Lambda function typically uses a <strong>NAT Gateway in a public subnet</strong>.</p>
+<p>For supported AWS services such as Amazon S3 and DynamoDB, <strong>Gateway VPC Endpoints</strong> provide private connectivity without requiring NAT or an Internet Gateway.</p>
+</section>
+<section id="key-takeaway" class="level4">
+<h4 class="anchored" data-anchor-id="key-takeaway">Key Takeaway</h4>
+<p><strong>Public subnet ≠ Public IP address ≠ Internet connectivity</strong></p>
+<ul>
+<li><strong>Public subnet:</strong> Provides a route to an Internet Gateway.</li>
+<li><strong>Public IPv4 address:</strong> Enables a resource such as EC2 to communicate directly through the IGW.</li>
+<li><strong>EC2:</strong> Can receive a public IPv4 address automatically or explicitly.</li>
+<li><strong>Lambda:</strong> Standard VPC-attached Lambda functions cannot receive public IPv4 addresses through their VPC interfaces.</li>
+<li><strong>NAT Gateway:</strong> Enables outbound IPv4 internet access for resources using private IPv4 addresses.</li>
+</ul>
+<p>The distinction is important: <strong>a route to the internet does not guarantee that every resource in the subnet can use it.</strong></p>
+<p>For more details, see the <a href="https://docs.aws.amazon.com/lambda/latest/dg/configuration-vpc-internet.html">AWS Lambda VPC Internet Access documentation</a>.</p>
 <hr>
+</section>
+</section>
 </section>
 <section id="gateways" class="level2">
 <h2 class="anchored" data-anchor-id="gateways">4.6 Gateways</h2>
