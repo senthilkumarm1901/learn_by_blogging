@@ -391,6 +391,153 @@ flowchart TB
   - **Private**: app servers + databases
   - **NAT Gateway**: private subnet with outbound internet access (updates, external APIs)
 
+### 4.5.1 Public Subnets, Public IPs, and Internet Access
+
+A common misconception is that placing a resource in a **public subnet automatically gives it internet access**.
+
+A subnet is considered public when its route table has a default route (`0.0.0.0/0`) pointing to an Internet Gateway (IGW). However, for direct IPv4 internet access, the resource also needs a public IPv4 address and appropriate network permissions.
+
+#### Understanding the Route Table
+
+Assume your VPC CIDR is `10.0.0.0/16`.
+
+|Destination|Target|Meaning|
+|---|---|---|
+|`10.0.0.0/16`|`local`|Route traffic to private IP addresses within the VPC|
+|`0.0.0.0/0`|`igw-id`|Route other IPv4 traffic toward the Internet Gateway|
+
+
+For example, suppose your VPC contains:
+
+- **EC2-A:** `10.0.1.10` (Public Subnet)
+- **EC2-B:** `10.0.2.20` (Private Subnet)
+
+
+```{mermaid}
+flowchart TB
+    EC2["EC2-A<br/>10.0.1.10"]
+
+    RT{"Route Table<br/>Destination IP?"}
+
+    LOCAL["10.0.0.0/16 → local"]
+    IGW["0.0.0.0/0 → IGW"]
+
+    EC2B["EC2-B<br/>10.0.2.20"]
+    INTERNET["Internet<br/>8.8.8.8"]
+
+    EC2 --> RT
+
+    RT -->|"10.0.2.20"| LOCAL
+    RT -->|"8.8.8.8"| IGW
+
+    LOCAL --> EC2B
+    IGW --> INTERNET
+
+    classDef compute fill:#FFF3E0,stroke:#C77727,color:#000
+    classDef route fill:#FFF8E1,stroke:#D4A017,color:#000
+    classDef gateway fill:#F3E5F5,stroke:#7B2CBF,color:#000
+
+    class EC2,EC2B compute
+    class LOCAL,RT route
+    class IGW gateway
+```
+
+#### Why Does AWS Choose `local`?
+
+AWS uses **longest prefix matching**, meaning the most specific matching route wins.
+
+Consider two requests originating from EC2-A:
+
+| Destination IP | Matching Route        | Why?                           |
+| -------------- | --------------------- | ------------------------------ |
+| `10.0.2.20`    | `10.0.0.0/16 → local` | Destination belongs to the VPC |
+| `8.8.8.8`      | `0.0.0.0/0 → IGW`     | Destination is outside the VPC |
+
+Both addresses technically match `0.0.0.0/0`, but `10.0.0.0/16` is more specific, so AWS selects the local route for `10.0.2.20`.
+
+#### How EC2 Gets a Public IPv4 Address
+
+An EC2 instance can receive a public IPv4 address automatically or through explicit configuration.
+
+| Scenario | Public IPv4 Assigned? |
+|---|---|
+| Subnet with auto-assign public IPv4 enabled | Yes, automatically |
+| Subnet with auto-assign disabled | No, unless explicitly requested |
+| Explicitly enable public IP during EC2 launch | Yes |
+| Associate an Elastic IP after launch | Yes |
+
+**Important:** An EC2 instance's Elastic Network Interface (ENI) has a private IPv4 address. When a public IPv4 address is assigned, AWS maps it to the private address through the Internet Gateway.
+
+The public IPv4 address is associated with the instance's network interface, but it is not directly configured inside the instance's operating system.
+
+```{mermaid}
+flowchart LR
+    subgraph VPC["VPC"]
+        subgraph PUBLIC["Public Subnet"]
+            EC2["EC2 Instance<br/>Private IP: 10.0.1.10<br/>Public IP: 54.x.x.x"]
+        end
+
+        RT["Public Route Table<br/>━━━━━━━━━━━━━━━━<br/>VPC CIDR → local<br/>0.0.0.0/0 → IGW"]
+    end
+
+    IGW["Internet Gateway<br/>Public / Private IP Mapping"]
+    INTERNET["Internet"]
+
+    EC2 --> RT
+    RT --> IGW
+    IGW <--> INTERNET
+
+    IGW -.-|"Attached to"| VPC
+
+    classDef compute fill:#FFF3E0,stroke:#C77727,color:#000000,stroke-width:2px
+    classDef gateway fill:#F3E5F5,stroke:#7B2CBF,color:#000000,stroke-width:2px
+    classDef route fill:#FFF8E1,stroke:#D4A017,color:#000000,stroke-width:2px
+    classDef internet fill:#E8F2FF,stroke:#2878C8,color:#000000
+
+    class EC2 compute
+    class IGW gateway
+    class RT route
+    class INTERNET internet
+
+    style VPC fill:#FFFFFF,stroke:#6A9F40,stroke-width:2px
+    style PUBLIC fill:#EAF4E3,stroke:#6A9F40,stroke-width:2px
+```
+
+#### Why AWS Lambda Behaves Differently
+
+Unlike EC2, a standard VPC-attached Lambda function does not receive a public IPv4 address through its VPC network interface.
+
+Lambda uses AWS-managed **Hyperplane ENIs** to access resources within your VPC. These interfaces have private IPv4 addresses, but AWS does not assign public IPv4 addresses to them.
+
+| Feature | EC2 | Standard VPC-Attached Lambda |
+|---|---|---|
+| Private IPv4 | Yes | Yes, through Hyperplane ENIs |
+| Automatic public IPv4 assignment | Possible | No |
+| Explicit public IPv4 assignment | Yes | No |
+| Elastic IP association | Yes | No |
+| Direct IPv4 internet access through IGW | Yes, with public IP | No |
+
+Therefore, placing Lambda in a public subnet does not automatically provide internet connectivity.
+
+For outbound IPv4 internet access, a VPC-attached Lambda function typically uses a **NAT Gateway in a public subnet**.
+
+For supported AWS services such as Amazon S3 and DynamoDB, **Gateway VPC Endpoints** provide private connectivity without requiring NAT or an Internet Gateway.
+
+#### Key Takeaway
+
+**Public subnet ≠ Public IP address ≠ Internet connectivity**
+
+- **Public subnet:** Provides a route to an Internet Gateway.
+- **Public IPv4 address:** Enables a resource such as EC2 to communicate directly through the IGW.
+- **EC2:** Can receive a public IPv4 address automatically or explicitly.
+- **Lambda:** Standard VPC-attached Lambda functions cannot receive public IPv4 addresses through their VPC interfaces.
+- **NAT Gateway:** Enables outbound IPv4 internet access for resources using private IPv4 addresses.
+
+The distinction is important: **a route to the internet does not guarantee that every resource in the subnet can use it.**
+
+For more details, see the [AWS Lambda VPC Internet Access documentation](https://docs.aws.amazon.com/lambda/latest/dg/configuration-vpc-internet.html).
+
+
 ------------------------------------------------------------------------
 
 ## 4.6 Gateways
