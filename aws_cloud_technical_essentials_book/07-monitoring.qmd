@@ -19,150 +19,363 @@ format:
 
 👈 **Back to:** [📝 Blog](https://senthilkumarm1901.github.io/learn_by_blogging/blog.html) | [💼 LinkedIn](https://www.linkedin.com/in/senthilkumarm1901) | [✍️ Medium](https://medium.com/@senthilkumar.m1901)
 
-## 7.1 Intro to AWS CloudWatch
 
----
+## 🔭 Monitoring: The Cross-Cutting Concern
 
-**Why Monitoring?**
+> Like security and networking, monitoring is not a box on the diagram. It is a layer that **every** box reports into.
 
-- Ensuring reliable performance
-- Are we using resources in a cost-effective way?
-- Preventive Healthcheck: Prevent outage by scaling infra or fixing issues automated
-- For security
+Four signals, four questions:
 
----
-
-> * ❓ How do you know what’s happening inside your cloud system (before users do)?
-
-```{mermaid}
-flowchart TD
-  U((Users Experience Issue))
-  M((Metrics))
-  L((Logs))
-  A((Alarms))
-  D((Dashboards))
-
-  M --> A
-  L --> A
-  A --> D
-
-  D -->|Early Insight| Dev((Developers / DevOps))
-  Dev -->|Fix / Scale| System((System))
-
-  System -->|Avoids Impact| U
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
+flowchart LR
+    SYS["Any AWS service"] --> M["📈 Metrics<br>CloudWatch<br><i>What is happening?</i>"]
+    SYS --> L["📜 Logs<br>CloudWatch Logs<br><i>Why did it happen?</i>"]
+    SYS --> T["🧵 Traces<br>X-Ray<br><i>Where did it slow down?</i>"]
+    SYS --> A["🕵️ Audit<br>CloudTrail + Config<br><i>Who changed what?</i>"]
 ```
 
-Answer: Proactive Monitoring using Amazon CloudWatch
+Every chapter applies the same loop:
 
-- **Metrics** tell you what is happening (CPU, latency, errors)
-- **Logs** tell you why it is happening
-- **Alarms** notify you before things break
-- **Dashboards** give a real-time system view
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
+flowchart LR
+    C["Collect<br>metrics, logs, traces"] --> D["Detect<br>alarms, anomaly detection"]
+    D --> R["Respond<br>SNS, Auto Scaling, Lambda"]
+    R --> I["Investigate<br>Logs Insights, X-Ray"]
+    I --> V["Verify<br>dashboard back to OK"]
+```
 
-👉 Instead of reacting to user complaints, you:
-
-- Detect anomalies early
-- Automatically trigger scaling or recovery
-- Maintain reliability and performance
-
-> This is the core idea behind observability in the cloud.
+> In the diagrams below, **CloudWatch Metrics** receives numbers, **CloudWatch Logs** receives text, and **EventBridge** receives state-change events.
 
 ---
 
-### 7.1.1 **Services in CloudWatch**:
+### 🧩 1. Monitoring a Serverless Web Backend
 
-- Metrics
-- Alarms (when a metric goes above a threshold)
-- Logs
 
-### 7.1.2 Types of Cloudwatch Metrics
+**How does monitoring happen in a decoupled, serverless (and hence auto-scaled) web backend**
 
-```{mermaid}
+**Actual Pipeline**: 
+
+
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
 flowchart TD
-  M((Metrics))
-  M1((Default <br>AWS Service Metrics))
-  M2((Custom<br>Application Metrics))
-
-  EX1((Eg -<br>No of hits to a Service))
-  EX2((Eg -<br>Website Load Times))
-
-  M --> M1
-  M --> M2
-
-  M1 --> EX1
-  M2 --> EX2
+    FE["Frontend clients"] --> APIGW["API Gateway<br>auth, validation, throttling"]
+    APIGW --> SQS["SQS<br>buffer / decouple"]
+    SQS --> LAM["Lambda<br>order processing"]
+    LAM --> DDB["DynamoDB<br>orders"]
+    LAM -.->|"failures"| DLQ["Dead-letter queue"]
+    DDB --> STR["DynamoDB Streams"]
+    STR --> LAM2["Lambda<br>publisher"]
+    LAM2 --> SNS["SNS topic"]
+    SNS --> D1["Fulfillment"]
+    SNS --> D2["Accounting"]
+    SNS --> D3["Inventory"]
+    APIGW -.-> CW["CloudWatch monitoring<br>across all services"]
+    LAM -.-> CW
+    DDB -.-> CW
+    SNS -.-> CW
 ```
 
-### 7.1.3 Types of Monitoring
 
-- By default, with the AWS account, a `basic monitoring` is enabled (where every 5 minutes some metrics reach the CloudWatch dashboard)
-- A `detailed monitoring` at additional cost can be setup if say, metrics need to be logged every 1 minute instead of 5 minutes
+**The core question:** *Is every order being processed, and is any order silently stuck?*
 
+#### A. What each service reports
 
-### 7.1.4 How to filter/categorize Metrics
-
-
-```{mermaid}
-flowchart TD
-  M((Metrics))
-
-  M1((Dimensions))
-  M2((Namespaces))
-
-  EX1((Key/Value pair-<br>FunctionName/MyLambda))   
-  EX2((Metrics <br>belonging to<br>different categories-<br>aws/ec2,<br>aws/lambda))
-
-  M --> M1 --> EX1
-  M --> M2 --> EX2
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
+flowchart LR
+    APIGW["API Gateway"] -->|"Count, 4XX, 5XX,<br>Latency, IntegrationLatency"| CW["CloudWatch<br>Metrics"]
+    SQS["SQS"] -->|"Messages visible,<br>Age of oldest message"| CW
+    LAM["Lambda"] -->|"Errors, Duration,<br>Throttles, Concurrency"| CW
+    DDB["DynamoDB"] -->|"Throttled requests,<br>Latency, Consumed capacity"| CW
+    SNS["SNS"] -->|"Published,<br>Notifications failed"| CW
 ```
 
-- A `Dimension` can be used to filter the metrics
-- A `Namespace` gives a logical grouping of the logs into different categories
+#### B. What is hard to see without monitoring: the queue and the DLQ
 
-### 7.1.5 Custom Metrics
+The queue absorbs bursts, so it can also hide problems. Alarm on how long messages have been waiting, not only on errors.
 
-Using `boto3` sdk, you can ensure `custom metrics` like the following that reflect the health of your application can be sent to CloudWatch logs
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
+flowchart LR
+    Q["SQS<br>AgeOfOldestMessage rising"] --> A1["Alarm:<br>orders waiting too long"]
+    DLQ["DLQ<br>MessagesVisible > 0"] --> A2["Alarm:<br>orders failing permanently"]
+    STR["Publisher Lambda<br>IteratorAge rising"] --> A3["Alarm:<br>downstream events delayed"]
+    A1 --> SNS["SNS → email or SMS or any notification"]
+    A2 --> SNS
+    A3 --> SNS
+```
 
-- Web page Load Time
-- Amount of tasks handled 
+#### C. Tracing a single order
 
-## 7.2 Other Services in CloudWatch
-### 7.2.1 Understand the CloudWatch Dashboards
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
+flowchart LR
+    U["Slow order<br>reported"] --> XR["X-Ray trace<br>API GW → SQS → Lambda → DynamoDB"]
+    XR --> SEG["Slowest segment<br>identified"]
+    SEG --> LI["Logs Insights<br>query Lambda logs<br>by order ID"]
+    LI --> FIX["Root cause"]
+```
 
-- For viewing aggregated statistics of CloudWatch metrics
+**Service-to-monitoring map**
 
-### 7.2.2 CloudWatch Logs
+| Service            | Monitoring tool                        | Key signals                                    | Example alarm                       |
+| ------------------ | -------------------------------------- | ---------------------------------------------- | ----------------------------------- |
+| API Gateway        | CloudWatch metrics, access logs, X-Ray | 5XX, Latency, Count                            | 5XX rate above normal for 3 periods |
+| SQS                | CloudWatch metrics                     | ApproximateAgeOfOldestMessage, MessagesVisible | Oldest message older than SLA       |
+| DLQ                | CloudWatch metrics                     | ApproximateNumberOfMessagesVisible             | Any message in DLQ                  |
+| Lambda (order)     | Metrics, Logs, Lambda Insights, X-Ray  | Errors, Duration, Throttles                    | Error rate or throttles > 0         |
+| Lambda (publisher) | Metrics                                | IteratorAge                                    | Stream lag growing                  |
+| DynamoDB           | Metrics, Contributor Insights          | ThrottledRequests, SuccessfulRequestLatency    | Throttling > 0                      |
+| SNS                | Metrics, delivery DLQ                  | NumberOfNotificationsFailed                    | Failed deliveries > 0               |
 
-- For lambda, easy to setup: Enable in IAM policy
-- For EC2, enable CW logs agent
-
-
-### 7.2 CloudWatch Alarms 
-
-- When a metric goes above a threshold, an alarm can be set
-
-## 7.3 EventBridge
-
-- For a Rule-triggered workflow 
-- Allows you to define rules that filter events based on specific patterns and forward those events to one or more targets.
+**Monitoring topics this chapter teaches:** custom metrics (orders processed), metric statistics (p99 latency), alarms with SNS, DLQ monitoring, X-Ray, Logs Insights, Lambda Insights, DynamoDB Contributor Insights (hot keys).
 
 ---
 
-## 7.4 Quick Recap
+### 📊 2. Monitoring Serverless Data Analytics
 
-- Amazon CloudWatch Widgets are used to view and analyze metrics in CloudWatch Dashboard
+**Monitoring a website clickstream data using an analytics pipeline**
 
-![](https://d2908q01vomqb2.cloudfront.net/972a67c48192728a34979d9a35164c1295401b71/2022/06/21/devops_1335_2.png)
+**Actual Pipeline**: 
 
-- The 3 states of a metric alarm in CloudWatch: 
-  - `OK` (metric is within the defined threshold), 
-  - `Alarm` (metric is outside the defined threshold), 
-  - `Insufficient_data` (metric does not have enough data to decide on the alarm)
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
+flowchart TD
 
-- VPC Network traffic (what network comes in and out of the VPC) can be measured by VPC Flow Logs
+    USER["Customer<br/>scans QR code"]
 
-- By default, Lambda functions run in a `Lambda-managed VPC that has internet access`. 
-  - So one need not configure a VPC, Subenets and Security Group 
-    - Unless they want to have their lambda accessed from inside a VPC in their own account. 
-  - In that case, you can add a VPC configuration to a lambda function. 
-    - This restricts the lambda function to resources within that VPC, unless the VPC has internet access
+    subgraph SITE["Static Menu Website"]
+        EDGE["CloudFront distribution<br/><br/>protected by AWS WAF"]
+        MENU[("S3 private origin<br/><br/>HTML, CSS and JavaScript")]
+        BROWSER["Menu running in browser<br/>JS emits click events"]
+
+        EDGE -->|"Fetch static assets"| MENU
+        EDGE -->|"Serve menu application"| BROWSER
+    end
+
+    USER -->|"Request menu"| EDGE
+
+    subgraph PIPELINE["Serverless Clickstream Analytics Pipeline"]
+        AG["API Gateway<br/><br/>HTTPS, throttling and abuse control"]
+        KDF["Amazon Data Firehose<br/><br/>Direct PUT, buffering,<br/>JSON to Parquet"]
+        
+        subgraph LAKE["S3 Data Lake"]
+            DATA["Parquet data<br/>Hive-style prefixes"]
+            ERR["Error output prefix"]
+        end
+
+        REPLICA[("S3 replica bucket<br/><br/>Second Region")]
+        GDC["Glue Data Catalog<br/><br/>Table schema and partitions"]
+        ATH["Amazon Athena<br/><br/>SQL on S3"]
+        SPICE[("QuickSight SPICE<br/><br/>In-memory dataset")]
+        QS["QuickSight Dashboards"]
+
+        BROWSER -->|"Click events"| AG
+        AG --> KDF
+
+        GDC -.->|"Schema for<br/>Parquet conversion"| KDF
+        KDF --> DATA
+        KDF -.->|"Failed records"| ERR
+
+        DATA -->|"Asynchronous CRR<br/>with versioning"| REPLICA
+
+        GDC -.->|"Table metadata"| ATH
+        DATA --> ATH
+
+        ATH -->|"Dataset ingestion<br/>and scheduled refresh"| SPICE
+        SPICE --> QS
+    end
+
+    subgraph OBS["Cross-Cutting Observability"]
+        CW["Amazon CloudWatch<br/><br/>Metrics, logs and alarms"]
+        SNS["Amazon SNS<br/>Operational notifications"]
+
+        CW --> SNS
+    end
+
+    AG -.->|"Count, 4XX, 5XX, latency"| CW
+    KDF -.->|"Delivery success,<br/>freshness and throttling"| CW
+    REPLICA -.->|"Replication lag"| CW
+    ATH -.->|"Failures and bytes scanned"| CW
+    SPICE -.->|"Ingestion or refresh failures"| CW
+
+    IAC["CloudFormation<br/>provisions the architecture"] -.-> SITE
+    IAC -.-> PIPELINE
+    IAC -.-> OBS
+```
+
+**The core question:** *Is the data **fresh, complete and affordable** to query?*
+
+#### A. Ingestion: are click events arriving?
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
+flowchart LR
+    CF["CloudFront"] -->|"Requests,<br>4xx/5xx error rate"| CW["CloudWatch<br>Metrics"]
+    WAF["AWS WAF"] -->|"Allowed vs<br>Blocked requests"| CW
+    AG["API Gateway"] -->|"Count, 4XX,<br>5XX, Latency"| CW
+    KDF["Firehose"] -->|"IncomingRecords,<br>ThrottledRecords"| CW
+```
+
+#### B. Storage: is the data correct and fresh?
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
+flowchart LR
+    KDF["Firehose"] -->|"DeliveryToS3.DataFreshness,<br>DeliveryToS3.Success"| CW["CloudWatch<br>Metrics"]
+    KDF -->|"Failed Parquet conversion"| ERR["S3 error prefix"]
+    KDF -->|"Delivery errors"| LOGS["CloudWatch<br>Logs"]
+    CRR["S3 replication"] -->|"ReplicationLatency,<br>OperationsFailedReplication"| CW
+```
+
+#### C. Query and dashboards: is it working, and what does it cost?
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
+flowchart LR
+    ATH["Athena workgroup"] -->|"ProcessedBytes,<br>query state"| CW["CloudWatch<br>Metrics"]
+    QS["QuickSight SPICE"] -->|"Ingestion<br>errors"| CW
+    CW --> AL["CloudWatch Alarm<br>bytes over budget,<br>refresh failed"]
+    AL --> SNS["SNS alert"]
+```
+
+**Service-to-monitoring map**
+
+| Service           | Monitoring tool                        | Key signals                                          | Example alarm                                 |
+| ----------------- | -------------------------------------- | ---------------------------------------------------- | --------------------------------------------- |
+| CloudFront + WAF  | CloudWatch metrics, WAF logs           | Error rate, BlockedRequests                          | Spike in blocked requests                     |
+| API Gateway       | Metrics, access logs                   | Count, 4XX, 5XX                                      | Count drops to near zero (no events arriving) |
+| Firehose          | Metrics, error logging                 | DataFreshness, ThrottledRecords, conversion failures | Freshness above buffer interval               |
+| S3 data lake      | Error prefix, S3 metrics               | Objects in error prefix                              | Any new error object                          |
+| S3 replication    | Replication metrics                    | ReplicationLatency, failed operations                | Failed replication > 0                        |
+| Glue Data Catalog | CloudTrail                             | Schema/partition changes                             | Unexpected schema change                      |
+| Athena            | Workgroup metrics, data usage controls | ProcessedBytes, failures                             | Bytes scanned over budget                     |
+| QuickSight SPICE  | CloudWatch metrics                     | Ingestion errors                                     | Refresh failed                                |
+
+**Monitoring topics this chapter teaches:** monitoring data freshness as well as uptime, alarming when traffic stops (a "silence" alarm), cost as a monitored metric (Athena bytes scanned), error outputs as a signal, replication monitoring, CloudTrail for catalog changes.
+
+---
+
+### 🎯 3. Monitoring the 3 + 1 Tier System
+
+**How Monitoring happens for a typical 3 tier app (Client - Server - Data) with an additional analytics tier**:
+
+
+**Actual Pipeline**: 
+
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
+flowchart TB
+
+    subgraph Cloud["3 + 1 Tiers n AWS"]
+        FE2["Frontend tier<br>CloudFront-WAF-S3"]
+        BE2["Backend tier<br>ALB<br><br>ECS_on_Fargate"]
+        DB2[("Database tier")]
+        EMR2["EMR analytics<br>tier"]
+    end
+```
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
+flowchart LR
+    USERS["Internet users"] --> CF["CloudFront + WAF"]
+
+    subgraph FE["FE Tier"]
+        S3F["S3 frontend"]
+    end
+
+    subgraph BE["BE Tier"]
+        ALB["ALB"] --> ECS["ECS on Fargate<br>Java backend"]
+    end
+
+    subgraph DBT["DB Tier"]
+        RDS[("RDS MySQL<br>Multi-AZ")]
+    end
+
+    subgraph AN["Analytics Tier"]
+        S3R["S3 raw"] --> EMR["EMR transient"] --> S3C["S3 curated"]
+        S3C --> ATH["Athena"] --> QS["QuickSight"]
+        GDC["Glue Data Catalog"] -.-> ATH
+    end
+
+    CF -->|"static"| S3F
+    CF -->|"dynamic"| ALB
+    ECS --> RDS
+    DMS["DMS"] -->|"migrate"| RDS
+    DS["DataSync / Snowball"] --> S3R
+```
+
+**The core question:** *Which tier is hurting the user, and is the analytics run finishing on time?*
+
+#### A. FE + BE tiers: the request path
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
+flowchart LR
+    CF["CloudFront + WAF"] -->|"Error rate,<br>Blocked requests"| CW["CloudWatch<br>Metrics"]
+    ALB["ALB"] -->|"TargetResponseTime,<br>Target 5XX,<br>UnHealthyHostCount"| CW
+    ECS["ECS Fargate"] -->|"CPU, Memory, task count<br>(Container Insights)"| CW
+    ECS -->|"App logs<br>(awslogs driver)"| LOGS["CloudWatch<br>Logs"]
+```
+
+#### B. DB tier: health and failover
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
+flowchart LR
+    RDS[("RDS MySQL")] -->|"CPU, Connections,<br>FreeStorageSpace,<br>Read/Write latency"| CW["CloudWatch<br>Metrics"]
+    RDS -->|"Slow query and<br>error logs"| LOGS["CloudWatch<br>Logs"]
+    RDS -->|"Failover events"| EB["EventBridge"] --> SNS["SNS"]
+```
+
+#### C. Analytics tier: did the job finish?
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
+flowchart LR
+    DS["DataSync"] -->|"Task status"| EB["EventBridge"]
+    EMR["EMR"] -->|"Cluster and step<br>state change"| EB
+    EMR -->|"IsIdle, AppsRunning"| CW["CloudWatch<br>Metrics"]
+    EMR -->|"Step logs"| S3L["S3 log bucket"]
+    EB -->|"FAILED"| SNS["SNS"]
+```
+
+#### D. Which tier is slow?
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
+flowchart LR
+    U["Slow page"] --> XR["X-Ray / Application Signals<br>ALB → ECS → RDS"]
+    XR -->|"DB time high"| PI["Performance Insights<br>top SQL"]
+    XR -->|"App time high"| LI["Logs Insights<br>ECS logs"]
+```
+
+**Service-to-monitoring map**
+
+| Tier | Service | Monitoring tool | Key signals | Example alarm |
+|---|---|---|---|---|
+| FE | CloudFront + WAF | Metrics, logs | Error rate, BlockedRequests | 5xx error rate spike |
+| BE | ALB | Metrics, access logs (S3) | TargetResponseTime, UnHealthyHostCount | Unhealthy hosts > 0 |
+| BE | ECS Fargate | Container Insights, Logs, X-Ray | CPU, Memory, running task count | Running tasks < desired |
+| DB | RDS MySQL | Metrics, Enhanced Monitoring, Performance Insights, log export | FreeStorageSpace, connections, latency | Storage low |
+| DB | DMS | Metrics, task logs | CDCLatencySource/Target | CDC lag growing |
+| Analytics | DataSync / Snowball | EventBridge, SNS job notifications | Task status | Transfer failed |
+| Analytics | EMR | EventBridge, metrics, S3 logs | Step state, IsIdle | Step FAILED, cluster idle too long |
+| Analytics | Athena + QuickSight | Workgroup metrics, SPICE metrics | Bytes scanned, refresh errors | Refresh failed |
+
+**Monitoring topics this chapter teaches:** Container Insights, Enhanced Monitoring vs Performance Insights, exporting RDS logs, EventBridge for state-change monitoring (batch jobs), composite alarms ("site down" = ALB 5XX **and** unhealthy hosts), finding which tier is slow with tracing.
+
+---
+
+**The takeaway from a Monitoring pov:**
+- Serverless backends hide failures in **queues**.
+- Data pipelines hide failures in **stale data**.
+- Tiered systems hide failures **between tiers**.
+- So each architecture needs monitoring designed around where its failures hide.
+
+---
