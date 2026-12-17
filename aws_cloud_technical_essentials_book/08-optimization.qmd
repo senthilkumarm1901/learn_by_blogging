@@ -230,7 +230,7 @@ flowchart TD
 
 ### 8.4.1 What is a Load Balancer:
 
-## Load balancing
+**Load balancing**:
 
 *   **Goal:** Spread incoming application requests across multiple backend servers (EC2 instances) so **internal servers do not get overloaded**.
 *   A **load balancer** sits in front of the servers, receives all client traffic, and forwards each request to a backend server using a routing algorithm (commonly **round-robin**, which cycles through servers).
@@ -240,17 +240,18 @@ flowchart TD
 
 ### 8.4.2 FEATURES OF ELB
 
-*   **Managed service:** <u>ELB is a fully managed load balancing service</u>, so you don’t have to run/operate your own load balancer fleet. [\[repost.aws\]](https://repost.aws/selections/KPa_EdeC-GRW6UxuEoebhIKw/aws-re-post-knowledge-center-spotlight-elastic-load-balancing-elb)
-*   **Many target types:** It can distribute traffic to **EC2 instances, containers, IP addresses, and Lambda functions** (depending on LB type). [\[aws.amazon.com\]](https://aws.amazon.com/documentation-overview/elasticloadbalancing/), [\[docs.aws.amazon.com\]](https://docs.aws.amazon.com/elasticloadbalancing/)
+*   **Managed service:** ELB is a fully managed load balancing service, so you don’t have to run/operate your own load balancer fleet.
+*   **Many target types:** It can distribute traffic to **EC2 instances, containers, IP addresses, and Lambda functions** (depending on LB type). 
 *   **Question:** Why is the AWS service called **Elastic Load Balancing**? Because it automatically adjusts capacity and routes traffic across healthy targets as demand changes, making the load balancer behave like an “elastic” service.
-*   **Hybrid capable via IP targets:** Because ELB can target **IP addresses**, any IP address can be a target. [\[aws.amazon.com\]](https://aws.amazon.com/elasticloadbalancing/)
-*   **Highly available:** Deploy/enable the load balancer across **multiple Availability Zones** (ALB requires at least two) so it can keep routing to healthy targets if an AZ has issues. [\[docs.aws.amazon.com\]](https://docs.aws.amazon.com/elasticloadbalancing/latest/userguide/how-elastic-load-balancing-works.html), [\[aws.github.io\]](https://aws.github.io/aws-elb-best-practices/reliability/workload_architecture/)
-*   **Elastic scaling:** ELB **automatically scales its capacity** based on changes in incoming traffic. [\[docs.aws.amazon.com\]](https://docs.aws.amazon.com/elasticloadbalancing/latest/userguide/what-is-load-balancing.html), [\[aws.amazon.com\]](https://aws.amazon.com/elasticloadbalancing/)
+*   **Hybrid capable via IP targets:** Because ELB can target **IP addresses**, any IP address can be a target. 
+*   **Highly available:** Deploy/enable the load balancer across **multiple Availability Zones** (ALB requires at least two) so it can keep routing to healthy targets if an AZ has issues.
+*   **Elastic scaling:** ELB **automatically scales its capacity** based on changes in incoming traffic. 
+
 
 ### 8.4.3 HEALTH CHECKS
 
-*   Health checks should validate **real application health**, not just “port is open” or “homepage loads”; shallow checks can pass even when the app is broken. [\[aws.github.io\]](https://aws.github.io/aws-elb-best-practices/reliability/failure_management/)
-*   A good pattern is a **deep health endpoint** (example: `/monitor`) that verifies **critical dependencies** (for example DB connectivity and an S3 call) and returns failure if any dependency fails. [\[aws.github.io\]](https://aws.github.io/aws-elb-best-practices/reliability/failure_management/)
+*   Health checks should validate **real application health**, not just “port is open” or “homepage loads”; shallow checks can pass even when the app is broken. 
+*   A good pattern is a **deep health endpoint** (example: `/monitor`) that verifies **critical dependencies** (for example DB connectivity and an S3 call) and returns failure if any dependency fails.
 
 ```python
 from fastapi import FastAPI, status
@@ -284,7 +285,7 @@ def check_cache():
     return True
 ```
 
-*   Point the load balancer’s health check path to that endpoint so the load balancer can decide whether a target should receive traffic. [\[docs.aws.amazon.com\]](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html)
+*   Point the load balancer’s health check path to that endpoint so the load balancer can decide whether a target should receive traffic
 
 **How ELB does Health Checks**
 
@@ -319,9 +320,9 @@ flowchart LR
     style FAIL fill:#fadbd8,stroke:#c0392b
 ```
 
-*   New instances start receiving traffic **only after they pass** the load balancer health checks; load balancer routes traffic only to **healthy** targets (with specific edge cases if all are unhealthy). [\[docs.aws.amazon.com\]](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html), [\[docs.aws.amazon.com\]](https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-health-checks.html)
-*   If the load balancer determines an instance is unhealthy, **traffic is stopped** to that instance, and **EC2 Auto Scaling can replace** unhealthy instances when it receives an unhealthy notification (ELB is one of the supported notification sources). [\[docs.aws.amazon.com\]](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html), [\[docs.aws.amazon.com\]](https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-health-checks.html)
-*   During scale-in (instance termination), **connection draining / deregistration delay** allows the load balancer to **stop new connections** to the instance while letting **in-flight requests complete** before termination, reducing dropped requests. [\[docs.aws.amazon.com\]](https://docs.aws.amazon.com/elasticloadbalancing/latest/classic/config-conn-drain.html), [\[docs.aws.amazon.com\]](https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-health-checks.html)
+*   New instances start receiving traffic **only after they pass** the load balancer health checks; load balancer routes traffic only to **healthy** targets (with specific edge cases if all are unhealthy). 
+*   If the load balancer determines an instance is unhealthy, **traffic is stopped** to that instance, and **EC2 Auto Scaling can replace** unhealthy instances when it receives an unhealthy notification (ELB is one of the supported notification sources). 
+*   During scale-in (instance termination), **connection draining / deregistration delay** allows the load balancer to **stop new connections** to the instance while letting **in-flight requests complete** before termination, reducing dropped requests.
 *   **Amazing:** ELB completes in-flight requests before terminating EC2 instances, which makes scale-in and unhealthy-instance removal much safer for clients.
 
 ### 8.4.4 ELB COMPONENTS
@@ -471,7 +472,7 @@ aws elbv2 create-rule \
   --actions Type=forward,TargetGroupArn=arn:aws:elasticloadbalancing:us-east-1:123456789012:targetgroup/my-target-group/abcdef0123456789
 ```
 
-### 8.5 APPLICATION LOAD BALANCER
+### 8.5 ALB & NLB
 
 
 
@@ -489,20 +490,17 @@ flowchart TD
 ```
 
 
-
-### 8.6 NLB
-
 - ALB operates at the application layer and routes HTTP/HTTPS traffic.
 - NLB operates at the transport layer and routes TCP/UDP traffic.
 - The transport layer is where connection handling and packet forwarding happen.
 
 ---
 
-## 8.7 Intro to Amazon EC2 Auto Scaling
+## 8.6 Intro to Amazon EC2 Auto Scaling
 
 Availability and reachability is improved by adding one more server. However, the entire system can again become unavailable if there is a capacity issue. Let’s look at that load issue with both types of systems we discussed, active-passive and active-active.
 
-### 8.7.1 **Vertical Scaling**
+### 8.6.1 **Vertical Scaling**
 
 ### Active-Passive vs Active-Active Systems in Scaling
 
@@ -536,7 +534,7 @@ But this doesn’t really solve the problem.
 - This approach is easier, more flexible, and avoids rewriting applications.
 
 
-### 8.7.2 **Horizontal Scaling**
+### 8.6.2 **Horizontal Scaling**
 
 - **Active-active system** works well because the application is **stateless** (no client sessions stored on the server).  
   - Scaling from 2 → 4 servers requires **no code changes**.  
@@ -571,7 +569,7 @@ But this doesn’t really solve the problem.
 - Ensures the right number of EC2 instances are running at any time.  
 
 
-### 8.7.4 **Using Amazon EC2 Auto Scaling**
+### 8.6 **Using Amazon EC2 Auto Scaling**
 - The EC2 Auto Scaling service works to add or remove capacity to keep a steady and predictable performance at the lowest possible cost. 
 - By adjusting the capacity to exactly what your application uses, you only pay for what your application needs. 
 - And even with applications that have steady usage, EC2 Auto Scaling can help with fleet management. 
@@ -579,7 +577,7 @@ But this doesn’t really solve the problem.
 
 > * Thus EC2 Auto Scaling scales the infrastructure and ensure high availability. 
 
-## 8.8 Configure EC2 Auto Scaling Components
+## 8.7 Configure EC2 Auto Scaling Components
 
 Amazon EC2 Auto Scaling automatically launches, maintains, and terminates EC2 instances based on application requirements.
 
@@ -595,7 +593,7 @@ It has three main components:
 
 ---
 
-### 8.8.1 Launch Templates: Defining EC2 Instance Configuration
+### 8.7.1 Launch Templates: Defining EC2 Instance Configuration
 
 A **Launch Template** stores the configuration needed to launch EC2 instances.
 
@@ -695,7 +693,7 @@ Launch templates can be used to:
 
 ---
 
-### 8.8.2 Auto Scaling Groups: Deployment and Capacity
+### 8.7.2 Auto Scaling Groups: Deployment and Capacity
 
 An **EC2 Auto Scaling Group (ASG)** determines where EC2 instances are deployed and how many instances should be maintained.
 
@@ -827,7 +825,7 @@ In this configuration:
 
 ---
 
-### 8.8.3 Scaling Policies: Automating Capacity Changes
+### 8.7.3 Scaling Policies: Automating Capacity Changes
 
 By default, an ASG attempts to maintain its configured desired capacity.
 
@@ -886,7 +884,7 @@ Example:
 - CPU falls sufficiently below target: ASG may remove instances.
 - The ASG continuously adjusts capacity within its configured minimum and maximum limits.
 
-### 8.8.4 Putting Everything Together
+### 8.7.4 Putting Everything Together
 
 The three components work together as follows:
 
@@ -921,7 +919,7 @@ Together, these components support **availability, elasticity, and cost optimiza
 
 ---
 
-## 8.9 Key Takeaways
+## 8.8 Key Takeaways
 
 - 3 Components of `EC2 AutoScaling`: 1) Launch Template 2) `EC2 AutoScaling Group` , 3) `Scaling Policy`
 - A ELB automatically scales to meet incoming demand
