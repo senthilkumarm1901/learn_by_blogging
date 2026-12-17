@@ -180,22 +180,12 @@ ul.task-list li input[type="checkbox"] {
     <h2 id="toc-title">Table of contents</h2>
    
   <ul>
-  <li><a href="#intro-to-aws-cloudwatch" id="toc-intro-to-aws-cloudwatch" class="nav-link active" data-scroll-target="#intro-to-aws-cloudwatch">7.1 Intro to AWS CloudWatch</a>
+  <li><a href="#monitoring-the-cross-cutting-concern" id="toc-monitoring-the-cross-cutting-concern" class="nav-link active" data-scroll-target="#monitoring-the-cross-cutting-concern">🔭 Monitoring: The Cross-Cutting Concern</a>
   <ul class="collapse">
-  <li><a href="#services-in-cloudwatch" id="toc-services-in-cloudwatch" class="nav-link" data-scroll-target="#services-in-cloudwatch">7.1.1 <strong>Services in CloudWatch</strong>:</a></li>
-  <li><a href="#types-of-cloudwatch-metrics" id="toc-types-of-cloudwatch-metrics" class="nav-link" data-scroll-target="#types-of-cloudwatch-metrics">7.1.2 Types of Cloudwatch Metrics</a></li>
-  <li><a href="#types-of-monitoring" id="toc-types-of-monitoring" class="nav-link" data-scroll-target="#types-of-monitoring">7.1.3 Types of Monitoring</a></li>
-  <li><a href="#how-to-filtercategorize-metrics" id="toc-how-to-filtercategorize-metrics" class="nav-link" data-scroll-target="#how-to-filtercategorize-metrics">7.1.4 How to filter/categorize Metrics</a></li>
-  <li><a href="#custom-metrics" id="toc-custom-metrics" class="nav-link" data-scroll-target="#custom-metrics">7.1.5 Custom Metrics</a></li>
+  <li><a href="#monitoring-a-serverless-web-backend" id="toc-monitoring-a-serverless-web-backend" class="nav-link" data-scroll-target="#monitoring-a-serverless-web-backend">🧩 1. Monitoring a Serverless Web Backend</a></li>
+  <li><a href="#monitoring-serverless-data-analytics" id="toc-monitoring-serverless-data-analytics" class="nav-link" data-scroll-target="#monitoring-serverless-data-analytics">📊 2. Monitoring Serverless Data Analytics</a></li>
+  <li><a href="#monitoring-the-3-1-tier-system" id="toc-monitoring-the-3-1-tier-system" class="nav-link" data-scroll-target="#monitoring-the-3-1-tier-system">🎯 3. Monitoring the 3 + 1 Tier System</a></li>
   </ul></li>
-  <li><a href="#other-services-in-cloudwatch" id="toc-other-services-in-cloudwatch" class="nav-link" data-scroll-target="#other-services-in-cloudwatch">7.2 Other Services in CloudWatch</a>
-  <ul class="collapse">
-  <li><a href="#understand-the-cloudwatch-dashboards" id="toc-understand-the-cloudwatch-dashboards" class="nav-link" data-scroll-target="#understand-the-cloudwatch-dashboards">7.2.1 Understand the CloudWatch Dashboards</a></li>
-  <li><a href="#cloudwatch-logs" id="toc-cloudwatch-logs" class="nav-link" data-scroll-target="#cloudwatch-logs">7.2.2 CloudWatch Logs</a></li>
-  <li><a href="#cloudwatch-alarms" id="toc-cloudwatch-alarms" class="nav-link" data-scroll-target="#cloudwatch-alarms">7.2 CloudWatch Alarms</a></li>
-  </ul></li>
-  <li><a href="#eventbridge" id="toc-eventbridge" class="nav-link" data-scroll-target="#eventbridge">7.3 EventBridge</a></li>
-  <li><a href="#quick-recap" id="toc-quick-recap" class="nav-link" data-scroll-target="#quick-recap">7.4 Quick Recap</a></li>
   </ul>
 </nav>
     </div>
@@ -228,95 +218,112 @@ ul.task-list li input[type="checkbox"] {
 
 
 <p>👈 <strong>Back to:</strong> <a href="https://senthilkumarm1901.github.io/learn_by_blogging/blog.html">📝 Blog</a> | <a href="https://www.linkedin.com/in/senthilkumarm1901">💼 LinkedIn</a> | <a href="https://medium.com/@senthilkumar.m1901">✍️ Medium</a></p>
-<section id="intro-to-aws-cloudwatch" class="level2">
-<h2 class="anchored" data-anchor-id="intro-to-aws-cloudwatch">7.1 Intro to AWS CloudWatch</h2>
-<hr>
-<p><strong>Why Monitoring?</strong></p>
-<ul>
-<li>Ensuring reliable performance</li>
-<li>Are we using resources in a cost-effective way?</li>
-<li>Preventive Healthcheck: Prevent outage by scaling infra or fixing issues automated</li>
-<li>For security</li>
-</ul>
-<hr>
+<section id="monitoring-the-cross-cutting-concern" class="level2">
+<h2 class="anchored" data-anchor-id="monitoring-the-cross-cutting-concern">🔭 Monitoring: The Cross-Cutting Concern</h2>
 <blockquote class="blockquote">
-<ul>
-<li>❓ How do you know what’s happening inside your cloud system (before users do)?</li>
-</ul>
+<p>Like security and networking, monitoring is not a box on the diagram. It is a layer that <strong>every</strong> box reports into.</p>
 </blockquote>
+<p>Four signals, four questions:</p>
 <div class="cell" data-layout-align="default">
 <div class="cell-output-display">
 <div>
 <p></p><figure class="figure"><p></p>
 <div>
 
-<pre class="mermaid mermaid-js">flowchart TD
-  U((Users Experience Issue))
-  M((Metrics))
-  L((Logs))
-  A((Alarms))
-  D((Dashboards))
+<pre class="mermaid mermaid-js">%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
+flowchart LR
+    SYS["Any AWS service"] --&gt; M["📈 Metrics&lt;br&gt;CloudWatch&lt;br&gt;&lt;i&gt;What is happening?&lt;/i&gt;"]
+    SYS --&gt; L["📜 Logs&lt;br&gt;CloudWatch Logs&lt;br&gt;&lt;i&gt;Why did it happen?&lt;/i&gt;"]
+    SYS --&gt; T["🧵 Traces&lt;br&gt;X-Ray&lt;br&gt;&lt;i&gt;Where did it slow down?&lt;/i&gt;"]
+    SYS --&gt; A["🕵️ Audit&lt;br&gt;CloudTrail + Config&lt;br&gt;&lt;i&gt;Who changed what?&lt;/i&gt;"]
 
-  M --&gt; A
-  L --&gt; A
-  A --&gt; D
-
-  D --&gt;|Early Insight| Dev((Developers / DevOps))
-  Dev --&gt;|Fix / Scale| System((System))
-
-  System --&gt;|Avoids Impact| U
+    classDef mon fill:#FFB300,stroke:#E65100,color:#000000,stroke-width:2px
+    class M,L,T,A mon
 </pre>
 </div>
 <p></p></figure><p></p>
 </div>
 </div>
 </div>
-<p>Answer: Proactive Monitoring using Amazon CloudWatch</p>
-<ul>
-<li><strong>Metrics</strong> tell you what is happening (CPU, latency, errors)</li>
-<li><strong>Logs</strong> tell you why it is happening</li>
-<li><strong>Alarms</strong> notify you before things break</li>
-<li><strong>Dashboards</strong> give a real-time system view</li>
-</ul>
-<p>👉 Instead of reacting to user complaints, you:</p>
-<ul>
-<li>Detect anomalies early</li>
-<li>Automatically trigger scaling or recovery</li>
-<li>Maintain reliability and performance</li>
-</ul>
+<p>Every chapter applies the same loop:</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
+flowchart LR
+    C["Collect&lt;br&gt;metrics, logs, traces"] --&gt; D["Detect&lt;br&gt;alarms, anomaly detection"]
+    D --&gt; R["Respond&lt;br&gt;SNS, Auto Scaling, Lambda"]
+    R --&gt; I["Investigate&lt;br&gt;Logs Insights, X-Ray"]
+    I --&gt; V["Verify&lt;br&gt;dashboard back to OK"]
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
 <blockquote class="blockquote">
-<p>This is the core idea behind observability in the cloud.</p>
+<p>In the diagrams below, <strong>CloudWatch Metrics</strong> receives numbers, <strong>CloudWatch Logs</strong> receives text, and <strong>EventBridge</strong> receives state-change events.</p>
+<p>🟠 <strong>Amber</strong> boxes are monitoring services (CloudWatch Metrics, Logs, X-Ray, Insights). 🔴 <strong>Red</strong> boxes are alerting (Alarms, EventBridge, SNS notifications).</p>
 </blockquote>
 <hr>
-<section id="services-in-cloudwatch" class="level3">
-<h3 class="anchored" data-anchor-id="services-in-cloudwatch">7.1.1 <strong>Services in CloudWatch</strong>:</h3>
-<ul>
-<li>Metrics</li>
-<li>Alarms (when a metric goes above a threshold)</li>
-<li>Logs</li>
-</ul>
-</section>
-<section id="types-of-cloudwatch-metrics" class="level3">
-<h3 class="anchored" data-anchor-id="types-of-cloudwatch-metrics">7.1.2 Types of Cloudwatch Metrics</h3>
+<section id="monitoring-a-serverless-web-backend" class="level3">
+<h3 class="anchored" data-anchor-id="monitoring-a-serverless-web-backend">🧩 1. Monitoring a Serverless Web Backend</h3>
+<p><strong>How does monitoring happen in a decoupled, serverless (and hence auto-scaled) web backend</strong></p>
+<p><strong>Actual Pipeline</strong>:</p>
 <div class="cell" data-layout-align="default">
 <div class="cell-output-display">
 <div>
 <p></p><figure class="figure"><p></p>
 <div>
 
-<pre class="mermaid mermaid-js">flowchart TD
-  M((Metrics))
-  M1((Default &lt;br&gt;AWS Service Metrics))
-  M2((Custom&lt;br&gt;Application Metrics))
+<pre class="mermaid mermaid-js">%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
+flowchart TD
+    FE["Frontend clients"] --&gt; APIGW["API Gateway&lt;br&gt;auth, validation, throttling"]
+    APIGW --&gt; SQS["SQS&lt;br&gt;buffer / decouple"]
+    SQS --&gt; LAM["Lambda&lt;br&gt;order processing"]
+    LAM --&gt; DDB["DynamoDB&lt;br&gt;orders"]
+    LAM -.-&gt;|"failures"| DLQ["Dead-letter queue"]
+    DDB --&gt; STR["DynamoDB Streams"]
+    STR --&gt; LAM2["Lambda&lt;br&gt;publisher"]
+    LAM2 --&gt; SNS["SNS topic"]
+    SNS --&gt; D1["Fulfillment"]
+    SNS --&gt; D2["Accounting"]
+    SNS --&gt; D3["Inventory"]
+    APIGW -.-&gt; CW["CloudWatch monitoring&lt;br&gt;across all services"]
+    LAM -.-&gt; CW
+    DDB -.-&gt; CW
+    SNS -.-&gt; CW
 
-  EX1((Eg -&lt;br&gt;No of hits to a Service))
-  EX2((Eg -&lt;br&gt;Website Load Times))
+    classDef mon fill:#FFB300,stroke:#E65100,color:#000000,stroke-width:2px
+    class CW mon
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p><strong>The core question:</strong> <em>Is every order being processed, and is any order silently stuck?</em></p>
+<section id="a.-what-each-service-reports" class="level4">
+<h4 class="anchored" data-anchor-id="a.-what-each-service-reports">A. What each service reports</h4>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
 
-  M --&gt; M1
-  M --&gt; M2
+<pre class="mermaid mermaid-js">%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
+flowchart LR
+    APIGW["API Gateway"] --&gt;|"Count, 4XX, 5XX,&lt;br&gt;Latency, IntegrationLatency"| CW["CloudWatch&lt;br&gt;Metrics"]
+    SQS["SQS"] --&gt;|"Messages visible,&lt;br&gt;Age of oldest message"| CW
+    LAM["Lambda"] --&gt;|"Errors, Duration,&lt;br&gt;Throttles, Concurrency"| CW
+    DDB["DynamoDB"] --&gt;|"Throttled requests,&lt;br&gt;Latency, Consumed capacity"| CW
+    SNS["SNS"] --&gt;|"Published,&lt;br&gt;Notifications failed"| CW
 
-  M1 --&gt; EX1
-  M2 --&gt; EX2
+    classDef mon fill:#FFB300,stroke:#E65100,color:#000000,stroke-width:2px
+    class CW mon
 </pre>
 </div>
 <p></p></figure><p></p>
@@ -324,110 +331,626 @@ ul.task-list li input[type="checkbox"] {
 </div>
 </div>
 </section>
-<section id="types-of-monitoring" class="level3">
-<h3 class="anchored" data-anchor-id="types-of-monitoring">7.1.3 Types of Monitoring</h3>
-<ul>
-<li>By default, with the AWS account, a <code>basic monitoring</code> is enabled (where every 5 minutes some metrics reach the CloudWatch dashboard)</li>
-<li>A <code>detailed monitoring</code> at additional cost can be setup if say, metrics need to be logged every 1 minute instead of 5 minutes</li>
-</ul>
-</section>
-<section id="how-to-filtercategorize-metrics" class="level3">
-<h3 class="anchored" data-anchor-id="how-to-filtercategorize-metrics">7.1.4 How to filter/categorize Metrics</h3>
+<section id="b.-what-is-hard-to-see-without-monitoring-the-queue-and-the-dlq" class="level4">
+<h4 class="anchored" data-anchor-id="b.-what-is-hard-to-see-without-monitoring-the-queue-and-the-dlq">B. What is hard to see without monitoring: the queue and the DLQ</h4>
+<p>The queue absorbs bursts, so it can also hide problems. Alarm on how long messages have been waiting, not only on errors.</p>
 <div class="cell" data-layout-align="default">
 <div class="cell-output-display">
 <div>
 <p></p><figure class="figure"><p></p>
 <div>
 
-<pre class="mermaid mermaid-js">flowchart TD
-  M((Metrics))
+<pre class="mermaid mermaid-js">%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
+flowchart LR
+    Q["SQS&lt;br&gt;AgeOfOldestMessage rising"] --&gt; A1["Alarm:&lt;br&gt;orders waiting too long"]
+    DLQ["DLQ&lt;br&gt;MessagesVisible &gt; 0"] --&gt; A2["Alarm:&lt;br&gt;orders failing permanently"]
+    STR["Publisher Lambda&lt;br&gt;IteratorAge rising"] --&gt; A3["Alarm:&lt;br&gt;downstream events delayed"]
+    A1 --&gt; SNS["SNS → email or SMS or any notification"]
+    A2 --&gt; SNS
+    A3 --&gt; SNS
 
-  M1((Dimensions))
-  M2((Namespaces))
-
-  EX1((Key/Value pair-&lt;br&gt;FunctionName/MyLambda))   
-  EX2((Metrics &lt;br&gt;belonging to&lt;br&gt;different categories-&lt;br&gt;aws/ec2,&lt;br&gt;aws/lambda))
-
-  M --&gt; M1 --&gt; EX1
-  M --&gt; M2 --&gt; EX2
+    classDef alert fill:#E53935,stroke:#B71C1C,color:#FFFFFF,stroke-width:2px
+    class A1,A2,A3,SNS alert
 </pre>
 </div>
 <p></p></figure><p></p>
 </div>
 </div>
 </div>
-<ul>
-<li>A <code>Dimension</code> can be used to filter the metrics</li>
-<li>A <code>Namespace</code> gives a logical grouping of the logs into different categories</li>
-</ul>
 </section>
-<section id="custom-metrics" class="level3">
-<h3 class="anchored" data-anchor-id="custom-metrics">7.1.5 Custom Metrics</h3>
-<p>Using <code>boto3</code> sdk, you can ensure <code>custom metrics</code> like the following that reflect the health of your application can be sent to CloudWatch logs</p>
-<ul>
-<li>Web page Load Time</li>
-<li>Amount of tasks handled</li>
-</ul>
-</section>
-</section>
-<section id="other-services-in-cloudwatch" class="level2">
-<h2 class="anchored" data-anchor-id="other-services-in-cloudwatch">7.2 Other Services in CloudWatch</h2>
-<section id="understand-the-cloudwatch-dashboards" class="level3">
-<h3 class="anchored" data-anchor-id="understand-the-cloudwatch-dashboards">7.2.1 Understand the CloudWatch Dashboards</h3>
-<ul>
-<li>For viewing aggregated statistics of CloudWatch metrics</li>
-</ul>
-</section>
-<section id="cloudwatch-logs" class="level3">
-<h3 class="anchored" data-anchor-id="cloudwatch-logs">7.2.2 CloudWatch Logs</h3>
-<ul>
-<li>For lambda, easy to setup: Enable in IAM policy</li>
-<li>For EC2, enable CW logs agent</li>
-</ul>
-</section>
-<section id="cloudwatch-alarms" class="level3">
-<h3 class="anchored" data-anchor-id="cloudwatch-alarms">7.2 CloudWatch Alarms</h3>
-<ul>
-<li>When a metric goes above a threshold, an alarm can be set</li>
-</ul>
-</section>
-</section>
-<section id="eventbridge" class="level2">
-<h2 class="anchored" data-anchor-id="eventbridge">7.3 EventBridge</h2>
-<ul>
-<li>For a Rule-triggered workflow</li>
-<li>Allows you to define rules that filter events based on specific patterns and forward those events to one or more targets.</li>
-</ul>
+<section id="c.-tracing-a-single-order" class="level4">
+<h4 class="anchored" data-anchor-id="c.-tracing-a-single-order">C. Tracing a single order</h4>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
+flowchart LR
+    U["Slow order&lt;br&gt;reported"] --&gt; XR["X-Ray trace&lt;br&gt;API GW → SQS → Lambda → DynamoDB"]
+    XR --&gt; SEG["Slowest segment&lt;br&gt;identified"]
+    SEG --&gt; LI["Logs Insights&lt;br&gt;query Lambda logs&lt;br&gt;by order ID"]
+    LI --&gt; FIX["Root cause"]
+
+    classDef mon fill:#FFB300,stroke:#E65100,color:#000000,stroke-width:2px
+    class XR,LI mon
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p><strong>Service-to-monitoring map</strong></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 13%">
+<col style="width: 27%">
+<col style="width: 33%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Service</th>
+<th>Monitoring tool</th>
+<th>Key signals</th>
+<th>Example alarm</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>API Gateway</td>
+<td>CloudWatch metrics, access logs, X-Ray</td>
+<td>5XX, Latency, Count</td>
+<td>5XX rate above normal for 3 periods</td>
+</tr>
+<tr class="even">
+<td>SQS</td>
+<td>CloudWatch metrics</td>
+<td>ApproximateAgeOfOldestMessage, MessagesVisible</td>
+<td>Oldest message older than SLA</td>
+</tr>
+<tr class="odd">
+<td>DLQ</td>
+<td>CloudWatch metrics</td>
+<td>ApproximateNumberOfMessagesVisible</td>
+<td>Any message in DLQ</td>
+</tr>
+<tr class="even">
+<td>Lambda (order)</td>
+<td>Metrics, Logs, Lambda Insights, X-Ray</td>
+<td>Errors, Duration, Throttles</td>
+<td>Error rate or throttles &gt; 0</td>
+</tr>
+<tr class="odd">
+<td>Lambda (publisher)</td>
+<td>Metrics</td>
+<td>IteratorAge</td>
+<td>Stream lag growing</td>
+</tr>
+<tr class="even">
+<td>DynamoDB</td>
+<td>Metrics, Contributor Insights</td>
+<td>ThrottledRequests, SuccessfulRequestLatency</td>
+<td>Throttling &gt; 0</td>
+</tr>
+<tr class="odd">
+<td>SNS</td>
+<td>Metrics, delivery DLQ</td>
+<td>NumberOfNotificationsFailed</td>
+<td>Failed deliveries &gt; 0</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Monitoring topics this chapter teaches:</strong> custom metrics (orders processed), metric statistics (p99 latency), alarms with SNS, DLQ monitoring, X-Ray, Logs Insights, Lambda Insights, DynamoDB Contributor Insights (hot keys).</p>
 <hr>
 </section>
-<section id="quick-recap" class="level2">
-<h2 class="anchored" data-anchor-id="quick-recap">7.4 Quick Recap</h2>
-<ul>
-<li>Amazon CloudWatch Widgets are used to view and analyze metrics in CloudWatch Dashboard</li>
-</ul>
-<p><img src="https://d2908q01vomqb2.cloudfront.net/972a67c48192728a34979d9a35164c1295401b71/2022/06/21/devops_1335_2.png" class="img-fluid"></p>
-<ul>
-<li><p>The 3 states of a metric alarm in CloudWatch:</p>
-<ul>
-<li><code>OK</code> (metric is within the defined threshold),</li>
-<li><code>Alarm</code> (metric is outside the defined threshold),</li>
-<li><code>Insufficient_data</code> (metric does not have enough data to decide on the alarm)</li>
-</ul></li>
-<li><p>VPC Network traffic (what network comes in and out of the VPC) can be measured by VPC Flow Logs</p></li>
-<li><p>By default, Lambda functions run in a <code>Lambda-managed VPC that has internet access</code>.</p>
-<ul>
-<li>So one need not configure a VPC, Subenets and Security Group
-<ul>
-<li>Unless they want to have their lambda accessed from inside a VPC in their own account.</li>
-</ul></li>
-<li>In that case, you can add a VPC configuration to a lambda function.
-<ul>
-<li>This restricts the lambda function to resources within that VPC, unless the VPC has internet access</li>
-</ul></li>
-</ul></li>
-</ul>
+</section>
+<section id="monitoring-serverless-data-analytics" class="level3">
+<h3 class="anchored" data-anchor-id="monitoring-serverless-data-analytics">📊 2. Monitoring Serverless Data Analytics</h3>
+<p><strong>Monitoring a website clickstream data using an analytics pipeline</strong></p>
+<p><strong>Actual Pipeline</strong>:</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
+flowchart TD
 
 
+    USER["Customer&lt;br/&gt;scans QR code"]
+
+
+    subgraph SITE["Static Menu Website"]
+        EDGE["CloudFront distribution&lt;br/&gt;&lt;br/&gt;protected by AWS WAF"]
+        MENU[("S3 private origin&lt;br/&gt;&lt;br/&gt;HTML, CSS and JavaScript")]
+        BROWSER["Menu running in browser&lt;br/&gt;JS emits click events"]
+
+
+        EDGE --&gt;|"Fetch static assets"| MENU
+        EDGE --&gt;|"Serve menu application"| BROWSER
+    end
+
+
+    USER --&gt;|"Request menu"| EDGE
+
+
+    subgraph PIPELINE["Serverless Clickstream Analytics Pipeline"]
+        AG["API Gateway&lt;br/&gt;&lt;br/&gt;HTTPS, throttling and abuse control"]
+        KDF["Amazon Data Firehose&lt;br/&gt;&lt;br/&gt;Direct PUT, buffering,&lt;br/&gt;JSON to Parquet"]
+        
+        subgraph LAKE["S3 Data Lake"]
+            DATA["Parquet data&lt;br/&gt;Hive-style prefixes"]
+            ERR["Error output prefix"]
+        end
+
+
+        REPLICA[("S3 replica bucket&lt;br/&gt;&lt;br/&gt;Second Region")]
+        GDC["Glue Data Catalog&lt;br/&gt;&lt;br/&gt;Table schema and partitions"]
+        ATH["Amazon Athena&lt;br/&gt;&lt;br/&gt;SQL on S3"]
+        SPICE[("QuickSight SPICE&lt;br/&gt;&lt;br/&gt;In-memory dataset")]
+        QS["QuickSight Dashboards"]
+
+
+        BROWSER --&gt;|"Click events"| AG
+        AG --&gt; KDF
+
+
+        GDC -.-&gt;|"Schema for&lt;br/&gt;Parquet conversion"| KDF
+        KDF --&gt; DATA
+        KDF -.-&gt;|"Failed records"| ERR
+
+
+        DATA --&gt;|"Asynchronous CRR&lt;br/&gt;with versioning"| REPLICA
+
+
+        GDC -.-&gt;|"Table metadata"| ATH
+        DATA --&gt; ATH
+
+
+        ATH --&gt;|"Dataset ingestion&lt;br/&gt;and scheduled refresh"| SPICE
+        SPICE --&gt; QS
+    end
+
+
+    subgraph OBS["Cross-Cutting Observability"]
+        CW["Amazon CloudWatch&lt;br/&gt;&lt;br/&gt;Metrics, logs and alarms"]
+        SNS["Amazon SNS&lt;br/&gt;Operational notifications"]
+
+
+        CW --&gt; SNS
+    end
+
+
+    AG -.-&gt;|"Count, 4XX, 5XX, latency"| CW
+    KDF -.-&gt;|"Delivery success,&lt;br/&gt;freshness and throttling"| CW
+    REPLICA -.-&gt;|"Replication lag"| CW
+    ATH -.-&gt;|"Failures and bytes scanned"| CW
+    SPICE -.-&gt;|"Ingestion or refresh failures"| CW
+
+
+    IAC["CloudFormation&lt;br/&gt;provisions the architecture"] -.-&gt; SITE
+    IAC -.-&gt; PIPELINE
+    IAC -.-&gt; OBS
+
+    classDef mon fill:#FFB300,stroke:#E65100,color:#000000,stroke-width:2px
+    classDef alert fill:#E53935,stroke:#B71C1C,color:#FFFFFF,stroke-width:2px
+    class CW mon
+    class SNS alert
+    style OBS fill:#FFF8E1,stroke:#E65100,stroke-width:2px
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p><strong>The core question:</strong> <strong>Is the data </strong><em>fresh, complete and affordable</em><strong> to query?</strong></p>
+<section id="a.-ingestion-are-click-events-arriving" class="level4">
+<h4 class="anchored" data-anchor-id="a.-ingestion-are-click-events-arriving">A. Ingestion: are click events arriving?</h4>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
+flowchart LR
+    CF["CloudFront"] --&gt;|"Requests,&lt;br&gt;4xx/5xx error rate"| CW["CloudWatch&lt;br&gt;Metrics"]
+    WAF["AWS WAF"] --&gt;|"Allowed vs&lt;br&gt;Blocked requests"| CW
+    AG["API Gateway"] --&gt;|"Count, 4XX,&lt;br&gt;5XX, Latency"| CW
+    KDF["Firehose"] --&gt;|"IncomingRecords,&lt;br&gt;ThrottledRecords"| CW
+
+    classDef mon fill:#FFB300,stroke:#E65100,color:#000000,stroke-width:2px
+    class CW mon
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</section>
+<section id="b.-storage-is-the-data-correct-and-fresh" class="level4">
+<h4 class="anchored" data-anchor-id="b.-storage-is-the-data-correct-and-fresh">B. Storage: is the data correct and fresh?</h4>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
+flowchart LR
+    KDF["Firehose"] --&gt;|"DeliveryToS3.DataFreshness,&lt;br&gt;DeliveryToS3.Success"| CW["CloudWatch&lt;br&gt;Metrics"]
+    KDF --&gt;|"Failed Parquet conversion"| ERR["S3 error prefix"]
+    KDF --&gt;|"Delivery errors"| LOGS["CloudWatch&lt;br&gt;Logs"]
+    CRR["S3 replication"] --&gt;|"ReplicationLatency,&lt;br&gt;OperationsFailedReplication"| CW
+
+    classDef mon fill:#FFB300,stroke:#E65100,color:#000000,stroke-width:2px
+    class CW,LOGS mon
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</section>
+<section id="c.-query-and-dashboards-is-it-working-and-what-does-it-cost" class="level4">
+<h4 class="anchored" data-anchor-id="c.-query-and-dashboards-is-it-working-and-what-does-it-cost">C. Query and dashboards: is it working, and what does it cost?</h4>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
+flowchart LR
+    ATH["Athena workgroup"] --&gt;|"ProcessedBytes,&lt;br&gt;query state"| CW["CloudWatch&lt;br&gt;Metrics"]
+    QS["QuickSight SPICE"] --&gt;|"Ingestion&lt;br&gt;errors"| CW
+    CW --&gt; AL["CloudWatch Alarm&lt;br&gt;bytes over budget,&lt;br&gt;refresh failed"]
+    AL --&gt; SNS["SNS alert"]
+
+    classDef mon fill:#FFB300,stroke:#E65100,color:#000000,stroke-width:2px
+    classDef alert fill:#E53935,stroke:#B71C1C,color:#FFFFFF,stroke-width:2px
+    class CW mon
+    class AL,SNS alert
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p><strong>Service-to-monitoring map</strong></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 11%">
+<col style="width: 25%">
+<col style="width: 34%">
+<col style="width: 29%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Service</th>
+<th>Monitoring tool</th>
+<th>Key signals</th>
+<th>Example alarm</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>CloudFront + WAF</td>
+<td>CloudWatch metrics, WAF logs</td>
+<td>Error rate, BlockedRequests</td>
+<td>Spike in blocked requests</td>
+</tr>
+<tr class="even">
+<td>API Gateway</td>
+<td>Metrics, access logs</td>
+<td>Count, 4XX, 5XX</td>
+<td>Count drops to near zero (no events arriving)</td>
+</tr>
+<tr class="odd">
+<td>Firehose</td>
+<td>Metrics, error logging</td>
+<td>DataFreshness, ThrottledRecords, conversion failures</td>
+<td>Freshness above buffer interval</td>
+</tr>
+<tr class="even">
+<td>S3 data lake</td>
+<td>Error prefix, S3 metrics</td>
+<td>Objects in error prefix</td>
+<td>Any new error object</td>
+</tr>
+<tr class="odd">
+<td>S3 replication</td>
+<td>Replication metrics</td>
+<td>ReplicationLatency, failed operations</td>
+<td>Failed replication &gt; 0</td>
+</tr>
+<tr class="even">
+<td>Glue Data Catalog</td>
+<td>CloudTrail</td>
+<td>Schema/partition changes</td>
+<td>Unexpected schema change</td>
+</tr>
+<tr class="odd">
+<td>Athena</td>
+<td>Workgroup metrics, data usage controls</td>
+<td>ProcessedBytes, failures</td>
+<td>Bytes scanned over budget</td>
+</tr>
+<tr class="even">
+<td>QuickSight SPICE</td>
+<td>CloudWatch metrics</td>
+<td>Ingestion errors</td>
+<td>Refresh failed</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Monitoring topics this chapter teaches:</strong> monitoring data freshness as well as uptime, alarming when traffic stops (a “silence” alarm), cost as a monitored metric (Athena bytes scanned), error outputs as a signal, replication monitoring, CloudTrail for catalog changes.</p>
+<hr>
+</section>
+</section>
+<section id="monitoring-the-3-1-tier-system" class="level3">
+<h3 class="anchored" data-anchor-id="monitoring-the-3-1-tier-system">🎯 3. Monitoring the 3 + 1 Tier System</h3>
+<p><strong>How Monitoring happens for a typical 3 tier app (Client - Server - Data) with an additional analytics tier</strong>:</p>
+<p><strong>Actual Pipeline</strong>:</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
+flowchart TB
+
+
+    subgraph Cloud["3 + 1 Tiers in AWS"]
+        FE2["Frontend tier&lt;br&gt;CloudFront-WAF-S3"]
+        BE2["Backend tier&lt;br&gt;ALB&lt;br&gt;&lt;br&gt;ECS_on_Fargate"]
+        DB2[("Database tier")]
+        EMR2["EMR analytics&lt;br&gt;tier"]
+    end
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
+flowchart LR
+    USERS["Internet users"] --&gt; CF["CloudFront + WAF"]
+
+
+    subgraph FE["FE Tier"]
+        S3F["S3 frontend"]
+    end
+
+
+    subgraph BE["BE Tier"]
+        ALB["ALB"] --&gt; ECS["ECS on Fargate&lt;br&gt;Java backend"]
+    end
+
+
+    subgraph DBT["DB Tier"]
+        RDS[("RDS MySQL&lt;br&gt;Multi-AZ")]
+    end
+
+
+    subgraph AN["Analytics Tier"]
+        S3R["S3 raw"] --&gt; EMR["EMR transient"] --&gt; S3C["S3 curated"]
+        S3C --&gt; ATH["Athena"] --&gt; QS["QuickSight"]
+        GDC["Glue Data Catalog"] -.-&gt; ATH
+    end
+
+
+    CF --&gt;|"static"| S3F
+    CF --&gt;|"dynamic"| ALB
+    ECS --&gt; RDS
+    DMS["DMS"] --&gt;|"migrate"| RDS
+    DS["DataSync / Snowball"] --&gt; S3R
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p><strong>The core question:</strong> <em>Which tier is hurting the user, and is the analytics run finishing on time?</em></p>
+<section id="a.-fe-be-tiers-the-request-path" class="level4">
+<h4 class="anchored" data-anchor-id="a.-fe-be-tiers-the-request-path">A. FE + BE tiers: the request path</h4>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
+flowchart LR
+    CF["CloudFront + WAF"] --&gt;|"Error rate,&lt;br&gt;Blocked requests"| CW["CloudWatch&lt;br&gt;Metrics"]
+    ALB["ALB"] --&gt;|"TargetResponseTime,&lt;br&gt;Target 5XX,&lt;br&gt;UnHealthyHostCount"| CW
+    ECS["ECS Fargate"] --&gt;|"CPU, Memory, task count&lt;br&gt;(Container Insights)"| CW
+    ECS --&gt;|"App logs&lt;br&gt;(awslogs driver)"| LOGS["CloudWatch&lt;br&gt;Logs"]
+
+    classDef mon fill:#FFB300,stroke:#E65100,color:#000000,stroke-width:2px
+    class CW,LOGS mon
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</section>
+<section id="b.-db-tier-health-and-failover" class="level4">
+<h4 class="anchored" data-anchor-id="b.-db-tier-health-and-failover">B. DB tier: health and failover</h4>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
+flowchart LR
+    RDS[("RDS MySQL")] --&gt;|"CPU, Connections,&lt;br&gt;FreeStorageSpace,&lt;br&gt;Read/Write latency"| CW["CloudWatch&lt;br&gt;Metrics"]
+    RDS --&gt;|"Slow query and&lt;br&gt;error logs"| LOGS["CloudWatch&lt;br&gt;Logs"]
+    RDS --&gt;|"Failover events"| EB["EventBridge"] --&gt; SNS["SNS"]
+
+    classDef mon fill:#FFB300,stroke:#E65100,color:#000000,stroke-width:2px
+    classDef alert fill:#E53935,stroke:#B71C1C,color:#FFFFFF,stroke-width:2px
+    class CW,LOGS mon
+    class EB,SNS alert
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</section>
+<section id="c.-analytics-tier-did-the-job-finish" class="level4">
+<h4 class="anchored" data-anchor-id="c.-analytics-tier-did-the-job-finish">C. Analytics tier: did the job finish?</h4>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
+flowchart LR
+    DS["DataSync"] --&gt;|"Task status"| EB["EventBridge"]
+    EMR["EMR"] --&gt;|"Cluster and step&lt;br&gt;state change"| EB
+    EMR --&gt;|"IsIdle, AppsRunning"| CW["CloudWatch&lt;br&gt;Metrics"]
+    EMR --&gt;|"Step logs"| S3L["S3 log bucket"]
+    EB --&gt;|"FAILED"| SNS["SNS"]
+
+    classDef mon fill:#FFB300,stroke:#E65100,color:#000000,stroke-width:2px
+    classDef alert fill:#E53935,stroke:#B71C1C,color:#FFFFFF,stroke-width:2px
+    class CW,S3L mon
+    class EB,SNS alert
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</section>
+<section id="d.-which-tier-is-slow" class="level4">
+<h4 class="anchored" data-anchor-id="d.-which-tier-is-slow">D. Which tier is slow?</h4>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
+flowchart LR
+    U["Slow page"] --&gt; XR["X-Ray / Application Signals&lt;br&gt;ALB → ECS → RDS"]
+    XR --&gt;|"DB time high"| PI["Performance Insights&lt;br&gt;top SQL"]
+    XR --&gt;|"App time high"| LI["Logs Insights&lt;br&gt;ECS logs"]
+
+    classDef mon fill:#FFB300,stroke:#E65100,color:#000000,stroke-width:2px
+    class XR,PI,LI mon
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p><strong>Service-to-monitoring map</strong></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Tier</th>
+<th>Service</th>
+<th>Monitoring tool</th>
+<th>Key signals</th>
+<th>Example alarm</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>FE</td>
+<td>CloudFront + WAF</td>
+<td>Metrics, logs</td>
+<td>Error rate, BlockedRequests</td>
+<td>5xx error rate spike</td>
+</tr>
+<tr class="even">
+<td>BE</td>
+<td>ALB</td>
+<td>Metrics, access logs (S3)</td>
+<td>TargetResponseTime, UnHealthyHostCount</td>
+<td>Unhealthy hosts &gt; 0</td>
+</tr>
+<tr class="odd">
+<td>BE</td>
+<td>ECS Fargate</td>
+<td>Container Insights, Logs, X-Ray</td>
+<td>CPU, Memory, running task count</td>
+<td>Running tasks &lt; desired</td>
+</tr>
+<tr class="even">
+<td>DB</td>
+<td>RDS MySQL</td>
+<td>Metrics, Enhanced Monitoring, Performance Insights, log export</td>
+<td>FreeStorageSpace, connections, latency</td>
+<td>Storage low</td>
+</tr>
+<tr class="odd">
+<td>DB</td>
+<td>DMS</td>
+<td>Metrics, task logs</td>
+<td>CDCLatencySource/Target</td>
+<td>CDC lag growing</td>
+</tr>
+<tr class="even">
+<td>Analytics</td>
+<td>DataSync / Snowball</td>
+<td>EventBridge, SNS job notifications</td>
+<td>Task status</td>
+<td>Transfer failed</td>
+</tr>
+<tr class="odd">
+<td>Analytics</td>
+<td>EMR</td>
+<td>EventBridge, metrics, S3 logs</td>
+<td>Step state, IsIdle</td>
+<td>Step FAILED, cluster idle too long</td>
+</tr>
+<tr class="even">
+<td>Analytics</td>
+<td>Athena + QuickSight</td>
+<td>Workgroup metrics, SPICE metrics</td>
+<td>Bytes scanned, refresh errors</td>
+<td>Refresh failed</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Monitoring topics this chapter teaches:</strong> Container Insights, Enhanced Monitoring vs Performance Insights, exporting RDS logs, EventBridge for state-change monitoring (batch jobs), composite alarms (“site down” = ALB 5XX <strong>and</strong> unhealthy hosts), finding which tier is slow with tracing.</p>
+<hr>
+<p><strong>The takeaway from a Monitoring pov:</strong></p>
+<ul>
+<li>Serverless backends hide failures in <strong>queues</strong>.</li>
+<li>Data pipelines hide failures in <strong>stale data</strong>.</li>
+<li>Tiered systems hide failures <strong>between tiers</strong>.</li>
+<li>So each architecture needs monitoring designed around where its failures hide.</li>
+</ul>
+<hr>
+
+
+</section>
+</section>
 </section>
 
 </main> <!-- /main -->
