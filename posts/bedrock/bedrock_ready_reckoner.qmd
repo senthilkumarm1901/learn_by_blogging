@@ -44,9 +44,145 @@ output-file: bedrock_ready_reckoner.html
 
 ### AWS Bedrock APIs - Simplified Overview  
 
-![Bedrock Mental Model](./images/bedrock_arrows_animated_v7.svg)
+```{mermaid}
+flowchart LR
+    CLIENT["Client App"]
+    BACKEND["App Backend"]
+
+    subgraph CP["Control Plane"]
+        direction TB
+        BR["bedrock"]
+        BA["bedrock-agent"]
+        BACC["bedrock-agentcore-control"]
+        GR["Guardrails"]
+    end
+
+    subgraph DP["Data Plane"]
+        direction TB
+        RT["bedrock-runtime"]
+        AR["bedrock-agent-runtime"]
+        AC["bedrock-agentcore"]
+    end
+
+    subgraph EXT[" "]
+        direction TB
+        FM["Foundation Models"]
+        KB["Knowledge Base"]
+        TOOLS["External Tools"]
+    end
+
+    %% App patterns: Client → Backend
+    CLIENT -.->|"App Pattern 1: LLM for inference"| BACKEND
+    CLIENT -.->|"App Pattern 2: AWS-Managed Agentic Brain"| BACKEND
+    CLIENT -.->|"App Pattern 3: Custom Agentic Brain"| BACKEND
+
+    %% Backend → Data Plane APIs
+    BACKEND -.->|"InvokeModel"| RT
+    BACKEND -.->|"InvokeAgent"| AR
+    BACKEND -.->|"AgentCore API"| AC
+
+    %% Control Plane → Data Plane
+    BR -.->|"configures"| RT
+    BA -.->|"deploys"| AR
+    BACC -.->|"provisions"| AC
+    GR -.->|"policy enforcement"| DP
+
+    %% Data Plane → Foundation Models
+    RT -.->|"Prompt → Completion"| FM
+    AR -.->|"Bedrock Agent reasoning + inference"| FM
+    AC -.->|"Custom agent reasoning + inference"| FM
+
+    %% Retrieval and tools
+    AR -->|"retrieval"| KB
+    AR --> TOOLS
+    AC -->|"retrieval"| KB
+    AC -->|"tool calls"| TOOLS
+
+    %% Order preservation (invisible)
+    %% BR ~~~ BA ~~~ BACC ~~~ GR
+    %% RT ~~~ AR ~~~ AC
+    %% FM ~~~ KB ~~~ TOOLS
+
+    %% Link colors (indexes follow the edge order above)
+    linkStyle 0,3,10 stroke:#1F6FB5,stroke-width:2px
+    linkStyle 1,4,11 stroke:#2E7D32,stroke-width:2px
+    linkStyle 2,5,12 stroke:#7B2CBF,stroke-width:2px
+    linkStyle 6,7,8 stroke:#F28C38,stroke-width:1.5px
+    linkStyle 9 stroke:#D9534F,stroke-width:1.5px
+    linkStyle 13,14,15,16 stroke:#78909C,stroke-width:1.5px
+
+    classDef app fill:#E8F2FF,stroke:#2878C8,color:#0D47A1,stroke-width:2px
+    classDef control fill:#FFF3E0,stroke:#D84315,color:#BF360C,stroke-width:1.5px
+    classDef guard fill:#FFEBEE,stroke:#D9534F,color:#B71C1C,stroke-width:1.5px
+    classDef data fill:#FFFFFF,stroke:#2E7D32,color:#1B5E20,stroke-width:2px
+    classDef fm fill:#F3E5F5,stroke:#7B2CBF,color:#4A148C,stroke-width:2px
+    classDef ext fill:#ECEFF1,stroke:#78909C,color:#263238,stroke-width:1.5px
+
+    class CLIENT,BACKEND app
+    class BR,BA,BACC control
+    class GR guard
+    class RT,AR,AC data
+    class FM fm
+    class KB,TOOLS ext
+
+    style CP fill:#FFF8E1,stroke:#F28C38,stroke-width:1.5px
+    style DP fill:#E8F5E9,stroke:#2E7D32,stroke-width:1.5px
+    style EXT fill:transparent,stroke:none
+```
 
 > * Tip: Right-click and see the above pic in new tab for full-screen view
+
+**A Detailed View**
+
+```mermaid
+flowchart LR
+    %% ====== CLIENT ======
+    App["Client App / UI<br>(Web, API, Chatbot)"]
+
+    AppBackend["App Backend / Orchestration<br>(Auth, routing, state, policies)<br><i>Application-managed</i>"]
+
+    App --> AppBackend
+
+    %% ====== CONTROL PLANE ======
+    subgraph CP["Control Plane (Configure & Deploy)"]
+        direction TB
+
+        CP1[bedrock<br><br>• Models<br><br>• Fine-tuning<br><br>• Batch jobs<br><br>• Provisioned Throughput<br><i>Bedrock-managed</i>]
+
+        CP2[bedrock-agent<br><br>• Agents<br><br>• Knowledge Bases<br><br>• Prompts<br><br>• Flows<br><i>Bedrock-managed</i>]
+
+        CP3[bedrock-agentcore-control<br><br>• Agent runtimes<br><br>• Memory strategies<br><br>• Gateways & tools<br><i>Bedrock-managed</i>]
+    end
+
+    %% ====== DATA PLANE ======
+    subgraph DP["Data Plane (Runtime Execution)"]
+        direction TB
+
+        DP1[bedrock-runtime<br><br>• InvokeModel / Converse<br><br>• Streaming / Async<br><i>Stateless inference</i>]
+
+        DP2[bedrock-agent-runtime<br><br><br>• invoke-agent<br><br>• retrieve / RAG<br><br>• invoke-flow<br><i>Managed agent execution</i>]
+
+        DP3[bedrock-agentcore<br><br>• Agent sessions<br><br>• Long & short-term memory I/O<br><br>• Tool / browser / code exec<br><i>Stateful agent runtime</i>]
+    end
+
+    %% ====== MODELS ======
+    Models["Foundation Models<br>(Claude, Titan, Nova, etc.)"]
+
+    %% ====== FLOWS ======
+    AppBackend -->|"Direct model calls<br>(app-managed prompting)"| DP1
+    AppBackend -->|"Agent chat / RAG<br>(Bedrock-managed agents)"| DP2
+    AppBackend -->|"Custom agent runtime<br>(state + memory)"| DP3
+
+    %% Control → Data relationships
+    CP1 -. configures models & capacity .-> DP1
+    CP2 -. deploys agents & flows .-> DP2
+    CP3 -. provisions runtimes, memory & tools .-> DP3
+
+    %% Runtime → Models
+    DP1 -->|Tokens in / tokens out| Models
+    DP2 -->|Agent-planned inference| Models
+    DP3 -->|Tool-augmented inference| Models
+```
 
 </div>
 
@@ -56,7 +192,68 @@ output-file: bedrock_ready_reckoner.html
     
 ### The Three Main Bedrock Architecture Patterns
 
-<img src="./images/3_architecture_patterns_2.svg" alt="Bedrock Architecture Patterns">
+```{mermaid}
+flowchart LR
+    START(["Building GenAI Applications in AWS"])
+
+    Q1{"Do you need<br/>agent orchestration?"}
+    Q2{"Who manages<br/>the orchestration?"}
+
+    subgraph DP["Data Plane"]
+        direction TB
+        RT["bedrock-runtime"]
+        AR["bedrock-agent-runtime"]
+        AC["bedrock-agentcore"]
+    end
+
+    subgraph OUT[" "]
+        direction TB
+        O1["InvokeModel / Converse<br/>Stateless model inference"]
+        O2["invoke-agent<br/>retrieve-and-generate<br/>Managed RAG & agents"]
+        O3["invoke-agentcore-session<br/>Custom agent execution<br/>(LangGraph / custom loop)"]
+    end
+
+    %% Visible edges (indexes 0–7)
+    START -.-> Q1
+    Q1 -.->|"No<br/>Simple LLM inference"| RT
+    Q1 -.->|"Yes<br/>Agents / RAG / workflows"| Q2
+    Q2 -.->|"AWS manages<br/>agent orchestration"| AR
+    Q2 -.->|"Custom agent<br/>orchestration"| AC
+    RT -.-> O1
+    AR -.-> O2
+    AC -.-> O3
+
+    %% Order preservation (invisible)
+    %% RT ~~~ AR ~~~ AC
+    %% O1 ~~~ O2 ~~~ O3
+
+    %% Link colors
+    linkStyle 0,2 stroke:#555555,stroke-width:1.5px
+    linkStyle 1,5 stroke:#9C27B0,stroke-width:2px
+    linkStyle 3,6 stroke:#1F6FB5,stroke-width:2px
+    linkStyle 4,7 stroke:#2E7D32,stroke-width:2px
+
+    classDef start fill:#E0E0E0,stroke:#616161,color:#000000,stroke-width:1.5px
+    classDef decision fill:#FFF9C4,stroke:#C9A400,color:#000000,stroke-width:1.5px
+    classDef runtime fill:#F8BBF0,stroke:#9C27B0,color:#000000,stroke-width:2px
+    classDef agentrt fill:#BBDEFB,stroke:#1F6FB5,color:#000000,stroke-width:2px
+    classDef agentcore fill:#C8E6C9,stroke:#2E7D32,color:#000000,stroke-width:2px
+    classDef o1 fill:#FCE4EC,stroke:#9C27B0,color:#000000
+    classDef o2 fill:#E3F2FD,stroke:#1F6FB5,color:#000000
+    classDef o3 fill:#E8F5E9,stroke:#2E7D32,color:#000000
+
+    class START start
+    class Q1,Q2 decision
+    class RT runtime
+    class AR agentrt
+    class AC agentcore
+    class O1 o1
+    class O2 o2
+    class O3 o3
+
+    style DP fill:#E8F5E9,stroke:#2E7D32,stroke-width:1.5px
+    style OUT fill:transparent,stroke:none
+```
 
 > * Tip: Right-click and see the above pic in new tab for full-screen view
 
@@ -66,7 +263,40 @@ output-file: bedrock_ready_reckoner.html
 
 ### Real World Architecture Patterns
 
-![](./images/bedrock_3_architecture_patterns.png)
+```{mermaid}
+flowchart TB
+    ROOT["Which Architecture?<br/>3 Divisions, 8 Patterns"]
+
+    D1["Division 1: LLM App Patterns<br/>Direct Model Calls"]
+    D2["Division 2: Managed Agentic<br/>Bedrock Agents"]
+    D3["Division 3: Custom Agentic<br/>AgentCore Runtime"]
+
+    P11["III.1.1 Stateless Batch<br/>create-model-invocation-job"]
+    P12["III.1.2 Stateless Online<br/>invoke-model / converse"]
+    P13["III.1.3 Self-Orchestrated RAG<br/>retrieve + converse"]
+
+    P21["III.2.1 Managed RAG<br/>retrieve-and-generate"]
+    P22["III.2.2 Managed Agentic RAG<br/>invoke-agent"]
+    P23["III.2.3 Agents + MCP Tools<br/>invoke-agent + MCP Bridge"]
+    P24["III.2.4 Bedrock Flows<br/>invoke-flow"]
+
+    P31["III.3.1 AgentCore<br/>invoke-agent-runtime"]
+
+    ROOT --> D1
+    ROOT --> D2
+    ROOT --> D3
+
+    D1 -->|"Pattern 1.1"| P11
+    D1 -->|"Pattern 1.2"| P12
+    D1 -->|"Pattern 1.3"| P13
+
+    D2 -->|"Pattern 2.1"| P21
+    D2 -->|"Pattern 2.2"| P22
+    D2 -->|"Pattern 2.3"| P23
+    D2 -->|"Pattern 2.4"| P24
+
+    D3 -->|"Pattern 3.1"| P31
+```
 
 ---
 
@@ -163,7 +393,35 @@ AWS consistently separates services into:
 | **Control Plane** | Configure, create, manage things |
 | **Data Plane** | Run workloads, handle high-volume traffic |
 
-![](./images/control_data_plane_apis_2.png)
+```{mermaid}
+flowchart LR
+    subgraph CP["Control Plane"]
+        direction TB
+        BR["<b>bedrock</b><br/>model management, setup,<br/>configuration"]
+        BA["<b>bedrock-agent</b><br/>manage agents, KBs,<br/>prompt templates & flows"]
+        BACC["<b>bedrock-agentcore-control</b><br/>manage AgentCore resources<br/>(runtime, memory, identity,<br/>gateway, tools)"]
+    end
+
+    subgraph DP["Data Plane"]
+        direction TB
+        RT["<b>bedrock-runtime</b><br/>high-throughput<br/>inference calls"]
+        AR["<b>bedrock-agent-runtime</b><br/>invoke agents, query KBs,<br/>invoke flows"]
+        AC["<b>bedrock-agentcore</b><br/>invoke-agent-runtime,<br/>start code/browser session"]
+    end
+
+    BR --> RT
+    BA --> AR
+    BACC --> AC
+
+    classDef control fill:#FFF3E0,stroke:#F28C38,color:#000000,stroke-width:1.5px
+    classDef data fill:#E8F5E9,stroke:#2E7D32,color:#000000,stroke-width:1.5px
+
+    class BR,BA,BACC control
+    class RT,AR,AC data
+
+    style CP fill:#FFFFFF,stroke:#333333,stroke-width:1.5px
+    style DP fill:#FFFFFF,stroke:#333333,stroke-width:1.5px
+```
 
 | S No | Endpoint                    | Plane         | Purpose                                                                | Who uses this?                                                                |
 | ---- | --------------------------- | ------------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
@@ -602,7 +860,40 @@ Most Bedrock-based systems fall into repeatable patterns depending on:
 - **Control vs convenience** desired
 - **Latency and cost** sensitivity
 
-![](./images/bedrock_3_architecture_patterns.png)
+```{mermaid}
+flowchart TB
+    ROOT["Which Architecture?<br/>3 Divisions, 8 Patterns"]
+
+    D1["Division 1: LLM App Patterns<br/>Direct Model Calls"]
+    D2["Division 2: Managed Agentic<br/>Bedrock Agents"]
+    D3["Division 3: Custom Agentic<br/>AgentCore Runtime"]
+
+    P11["III.1.1 Stateless Batch<br/>create-model-invocation-job"]
+    P12["III.1.2 Stateless Online<br/>invoke-model / converse"]
+    P13["III.1.3 Self-Orchestrated RAG<br/>retrieve + converse"]
+
+    P21["III.2.1 Managed RAG<br/>retrieve-and-generate"]
+    P22["III.2.2 Managed Agentic RAG<br/>invoke-agent"]
+    P23["III.2.3 Agents + MCP Tools<br/>invoke-agent + MCP Bridge"]
+    P24["III.2.4 Bedrock Flows<br/>invoke-flow"]
+
+    P31["III.3.1 AgentCore<br/>invoke-agent-runtime"]
+
+    ROOT --> D1
+    ROOT --> D2
+    ROOT --> D3
+
+    D1 -->|"Pattern 1.1"| P11
+    D1 -->|"Pattern 1.2"| P12
+    D1 -->|"Pattern 1.3"| P13
+
+    D2 -->|"Pattern 2.1"| P21
+    D2 -->|"Pattern 2.2"| P22
+    D2 -->|"Pattern 2.3"| P23
+    D2 -->|"Pattern 2.4"| P24
+
+    D3 -->|"Pattern 3.1"| P31
+```
 
 <div align="center">
 
@@ -613,7 +904,40 @@ Most Bedrock-based systems fall into repeatable patterns depending on:
 > *These patterns are for developers who want to handle all logic themselves,* 
 > *using Bedrock strictly as an inference and retrieval engine.*
 
-![](./images/llm_app_patterns.png)
+```{mermaid}
+flowchart TB
+    ROOT["Which Architecture?<br/>3 Divisions, 8 Patterns"]
+
+    D1["Division 1: LLM App Patterns<br/>Direct Model Calls"]
+    D2["Division 2: Managed Agentic<br/>Bedrock Agents"]
+    D3["Division 3: Custom Agentic<br/>AgentCore Runtime"]
+
+    P11["III.1.1 Stateless Batch<br/>create-model-invocation-job"]
+    P12["III.1.2 Stateless Online<br/>invoke-model / converse"]
+    P13["III.1.3 Self-Orchestrated RAG<br/>retrieve + converse"]
+
+    %% P21["III.2.1 Managed RAG<br/>retrieve-and-generate"]
+    %% P22["III.2.2 Managed Agentic RAG<br/>invoke-agent"]
+    %% P23["III.2.3 Agents + MCP Tools<br/>invoke-agent + MCP Bridge"]
+    %% P24["III.2.4 Bedrock Flows<br/>invoke-flow"]
+
+    %% P31["III.3.1 AgentCore<br/>invoke-agent-runtime"]
+
+    ROOT --> D1
+    ROOT --> D2
+    ROOT --> D3
+
+    D1 -->|"Pattern 1.1"| P11
+    D1 -->|"Pattern 1.2"| P12
+    D1 -->|"Pattern 1.3"| P13
+
+    %% D2 -->|"Pattern 2.1"| P21
+    %% D2 -->|"Pattern 2.2"| P22
+    %% D2 -->|"Pattern 2.3"| P23
+    %% D2 -->|"Pattern 2.4"| P24
+
+    %% D3 -->|"Pattern 3.1"| P31
+```
 
 ### III.1.1) Stateless Batch LLM Calls (Offline / Async workloads)
 
@@ -703,7 +1027,40 @@ User
 > * *These patterns use the "Autonomous Being" model* 
 > * *where AWS manages both the Brain (Planner) and the Body (Memory/Tools).* 
 
-![](./images/managed_agentic_2.png)
+```{mermaid}
+flowchart TB
+    ROOT["Which Architecture?<br/>3 Divisions, 8 Patterns"]
+
+    D1["Division 1: LLM App Patterns<br/>Direct Model Calls"]
+    D2["Division 2: Managed Agentic<br/>Bedrock Agents"]
+    D3["Division 3: Custom Agentic<br/>AgentCore Runtime"]
+
+    %% P11["III.1.1 Stateless Batch<br/>create-model-invocation-job"]
+    %% P12["III.1.2 Stateless Online<br/>invoke-model / converse"]
+    %% P13["III.1.3 Self-Orchestrated RAG<br/>retrieve + converse"]
+
+    P21["III.2.1 Managed RAG<br/>retrieve-and-generate"]
+    P22["III.2.2 Managed Agentic RAG<br/>invoke-agent"]
+    P23["III.2.3 Agents + MCP Tools<br/>invoke-agent + MCP Bridge"]
+    P24["III.2.4 Bedrock Flows<br/>invoke-flow"]
+
+    %% P31["III.3.1 AgentCore<br/>invoke-agent-runtime"]
+
+    ROOT --> D1
+    ROOT --> D2
+    ROOT --> D3
+
+    %% D1 -->|"Pattern 1.1"| P11
+    %% D1 -->|"Pattern 1.2"| P12
+    %% D1 -->|"Pattern 1.3"| P13
+
+    D2 -->|"Pattern 2.1"| P21
+    D2 -->|"Pattern 2.2"| P22
+    D2 -->|"Pattern 2.3"| P23
+    D2 -->|"Pattern 2.4"| P24
+
+    %% D3 -->|"Pattern 3.1"| P31
+```
 
 ### III.2.1) Managed RAG — `retrieve-and-generate`
 
@@ -773,14 +1130,142 @@ User
 - When you need your existing AWS-managed Bedrock Agent to connect to MCP compatible servers
 - When you are ok doing some custom plumbing activities
 
-![](./images/bedrock_agent_with_mcp.png)
+```{mermaid}
+flowchart LR
+    USER(("User"))
+
+    subgraph HOST["Host Environment"]
+        direction LR
+        AGENT["Bedrock Agent<br/>Invoking Lambda"]
+        SCHEMA["OpenAPI Schema"]
+        CLIENT["MCP Client Lambda"]
+    end
+
+    subgraph TOOL["Tool Environment"]
+        direction LR
+        SERVER["MCP Server"]
+        DB[("Database / API")]
+    end
+
+    %% Request path (solid)
+    USER -->|"1. Ask"| AGENT
+    AGENT -->|"2. Decide Tool"| SCHEMA
+    SCHEMA -->|"3. Trigger"| CLIENT
+    CLIENT -->|"4. Translate & Call"| SERVER
+    SERVER -->|"5. Execute"| DB
+
+    %% Response path (dotted)
+    DB -.->|"Result"| CLIENT
+    CLIENT -.-> AGENT
+    AGENT -.->|"Final Answer"| USER
+
+    classDef user fill:#FFFFFF,stroke:#333333,color:#000000,stroke-width:1.5px
+    classDef host fill:#FFFFFF,stroke:#333333,color:#000000,stroke-width:1.5px
+    classDef mcpclient fill:#FF9966,stroke:#C75B2A,color:#000000,stroke-width:2px
+    classDef mcpserver fill:#E3F2FD,stroke:#1F6FB5,color:#000000,stroke-width:1.5px
+    classDef data fill:#FFFFFF,stroke:#333333,color:#000000,stroke-width:1.5px
+
+    class USER user
+    class AGENT,SCHEMA host
+    class CLIENT mcpclient
+    class SERVER mcpserver
+    class DB data
+
+    style HOST fill:#F8F9FB,stroke:#333333,stroke-width:1.5px
+    style TOOL fill:#F8F9FB,stroke:#333333,stroke-width:1.5px
+```
 
 **State lives in**:
 * Reasoning/session context in Bedrock Agent via `sessionId`/`SessionState`.
 * Tool/data-side state in external MCP services 
 
-![Bedrock Agent MCP Tools Sequence Diagram](./images/bedrock_agent_mcp_tools_seq_diag.png)
+```{mermaid}
+sequenceDiagram
+    autonumber
 
+    %% =====================================================
+    %% Experience Layer
+    %% =====================================================
+    participant U as User
+    participant PP as AI Agent<br><br>(Bedrock Agentic AI Application)<br>Planning and Orchestration Engine
+
+    %% =====================================================
+    %% Model Layer
+    %% =====================================================
+    participant BR as LLM Model<br><br>(Bedrock Claude Opus 4 Model)
+
+    %% =====================================================
+    %% Tooling Layer
+    %% =====================================================
+    participant OA as OpenAPI Tool(s) Schema<br><br>(Bedrock Action Group)
+    participant MC as MCP Client<br><br>(Tool Adapter Lambda)
+    participant MS as MCP Server<br><br>(PostgreSQL READ Query Tool)
+
+    %% =====================================================
+    %% Data Layer
+    %% =====================================================
+    participant DB as External Tool<br><br>(Amazon PostgreSQL RDS)
+
+    %% -----------------------------------------------------
+    %% Tool Discovery (Model-side)
+    %% -----------------------------------------------------
+    Note over PP,OA: 0) Tool Discovery
+    OA ->> PP: OpenAPI Tools Schema sent to Application
+
+    %% =====================================================
+    %% 1) Agent Reasoning and Planning
+    %% =====================================================
+    
+    U->>PP: Natural language query
+
+    Note over PP,BR: 1) Agent Reasoning and Planning
+
+    PP->>BR: Prompt + instructions + OpenAPI tool schema
+    BR-->>PP: Tool selection decision<br/>(tool name + arguments)
+
+    %% =====================================================
+    %% 2) Tool Invocation (Control Plane → Data Plane)
+    %% =====================================================
+    Note over PP,MC: 2) Tool Invocation<br/>Bedrock Action Group Event
+
+    PP->>MC: Action Group Event<br/>(OpenAPI-based tool + args)
+
+    %% -----------------------------------------------------
+    %% Schema Translation Boundary
+    %% -----------------------------------------------------
+    Note over MC: MCP Client responsibility:<br/>Convert OpenAPI / Action Group event<br/>→ MCP JSON tool schema
+
+    %% =====================================================
+    %% 3) MCP Tool Execution
+    %% =====================================================
+    Note over MC,MS:3) MCP Tool Execution
+
+    MC->>MS: call_tool(tool, MCP_JSON_args)
+
+    %% =====================================================
+    %% 4) Data Access
+    %% =====================================================
+    Note over MS,DB:4) PostgreSQL READ Operation
+
+    MS->>DB: SQL SELECT / READ query
+    DB-->>MS: Structured query result
+
+    %% =====================================================
+    %% 5) Tool Result Return
+    %% =====================================================
+    MS-->>MC: MCP tool result (JSON)
+    MC-->>PP: Normalized tool response
+
+    %% =====================================================
+    %% 6) Final Response Generation
+    %% =====================================================
+    Note over PP,BR: 6) Final Response Generation
+
+    PP->>BR: Tool result + conversation history
+    BR-->>PP: Final response (streamed)
+
+    PP-->>U: Streamed response to user
+```
 
 ### III.2.4) Bedrock Flows
 
@@ -819,9 +1304,107 @@ User / App
 
 AgentCore is both **framework-agnostic** and **model-agnostic** — deploy and operate AI agents securely at scale using any framework ([Strands](https://strandsagents.com/latest/), [CrewAI](https://www.crewai.com/), [LangGraph](https://www.langchain.com/langgraph), [LlamaIndex](https://www.llamaindex.ai/)) and any LLM. It eliminates the undifferentiated heavy lifting of building specialized agent infrastructure.
 
-![](./images/custom_agentic.png)
+```{mermaid}
+flowchart TB
+    ROOT["Which Architecture?<br/>3 Divisions, 8 Patterns"]
 
-![](./images/agentcore_overview.png)
+    D1["Division 1: LLM App Patterns<br/>Direct Model Calls"]
+    D2["Division 2: Managed Agentic<br/>Bedrock Agents"]
+    D3["Division 3: Custom Agentic<br/>AgentCore Runtime"]
+
+    %% P11["III.1.1 Stateless Batch<br/>create-model-invocation-job"]
+    %% P12["III.1.2 Stateless Online<br/>invoke-model / converse"]
+    %% P13["III.1.3 Self-Orchestrated RAG<br/>retrieve + converse"]
+
+    %% P21["III.2.1 Managed RAG<br/>retrieve-and-generate"]
+    %% P22["III.2.2 Managed Agentic RAG<br/>invoke-agent"]
+    %% P23["III.2.3 Agents + MCP Tools<br/>invoke-agent + MCP Bridge"]
+    %% P24["III.2.4 Bedrock Flows<br/>invoke-flow"]
+
+    P31["III.3.1 AgentCore<br/>invoke-agent-runtime"]
+
+    ROOT --> D1
+    ROOT --> D2
+    ROOT --> D3
+
+    %% D1 -->|"Pattern 1.1"| P11
+    %% D1 -->|"Pattern 1.2"| P12
+    %% D1 -->|"Pattern 1.3"| P13
+
+    %% D2 -->|"Pattern 2.1"| P21
+    %% D2 -->|"Pattern 2.2"| P22
+    %% D2 -->|"Pattern 2.3"| P23
+    %% D2 -->|"Pattern 2.4"| P24
+
+    D3 -->|"Pattern 3.1"| P31
+```
+
+```{mermaid}
+flowchart LR
+    APP["App"]
+
+    subgraph MODELS["Models"]
+        M["Foundation Models<br/>(any provider)"]
+    end
+
+    subgraph RUNTIME["AgentCore Runtime"]
+        direction TB
+        subgraph FW["Framework"]
+            direction TB
+            INS["Agent instructions"]
+            LT["Agent local tools"]
+            CTX["Agent context"]
+            INS ~~~ LT ~~~ CTX
+        end
+    end
+
+    subgraph TOOLS[" "]
+        direction TB
+        GW["AgentCore Gateway"]
+        BR["AgentCore Browser"]
+        CI["AgentCore Code Interpreter"]
+        GW ~~~ BR ~~~ CI
+    end
+
+    ID["AgentCore Identity"]
+    MEM["AgentCore Memory"]
+    OBS["CloudWatch GenAI Observability"]
+
+    %% Runtime interactions (solid, two-way)
+    APP <--> RUNTIME
+    MODELS <--> RUNTIME
+    RUNTIME <--> TOOLS
+    RUNTIME <--> ID
+    TOOLS <--> ID
+    RUNTIME <--> MEM
+
+    %% Telemetry (dashed)
+    RUNTIME -.-> OBS
+    ID -.-> OBS
+    TOOLS -.-> OBS
+    MEM -.-> OBS
+
+    classDef app fill:#FFFFFF,stroke:#333333,color:#000000,stroke-width:1.5px
+    classDef model fill:#F5F5F5,stroke:#757575,color:#000000
+    classDef fwitem fill:#FFFFFF,stroke:#D63384,color:#000000,stroke-dasharray:4 3
+    classDef tool fill:#F3E5F5,stroke:#7B2CBF,color:#000000,stroke-width:2px
+    classDef identity fill:#FFEBEE,stroke:#C62828,color:#000000,stroke-width:2px
+    classDef memory fill:#E8F5E9,stroke:#2E7D32,color:#000000,stroke-width:2px
+    classDef obs fill:#FFF3E0,stroke:#C77727,color:#000000,stroke-width:2px
+
+    class APP app
+    class M model
+    class INS,LT,CTX fwitem
+    class GW,BR,CI tool
+    class ID identity
+    class MEM memory
+    class OBS obs
+
+    style RUNTIME fill:#E3F2FD,stroke:#1F6FB5,stroke-width:2px
+    style FW fill:#FFFFFF,stroke:#999999,stroke-dasharray:5 5
+    style MODELS fill:#FFFFFF,stroke:#999999,stroke-dasharray:5 5
+    style TOOLS fill:#FFFFFF,stroke:#999999,stroke-dasharray:5 5
+```
 
 Source: [amazon-bedrock-agentcore-samples github repo](https://github.com/awslabs/amazon-bedrock-agentcore-samples/tree/main/01-tutorials)
 
@@ -835,21 +1418,195 @@ Source: [amazon-bedrock-agentcore-samples github repo](https://github.com/awslab
 | **Memory** | Managed memory infrastructure for personalized agent experiences |
 | **Tools** | Built-in Code Interpreter & Browser Tool |
 
-![](./images/agentcore_main_features.png)
+```{mermaid}
+flowchart TB
+    ROOT["<b>AgentCore</b><br/>Main Features"]
+
+    RT["<b>Runtime</b><br/>Infra Engine<br/>Deploy & scale agents"]
+    GW["<b>Gateway</b><br/>APIs/Lambdas → MCP tools"]
+    ID["<b>Identity</b><br/>Access across apps"]
+    MEM["<b>Memory</b><br/>Personalized context"]
+    TOOLS["<b>Tools</b><br/>Built-in capabilities"]
+
+    CI["<b>Code Interpreter</b><br/>Run code securely"]
+    BR["<b>Browser Tool</b><br/>Web automation"]
+
+    ROOT --> RT
+    ROOT --> GW
+    ROOT --> ID
+    ROOT --> MEM
+    ROOT --> TOOLS
+
+    TOOLS --> CI
+    TOOLS --> BR
+
+    classDef root fill:#FFFFFF,stroke:#232F3E,color:#000000,stroke-width:2px
+    classDef runtime fill:#E3F2FD,stroke:#1F6FB5,color:#000000,stroke-width:2px
+    classDef tool fill:#F3E5F5,stroke:#7B2CBF,color:#000000,stroke-width:2px
+    classDef identity fill:#FFEBEE,stroke:#C62828,color:#000000,stroke-width:2px
+    classDef memory fill:#E8F5E9,stroke:#2E7D32,color:#000000,stroke-width:2px
+
+    class ROOT root
+    class RT runtime
+    class GW,TOOLS,CI,BR tool
+    class ID identity
+    class MEM memory
+```
 
 Adapted from [amazon-bedrock-agentcore-samples github repo](https://github.com/awslabs/amazon-bedrock-agentcore-samples)
 
 **Gateway: APIs → MCP Tools**
 
-AI agents need tools to perform real-world tasks — from searching databases to sending messages. AgentCore Gateway automatically converts APIs, Lambda functions, and existing services into MCP-compatible tools so developers can quickly make these essential capabilities available to agents without managing integrations.
+* AI agents need tools to perform real-world tasks — from searching databases to sending messages. 
+* AgentCore Gateway automatically converts APIs, Lambda functions, and existing services into MCP-compatible tools so developers can quickly make these essential capabilities available to agents without managing integrations.
 
-![](./images/gateway_how_does_it_work.png)
+```{mermaid}
+flowchart LR
+    subgraph FW["Framework"]
+        MCP["MCP Client"]
+    end
+
+    subgraph APPL["Application"]
+        SDK["AWS SDK"]
+    end
+
+    GW["AgentCore Gateway"]
+
+    API["API Endpoint<br/>Target"]
+    LAM["AWS Lambda<br/>Target"]
+
+    subgraph REST["RESTful services<br/>with OpenAPI schema"]
+        direction TB
+        T1["Tool 1"]
+        T2["Tool 2"]
+        T3["Tool 3"]
+    end
+
+    subgraph LF["Lambda functions"]
+        direction TB
+        T4["Tool 4"]
+        T5["Tool 5"]
+        T6["Tool 6"]
+    end
+
+    MCP --> GW
+    SDK --> GW
+    GW --> API
+    GW --> LAM
+    API --> REST
+    LAM --> LF
+
+    %% Order preservation (invisible)
+    T1 ~~~ T2 ~~~ T3
+    T4 ~~~ T5 ~~~ T6
+
+    classDef client fill:#F8D7EE,stroke:#F8D7EE,color:#000000
+    classDef gateway fill:#FFFFFF,stroke:#7B2CBF,color:#000000,stroke-width:3px
+    classDef apiTarget fill:#FFFFFF,stroke:#D63384,color:#000000,stroke-width:2px
+    classDef lambdaTarget fill:#FFFFFF,stroke:#F2A900,color:#000000,stroke-width:2px
+    classDef tool fill:#FFFFFF,stroke:#BDBDBD,color:#000000
+
+    class MCP,SDK client
+    class GW gateway
+    class API apiTarget
+    class LAM lambdaTarget
+    class T1,T2,T3,T4,T5,T6 tool
+
+    style FW fill:#FFFFFF,stroke:#2B9AF3,stroke-dasharray:5 5
+    style APPL fill:#FFFFFF,stroke:#2B9AF3,stroke-dasharray:5 5
+    style REST fill:#FFFFFF,stroke:#D63384,stroke-dasharray:5 5
+    style LF fill:#FFFFFF,stroke:#F2A900,stroke-dasharray:5 5
+```
 
 Source: [amazon-bedrock-agentcore-samples](https://github.com/awslabs/amazon-bedrock-agentcore-samples/tree/main/01-tutorials/02-AgentCore-gateway)
 
 **Example Architecture:**
 
-![](./images/bedrock_agentcore_example_architecture.png)
+```{mermaid}
+flowchart LR
+    USER(("SRE Engineer /<br/>Supervisor"))
+    CW["Amazon CloudWatch<br/>Logs & Metrics"]
+
+    subgraph AWS["AWS Cloud"]
+        direction LR
+
+        BEDROCK["Amazon Bedrock<br/>(LLM Inference)"]
+
+        SRE["<b>SRE Agent (Supervisor)</b><br/>Strands Agents"]
+
+        MEM["<b>AgentCore Memory</b><br/>Issue patterns, successful<br/>remediation approaches,<br/>historical problems"]
+
+        COG["Amazon Cognito"]
+        ID["AgentCore Identity"]
+
+        subgraph GW["AgentCore Gateway"]
+            direction TB
+            AGENTS["<b>Agents as Tools</b><br/>• Diagnostics Agent (Lambda)<br/>• Remediation Agent (AgentCore Runtime)<br/>• Prevention Agent (AgentCore Runtime)"]
+            TOOLS["<b>Tools</b><br/>• CloudWatch Logs & Metrics<br/>• EC2 Metrics<br/>• Application Webserver Logs<br/>• Database Metrics"]
+        end
+
+        CI["<b>AgentCore Code Interpreter</b><br/>Execute remediation scripts<br/>and commands safely"]
+        BRW["<b>AgentCore Browser Tool</b><br/>Technical documentation<br/>and best practices"]
+        LAMBDA["AWS Lambda<br/>(Gateway Interceptor)"]
+        MCP["Bring existing<br/>MCP Servers"]
+
+        subgraph OBS["Observability and Responsible AI"]
+            direction LR
+            AOBS["AgentCore Observability"]
+            GUARD["Amazon Bedrock Guardrails"]
+        end
+    end
+
+    %% Main request / response
+    USER -->|"Query: 'Why are my customer's<br/>requests timing out?'"| SRE
+    SRE -->|"Agent Response"| USER
+    USER -->|"Login (OAuth)"| COG
+
+    %% Supervisor interactions
+    SRE <-.-> BEDROCK
+    SRE <-.-> MEM
+    SRE <-->|"Invoke Sub-Agent"| GW
+
+    %% Auth
+    SRE <-.->|"OAuth 2.0 Ingress<br/>(Auth user call)"| COG
+    SRE <-.-> ID
+    COG <-.-> ID
+    ID <-.->|"Egress<br/>(Auth tool call)"| GW
+
+    %% Gateway targets
+    GW <-.-> CI
+    GW <-.-> BRW
+    GW <-.-> LAMBDA
+    GW -.-> MCP
+
+    classDef user fill:#FFFFFF,stroke:#333333,color:#000000,stroke-width:1.5px
+    classDef llm fill:#E0F2F1,stroke:#00897B,color:#000000,stroke-width:2px
+    classDef supervisor fill:#E3F2FD,stroke:#1F6FB5,color:#000000,stroke-width:2px
+    classDef memory fill:#E8F5E9,stroke:#2E7D32,color:#000000,stroke-width:2px
+    classDef auth fill:#FFEBEE,stroke:#C62828,color:#000000,stroke-width:2px
+    classDef gwitem fill:#FFFFFF,stroke:#7B2CBF,color:#000000,stroke-width:1px
+    classDef tool fill:#F3E5F5,stroke:#7B2CBF,color:#000000,stroke-width:2px
+    classDef lambda fill:#FFF3E0,stroke:#C77727,color:#000000,stroke-width:2px
+    classDef mcp fill:#FFFFFF,stroke:#3949AB,color:#000000,stroke-width:1.5px
+    classDef obs fill:#FFF8E1,stroke:#D4A017,color:#000000,stroke-width:1.5px
+    classDef cw fill:#FCE4EC,stroke:#D63384,color:#000000,stroke-width:2px
+
+    class USER user
+    class BEDROCK llm
+    class SRE supervisor
+    class MEM memory
+    class COG,ID auth
+    class AGENTS,TOOLS gwitem
+    class CI,BRW tool
+    class LAMBDA lambda
+    class MCP mcp
+    class AOBS,GUARD obs
+    class CW cw
+
+    style AWS fill:#FFFFFF,stroke:#232F3E,stroke-width:2px
+    style GW fill:#F3E5F5,stroke:#3949AB,stroke-width:3px
+    style OBS fill:#FFFFFF,stroke:#3949AB,stroke-width:1.5px
+```
 
 Source: [amazon-bedrock-agentcore-samples](https://github.com/awslabs/amazon-bedrock-agentcore-samples/tree/main/01-tutorials/02-AgentCore-gateway/12-agents-as-tools-using-mcp)
 
