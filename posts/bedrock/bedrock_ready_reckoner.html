@@ -112,6 +112,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     "search-label": "Search"
   }
 }</script>
+<script src="../../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
 
 
 <link rel="stylesheet" href="../../styles.css">
@@ -239,22 +242,230 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h2 class="anchored" data-anchor-id="the-5-min-short-version-of-the-entire-blog">0. The 5 Min Short Version of the Entire Blog</h2>
 <section id="aws-bedrock-apis---simplified-overview" class="level3" data-align="center">
 <h3 class="anchored" data-anchor-id="aws-bedrock-apis---simplified-overview">AWS Bedrock APIs - Simplified Overview</h3>
-<div class="quarto-figure quarto-figure-center">
-<figure class="figure">
-<p><img src="./images/bedrock_arrows_animated_v7.svg" class="img-fluid figure-img"></p>
-<figcaption>Bedrock Mental Model</figcaption>
-</figure>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    CLIENT["Client App"]
+    BACKEND["App Backend"]
+
+    subgraph CP["Control Plane"]
+        direction TB
+        BR["bedrock"]
+        BA["bedrock-agent"]
+        BACC["bedrock-agentcore-control"]
+        GR["Guardrails"]
+    end
+
+    subgraph DP["Data Plane"]
+        direction TB
+        RT["bedrock-runtime"]
+        AR["bedrock-agent-runtime"]
+        AC["bedrock-agentcore"]
+    end
+
+    subgraph EXT[" "]
+        direction TB
+        FM["Foundation Models"]
+        KB["Knowledge Base"]
+        TOOLS["External Tools"]
+    end
+
+    %% App patterns: Client → Backend
+    CLIENT -.-&gt;|"App Pattern 1: LLM for inference"| BACKEND
+    CLIENT -.-&gt;|"App Pattern 2: AWS-Managed Agentic Brain"| BACKEND
+    CLIENT -.-&gt;|"App Pattern 3: Custom Agentic Brain"| BACKEND
+
+    %% Backend → Data Plane APIs
+    BACKEND -.-&gt;|"InvokeModel"| RT
+    BACKEND -.-&gt;|"InvokeAgent"| AR
+    BACKEND -.-&gt;|"AgentCore API"| AC
+
+    %% Control Plane → Data Plane
+    BR -.-&gt;|"configures"| RT
+    BA -.-&gt;|"deploys"| AR
+    BACC -.-&gt;|"provisions"| AC
+    GR -.-&gt;|"policy enforcement"| DP
+
+    %% Data Plane → Foundation Models
+    RT -.-&gt;|"Prompt → Completion"| FM
+    AR -.-&gt;|"Bedrock Agent reasoning + inference"| FM
+    AC -.-&gt;|"Custom agent reasoning + inference"| FM
+
+    %% Retrieval and tools
+    AR --&gt;|"retrieval"| KB
+    AR --&gt; TOOLS
+    AC --&gt;|"retrieval"| KB
+    AC --&gt;|"tool calls"| TOOLS
+
+    %% Order preservation (invisible)
+    %% BR ~~~ BA ~~~ BACC ~~~ GR
+    %% RT ~~~ AR ~~~ AC
+    %% FM ~~~ KB ~~~ TOOLS
+
+    %% Link colors (indexes follow the edge order above)
+    linkStyle 0,3,10 stroke:#1F6FB5,stroke-width:2px
+    linkStyle 1,4,11 stroke:#2E7D32,stroke-width:2px
+    linkStyle 2,5,12 stroke:#7B2CBF,stroke-width:2px
+    linkStyle 6,7,8 stroke:#F28C38,stroke-width:1.5px
+    linkStyle 9 stroke:#D9534F,stroke-width:1.5px
+    linkStyle 13,14,15,16 stroke:#78909C,stroke-width:1.5px
+
+    classDef app fill:#E8F2FF,stroke:#2878C8,color:#0D47A1,stroke-width:2px
+    classDef control fill:#FFF3E0,stroke:#D84315,color:#BF360C,stroke-width:1.5px
+    classDef guard fill:#FFEBEE,stroke:#D9534F,color:#B71C1C,stroke-width:1.5px
+    classDef data fill:#FFFFFF,stroke:#2E7D32,color:#1B5E20,stroke-width:2px
+    classDef fm fill:#F3E5F5,stroke:#7B2CBF,color:#4A148C,stroke-width:2px
+    classDef ext fill:#ECEFF1,stroke:#78909C,color:#263238,stroke-width:1.5px
+
+    class CLIENT,BACKEND app
+    class BR,BA,BACC control
+    class GR guard
+    class RT,AR,AC data
+    class FM fm
+    class KB,TOOLS ext
+
+    style CP fill:#FFF8E1,stroke:#F28C38,stroke-width:1.5px
+    style DP fill:#E8F5E9,stroke:#2E7D32,stroke-width:1.5px
+    style EXT fill:transparent,stroke:none
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
 </div>
 <blockquote class="blockquote">
 <ul>
 <li>Tip: Right-click and see the above pic in new tab for full-screen view</li>
 </ul>
 </blockquote>
+<p><strong>A Detailed View</strong></p>
+<pre class="mermaid"><code>flowchart LR
+    %% ====== CLIENT ======
+    App["Client App / UI&lt;br&gt;(Web, API, Chatbot)"]
+
+    AppBackend["App Backend / Orchestration&lt;br&gt;(Auth, routing, state, policies)&lt;br&gt;&lt;i&gt;Application-managed&lt;/i&gt;"]
+
+    App --&gt; AppBackend
+
+    %% ====== CONTROL PLANE ======
+    subgraph CP["Control Plane (Configure &amp; Deploy)"]
+        direction TB
+
+        CP1[bedrock&lt;br&gt;&lt;br&gt;• Models&lt;br&gt;&lt;br&gt;• Fine-tuning&lt;br&gt;&lt;br&gt;• Batch jobs&lt;br&gt;&lt;br&gt;• Provisioned Throughput&lt;br&gt;&lt;i&gt;Bedrock-managed&lt;/i&gt;]
+
+        CP2[bedrock-agent&lt;br&gt;&lt;br&gt;• Agents&lt;br&gt;&lt;br&gt;• Knowledge Bases&lt;br&gt;&lt;br&gt;• Prompts&lt;br&gt;&lt;br&gt;• Flows&lt;br&gt;&lt;i&gt;Bedrock-managed&lt;/i&gt;]
+
+        CP3[bedrock-agentcore-control&lt;br&gt;&lt;br&gt;• Agent runtimes&lt;br&gt;&lt;br&gt;• Memory strategies&lt;br&gt;&lt;br&gt;• Gateways &amp; tools&lt;br&gt;&lt;i&gt;Bedrock-managed&lt;/i&gt;]
+    end
+
+    %% ====== DATA PLANE ======
+    subgraph DP["Data Plane (Runtime Execution)"]
+        direction TB
+
+        DP1[bedrock-runtime&lt;br&gt;&lt;br&gt;• InvokeModel / Converse&lt;br&gt;&lt;br&gt;• Streaming / Async&lt;br&gt;&lt;i&gt;Stateless inference&lt;/i&gt;]
+
+        DP2[bedrock-agent-runtime&lt;br&gt;&lt;br&gt;&lt;br&gt;• invoke-agent&lt;br&gt;&lt;br&gt;• retrieve / RAG&lt;br&gt;&lt;br&gt;• invoke-flow&lt;br&gt;&lt;i&gt;Managed agent execution&lt;/i&gt;]
+
+        DP3[bedrock-agentcore&lt;br&gt;&lt;br&gt;• Agent sessions&lt;br&gt;&lt;br&gt;• Long &amp; short-term memory I/O&lt;br&gt;&lt;br&gt;• Tool / browser / code exec&lt;br&gt;&lt;i&gt;Stateful agent runtime&lt;/i&gt;]
+    end
+
+    %% ====== MODELS ======
+    Models["Foundation Models&lt;br&gt;(Claude, Titan, Nova, etc.)"]
+
+    %% ====== FLOWS ======
+    AppBackend --&gt;|"Direct model calls&lt;br&gt;(app-managed prompting)"| DP1
+    AppBackend --&gt;|"Agent chat / RAG&lt;br&gt;(Bedrock-managed agents)"| DP2
+    AppBackend --&gt;|"Custom agent runtime&lt;br&gt;(state + memory)"| DP3
+
+    %% Control → Data relationships
+    CP1 -. configures models &amp; capacity .-&gt; DP1
+    CP2 -. deploys agents &amp; flows .-&gt; DP2
+    CP3 -. provisions runtimes, memory &amp; tools .-&gt; DP3
+
+    %% Runtime → Models
+    DP1 --&gt;|Tokens in / tokens out| Models
+    DP2 --&gt;|Agent-planned inference| Models
+    DP3 --&gt;|Tool-augmented inference| Models</code></pre>
 </section>
 <hr>
 <section id="the-three-main-bedrock-architecture-patterns" class="level3" data-align="center">
 <h3 class="anchored" data-anchor-id="the-three-main-bedrock-architecture-patterns">The Three Main Bedrock Architecture Patterns</h3>
-<p><img src="./images/3_architecture_patterns_2.svg" alt="Bedrock Architecture Patterns"></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    START(["Building GenAI Applications in AWS"])
+
+    Q1{"Do you need&lt;br/&gt;agent orchestration?"}
+    Q2{"Who manages&lt;br/&gt;the orchestration?"}
+
+    subgraph DP["Data Plane"]
+        direction TB
+        RT["bedrock-runtime"]
+        AR["bedrock-agent-runtime"]
+        AC["bedrock-agentcore"]
+    end
+
+    subgraph OUT[" "]
+        direction TB
+        O1["InvokeModel / Converse&lt;br/&gt;Stateless model inference"]
+        O2["invoke-agent&lt;br/&gt;retrieve-and-generate&lt;br/&gt;Managed RAG &amp; agents"]
+        O3["invoke-agentcore-session&lt;br/&gt;Custom agent execution&lt;br/&gt;(LangGraph / custom loop)"]
+    end
+
+    %% Visible edges (indexes 0–7)
+    START -.-&gt; Q1
+    Q1 -.-&gt;|"No&lt;br/&gt;Simple LLM inference"| RT
+    Q1 -.-&gt;|"Yes&lt;br/&gt;Agents / RAG / workflows"| Q2
+    Q2 -.-&gt;|"AWS manages&lt;br/&gt;agent orchestration"| AR
+    Q2 -.-&gt;|"Custom agent&lt;br/&gt;orchestration"| AC
+    RT -.-&gt; O1
+    AR -.-&gt; O2
+    AC -.-&gt; O3
+
+    %% Order preservation (invisible)
+    %% RT ~~~ AR ~~~ AC
+    %% O1 ~~~ O2 ~~~ O3
+
+    %% Link colors
+    linkStyle 0,2 stroke:#555555,stroke-width:1.5px
+    linkStyle 1,5 stroke:#9C27B0,stroke-width:2px
+    linkStyle 3,6 stroke:#1F6FB5,stroke-width:2px
+    linkStyle 4,7 stroke:#2E7D32,stroke-width:2px
+
+    classDef start fill:#E0E0E0,stroke:#616161,color:#000000,stroke-width:1.5px
+    classDef decision fill:#FFF9C4,stroke:#C9A400,color:#000000,stroke-width:1.5px
+    classDef runtime fill:#F8BBF0,stroke:#9C27B0,color:#000000,stroke-width:2px
+    classDef agentrt fill:#BBDEFB,stroke:#1F6FB5,color:#000000,stroke-width:2px
+    classDef agentcore fill:#C8E6C9,stroke:#2E7D32,color:#000000,stroke-width:2px
+    classDef o1 fill:#FCE4EC,stroke:#9C27B0,color:#000000
+    classDef o2 fill:#E3F2FD,stroke:#1F6FB5,color:#000000
+    classDef o3 fill:#E8F5E9,stroke:#2E7D32,color:#000000
+
+    class START start
+    class Q1,Q2 decision
+    class RT runtime
+    class AR agentrt
+    class AC agentcore
+    class O1 o1
+    class O2 o2
+    class O3 o3
+
+    style DP fill:#E8F5E9,stroke:#2E7D32,stroke-width:1.5px
+    style OUT fill:transparent,stroke:none
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
 <blockquote class="blockquote">
 <ul>
 <li>Tip: Right-click and see the above pic in new tab for full-screen view</li>
@@ -264,7 +475,50 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <hr>
 <section id="real-world-architecture-patterns" class="level3">
 <h3 class="anchored" data-anchor-id="real-world-architecture-patterns">Real World Architecture Patterns</h3>
-<p><img src="./images/bedrock_3_architecture_patterns.png" class="img-fluid"></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TB
+    ROOT["Which Architecture?&lt;br/&gt;3 Divisions, 8 Patterns"]
+
+    D1["Division 1: LLM App Patterns&lt;br/&gt;Direct Model Calls"]
+    D2["Division 2: Managed Agentic&lt;br/&gt;Bedrock Agents"]
+    D3["Division 3: Custom Agentic&lt;br/&gt;AgentCore Runtime"]
+
+    P11["III.1.1 Stateless Batch&lt;br/&gt;create-model-invocation-job"]
+    P12["III.1.2 Stateless Online&lt;br/&gt;invoke-model / converse"]
+    P13["III.1.3 Self-Orchestrated RAG&lt;br/&gt;retrieve + converse"]
+
+    P21["III.2.1 Managed RAG&lt;br/&gt;retrieve-and-generate"]
+    P22["III.2.2 Managed Agentic RAG&lt;br/&gt;invoke-agent"]
+    P23["III.2.3 Agents + MCP Tools&lt;br/&gt;invoke-agent + MCP Bridge"]
+    P24["III.2.4 Bedrock Flows&lt;br/&gt;invoke-flow"]
+
+    P31["III.3.1 AgentCore&lt;br/&gt;invoke-agent-runtime"]
+
+    ROOT --&gt; D1
+    ROOT --&gt; D2
+    ROOT --&gt; D3
+
+    D1 --&gt;|"Pattern 1.1"| P11
+    D1 --&gt;|"Pattern 1.2"| P12
+    D1 --&gt;|"Pattern 1.3"| P13
+
+    D2 --&gt;|"Pattern 2.1"| P21
+    D2 --&gt;|"Pattern 2.2"| P22
+    D2 --&gt;|"Pattern 2.3"| P23
+    D2 --&gt;|"Pattern 2.4"| P24
+
+    D3 --&gt;|"Pattern 3.1"| P31
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
 <hr>
 </section>
 <section id="in-a-hurry-what-i-will-be-covering-here" class="level3">
@@ -282,9 +536,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li>Custom Agentic App → AgentCore runtime</li>
 </ol>
 <hr>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span> End of Section ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span> End of Section ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 </section>
 <section id="i.-introduction-to-aws-bedrock" class="level2" data-align="center">
@@ -352,9 +606,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li><strong>Fine-tuning</strong> models</li>
 <li><strong>Provisioned throughput</strong> for dedicated capacity</li>
 </ul>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span> End of Section ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span> End of Section ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 <section id="ii.-control-plane-data-plane-endpoints" class="level2" data-align="center">
 <h2 class="anchored" data-anchor-id="ii.-control-plane-data-plane-endpoints">II. Control Plane &amp; Data Plane Endpoints</h2>
@@ -380,7 +634,45 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 </tbody>
 </table>
-<p><img src="./images/control_data_plane_apis_2.png" class="img-fluid"></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    subgraph CP["Control Plane"]
+        direction TB
+        BR["&lt;b&gt;bedrock&lt;/b&gt;&lt;br/&gt;model management, setup,&lt;br/&gt;configuration"]
+        BA["&lt;b&gt;bedrock-agent&lt;/b&gt;&lt;br/&gt;manage agents, KBs,&lt;br/&gt;prompt templates &amp; flows"]
+        BACC["&lt;b&gt;bedrock-agentcore-control&lt;/b&gt;&lt;br/&gt;manage AgentCore resources&lt;br/&gt;(runtime, memory, identity,&lt;br/&gt;gateway, tools)"]
+    end
+
+    subgraph DP["Data Plane"]
+        direction TB
+        RT["&lt;b&gt;bedrock-runtime&lt;/b&gt;&lt;br/&gt;high-throughput&lt;br/&gt;inference calls"]
+        AR["&lt;b&gt;bedrock-agent-runtime&lt;/b&gt;&lt;br/&gt;invoke agents, query KBs,&lt;br/&gt;invoke flows"]
+        AC["&lt;b&gt;bedrock-agentcore&lt;/b&gt;&lt;br/&gt;invoke-agent-runtime,&lt;br/&gt;start code/browser session"]
+    end
+
+    BR --&gt; RT
+    BA --&gt; AR
+    BACC --&gt; AC
+
+    classDef control fill:#FFF3E0,stroke:#F28C38,color:#000000,stroke-width:1.5px
+    classDef data fill:#E8F5E9,stroke:#2E7D32,color:#000000,stroke-width:1.5px
+
+    class BR,BA,BACC control
+    class RT,AR,AC data
+
+    style CP fill:#FFFFFF,stroke:#333333,stroke-width:1.5px
+    style DP fill:#FFFFFF,stroke:#333333,stroke-width:1.5px
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 2%">
@@ -456,56 +748,56 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </ul>
 <section id="discover-models-metadata" class="level3">
 <h3 class="anchored" data-anchor-id="discover-models-metadata">1.1 Discover Models &amp; Metadata</h3>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co"># List available foundation models</span></span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock list-foundation-models <span class="at">--region</span> us-east-1</span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Inspect a specific model</span></span>
-<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock get-foundation-model <span class="dt">\</span></span>
-<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">--model-identifier</span> anthropic.claude-3-5-sonnet-20240620-v1:0 <span class="dt">\</span></span>
-<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># List available foundation models</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock list-foundation-models <span class="at">--region</span> us-east-1</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Inspect a specific model</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock get-foundation-model <span class="dt">\</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">--model-identifier</span> anthropic.claude-3-5-sonnet-20240620-v1:0 <span class="dt">\</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 <section id="configure-accountregionlevel-invocation-logging" class="level3">
 <h3 class="anchored" data-anchor-id="configure-accountregionlevel-invocation-logging">1.2 Configure account/Region‑level <strong>invocation logging</strong></h3>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Enable model invocation logging to S3</span></span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock put-model-invocation-logging-configuration <span class="dt">\</span></span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--logging-config</span> <span class="st">'{</span></span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="st">    "s3Config": { "bucketName": "my-bedrock-logs" },</span></span>
-<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="st">    "textDataDeliveryEnabled": true,</span></span>
-<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="st">    "imageDataDeliveryEnabled": true</span></span>
-<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="st">  }'</span> <span class="dt">\</span></span>
-<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Enable model invocation logging to S3</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock put-model-invocation-logging-configuration <span class="dt">\</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--logging-config</span> <span class="st">'{</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="st">    "s3Config": { "bucketName": "my-bedrock-logs" },</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="st">    "textDataDeliveryEnabled": true,</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="st">    "imageDataDeliveryEnabled": true</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="st">  }'</span> <span class="dt">\</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 <section id="provisioned-throughput" class="level3">
 <h3 class="anchored" data-anchor-id="provisioned-throughput">1.3 Provisioned Throughput</h3>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Create Provisioned Throughput (dedicated capacity)</span></span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock create-provisioned-model-throughput <span class="dt">\</span></span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--model-id</span> anthropic.claude-3-5-sonnet-20240620-v1:0 <span class="dt">\</span></span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--provisioned-model-name</span> my-pt-sonnet <span class="dt">\</span></span>
-<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">--model-units</span> 1 <span class="dt">\</span></span>
-<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">--commitment-duration</span> OneMonth <span class="dt">\</span></span>
-<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Create Provisioned Throughput (dedicated capacity)</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock create-provisioned-model-throughput <span class="dt">\</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--model-id</span> anthropic.claude-3-5-sonnet-20240620-v1:0 <span class="dt">\</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--provisioned-model-name</span> my-pt-sonnet <span class="dt">\</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">--model-units</span> 1 <span class="dt">\</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">--commitment-duration</span> OneMonth <span class="dt">\</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 <section id="fine-tuning" class="level3">
 <h3 class="anchored" data-anchor-id="fine-tuning">1.4 Fine-Tuning</h3>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Submit a fine-tuning job</span></span>
-<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock create-model-customization-job <span class="dt">\</span></span>
-<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--job-name</span> ft-haiku-faq <span class="dt">\</span></span>
-<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--base-model-identifier</span> anthropic.claude-3-haiku-20240307-v1:0 <span class="dt">\</span></span>
-<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">--training-data-config</span> <span class="st">'{"s3Uri":"s3://my-train-bucket/data/"}'</span> <span class="dt">\</span></span>
-<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span>
-<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>  </span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Submit a fine-tuning job</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock create-model-customization-job <span class="dt">\</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--job-name</span> ft-haiku-faq <span class="dt">\</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--base-model-identifier</span> anthropic.claude-3-haiku-20240307-v1:0 <span class="dt">\</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">--training-data-config</span> <span class="st">'{"s3Uri":"s3://my-train-bucket/data/"}'</span> <span class="dt">\</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>  </span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 <section id="batch-inference" class="level3">
 <h3 class="anchored" data-anchor-id="batch-inference">1.5 Batch Inference</h3>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Create batch inference job</span></span>
-<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock create-model-invocation-job <span class="dt">\</span></span>
-<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--job-name</span> faq-batch-jan <span class="dt">\</span></span>
-<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--model-id</span> anthropic.claude-3-5-sonnet-20240620-v1:0 <span class="dt">\</span></span>
-<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">--input-data-config</span> <span class="st">'{"s3InputDataConfig":{"s3Uri":"s3://my-batch/input/"}}'</span> <span class="dt">\</span></span>
-<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span>
-<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span> End of Sub-Section ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span>
-<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Create batch inference job</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock create-model-invocation-job <span class="dt">\</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--job-name</span> faq-batch-jan <span class="dt">\</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--model-id</span> anthropic.claude-3-5-sonnet-20240620-v1:0 <span class="dt">\</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">--input-data-config</span> <span class="st">'{"s3InputDataConfig":{"s3Uri":"s3://my-batch/input/"}}'</span> <span class="dt">\</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span> End of Sub-Section ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 <section id="bedrock-runtime-data-plane" class="level2" data-align="center">
 <h2 class="anchored" data-anchor-id="bedrock-runtime-data-plane">2) <code>bedrock-runtime</code> — Data Plane</h2>
@@ -519,59 +811,59 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </ul>
 <section id="singleprompt-invokemodel-typical-text-generation" class="level3">
 <h3 class="anchored" data-anchor-id="singleprompt-invokemodel-typical-text-generation">2.1 Single‑prompt <strong>InvokeModel</strong> (typical text generation)</h3>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Prepare provider-specific body (example: Anthropic Claude 3.x)</span></span>
-<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span> <span class="op">&gt;</span> request.json <span class="op">&lt;&lt;'JSON'</span></span>
-<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="st">{</span></span>
-<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a><span class="st">  "anthropic_version":"bedrock-2023-05-31",</span></span>
-<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a><span class="st">  "max_tokens":512,</span></span>
-<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a><span class="st">  "messages":[{"role":"user","content":[{"type":"text","text":"Summarize ChatGPT architecture in 5 bullets."}]}]</span></span>
-<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a><span class="st">}</span></span>
-<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a><span class="op">JSON</span></span>
-<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a><span class="co"># Invoke model and save response</span></span>
-<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-runtime invoke-model <span class="dt">\</span></span>
-<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">--model-id</span> anthropic.claude-3-5-sonnet-20240620-v1:0 <span class="dt">\</span></span>
-<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a>  <span class="at">--content-type</span> application/json <span class="dt">\</span></span>
-<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a>  <span class="at">--body</span> fileb://request.json <span class="dt">\</span></span>
-<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1 <span class="op">&gt;</span> response.json</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Prepare provider-specific body (example: Anthropic Claude 3.x)</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span> <span class="op">&gt;</span> request.json <span class="op">&lt;&lt;'JSON'</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="st">{</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a><span class="st">  "anthropic_version":"bedrock-2023-05-31",</span></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a><span class="st">  "max_tokens":512,</span></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a><span class="st">  "messages":[{"role":"user","content":[{"type":"text","text":"Summarize ChatGPT architecture in 5 bullets."}]}]</span></span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a><span class="st">}</span></span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a><span class="op">JSON</span></span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a><span class="co"># Invoke model and save response</span></span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-runtime invoke-model <span class="dt">\</span></span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">--model-id</span> anthropic.claude-3-5-sonnet-20240620-v1:0 <span class="dt">\</span></span>
+<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a>  <span class="at">--content-type</span> application/json <span class="dt">\</span></span>
+<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a>  <span class="at">--body</span> fileb://request.json <span class="dt">\</span></span>
+<span id="cb11-16"><a href="#cb11-16" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1 <span class="op">&gt;</span> response.json</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <blockquote class="blockquote">
 <p><strong>Note:</strong> AWS CLI does not support streaming responses</p>
 </blockquote>
 </section>
 <section id="converse-api-uniform-chat-interface" class="level3">
 <h3 class="anchored" data-anchor-id="converse-api-uniform-chat-interface">2.2 Converse API (Uniform Chat Interface)</h3>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Simple multi-turn chat</span></span>
-<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-runtime converse <span class="dt">\</span></span>
-<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--model-id</span> anthropic.claude-3-haiku-20240307-v1:0 <span class="dt">\</span></span>
-<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--messages</span> <span class="st">'[{"role":"user","content":[{"text":"Give me 3 risks..."}]}]'</span> <span class="dt">\</span></span>
-<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span>
-<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Use a managed Prompt (Prompt Management)</span></span>
-<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-runtime converse <span class="dt">\</span></span>
-<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">--model-id</span> arn:aws:bedrock:us-east-1:<span class="op">&lt;</span>ACCOUNT_ID<span class="op">&gt;</span>:prompt/<span class="op">&lt;</span>PROMPT_ID<span class="op">&gt;</span> <span class="dt">\</span></span>
-<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">--prompt-variables</span> <span class="st">'{"input":"Generate a release note"}'</span> <span class="dt">\</span></span>
-<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Simple multi-turn chat</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-runtime converse <span class="dt">\</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--model-id</span> anthropic.claude-3-haiku-20240307-v1:0 <span class="dt">\</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--messages</span> <span class="st">'[{"role":"user","content":[{"text":"Give me 3 risks..."}]}]'</span> <span class="dt">\</span></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Use a managed Prompt (Prompt Management)</span></span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-runtime converse <span class="dt">\</span></span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">--model-id</span> arn:aws:bedrock:us-east-1:<span class="op">&lt;</span>ACCOUNT_ID<span class="op">&gt;</span>:prompt/<span class="op">&lt;</span>PROMPT_ID<span class="op">&gt;</span> <span class="dt">\</span></span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">--prompt-variables</span> <span class="st">'{"input":"Generate a release note"}'</span> <span class="dt">\</span></span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 <section id="embeddings" class="level3">
 <h3 class="anchored" data-anchor-id="embeddings">2.3 Embeddings</h3>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Text embeddings (Titan v2)</span></span>
-<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-runtime invoke-model <span class="dt">\</span></span>
-<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--model-id</span> amazon.titan-embed-text-v2:0 <span class="dt">\</span></span>
-<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--body</span> <span class="st">'{"inputText":"Bedrock embeddings"}'</span> <span class="dt">\</span></span>
-<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Text embeddings (Titan v2)</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-runtime invoke-model <span class="dt">\</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--model-id</span> amazon.titan-embed-text-v2:0 <span class="dt">\</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--body</span> <span class="st">'{"inputText":"Bedrock embeddings"}'</span> <span class="dt">\</span></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 <section id="async-inference" class="level3">
 <h3 class="anchored" data-anchor-id="async-inference">2.4 Async Inference</h3>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Start async invoke (long-running media workloads)</span></span>
-<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-runtime start-async-invoke <span class="dt">\</span></span>
-<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--model-id</span> amazon.nova-reel-v1:0 <span class="dt">\</span></span>
-<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--model-input</span> file://reel_request.json <span class="dt">\</span></span>
-<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">--output-data-config</span> <span class="st">'s3OutputDataConfig={"s3Uri":"s3://my-async/"}'</span> <span class="dt">\</span></span>
-<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span>
-<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span> End of Sub-Section ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span>
-<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Start async invoke (long-running media workloads)</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-runtime start-async-invoke <span class="dt">\</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--model-id</span> amazon.nova-reel-v1:0 <span class="dt">\</span></span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--model-input</span> file://reel_request.json <span class="dt">\</span></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">--output-data-config</span> <span class="st">'s3OutputDataConfig={"s3Uri":"s3://my-async/"}'</span> <span class="dt">\</span></span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span> End of Sub-Section ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 <section id="bedrock-agent-control-plane" class="level2" data-align="center">
 <h2 class="anchored" data-anchor-id="bedrock-agent-control-plane">3) <code>bedrock-agent</code> — Control Plane</h2>
@@ -584,51 +876,51 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </ul>
 <section id="create-manage-an-agent" class="level3">
 <h3 class="anchored" data-anchor-id="create-manage-an-agent">3.1 Create &amp; Manage an Agent</h3>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Create an agent with instructions and a foundation model</span></span>
-<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-agent create-agent <span class="dt">\</span></span>
-<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--agent-name</span> <span class="st">"ops-assistant"</span> <span class="dt">\</span></span>
-<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--instruction</span> <span class="st">"You are an internal Ops assistant."</span> <span class="dt">\</span></span>
-<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">--foundation-model</span> anthropic.claude-3-5-sonnet-20240620-v1:0 <span class="dt">\</span></span>
-<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">--agent-resource-role-arn</span> arn:aws:iam::<span class="op">&lt;</span>ACCOUNT_ID<span class="op">&gt;</span>:role/BedrockAgentRole <span class="dt">\</span></span>
-<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span>
-<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a><span class="co"># Create an alias</span></span>
-<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-agent create-agent-alias <span class="dt">\</span></span>
-<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">--agent-id</span> <span class="op">&lt;</span>AGENT_ID<span class="op">&gt;</span> --agent-alias-name prod <span class="at">--region</span> us-east-1</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Create an agent with instructions and a foundation model</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-agent create-agent <span class="dt">\</span></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--agent-name</span> <span class="st">"ops-assistant"</span> <span class="dt">\</span></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--instruction</span> <span class="st">"You are an internal Ops assistant."</span> <span class="dt">\</span></span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">--foundation-model</span> anthropic.claude-3-5-sonnet-20240620-v1:0 <span class="dt">\</span></span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">--agent-resource-role-arn</span> arn:aws:iam::<span class="op">&lt;</span>ACCOUNT_ID<span class="op">&gt;</span>:role/BedrockAgentRole <span class="dt">\</span></span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a><span class="co"># Create an alias</span></span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-agent create-agent-alias <span class="dt">\</span></span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">--agent-id</span> <span class="op">&lt;</span>AGENT_ID<span class="op">&gt;</span> --agent-alias-name prod <span class="at">--region</span> us-east-1</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 <section id="create-knowledge-base" class="level3">
 <h3 class="anchored" data-anchor-id="create-knowledge-base">3.2 Create Knowledge Base</h3>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Create knowledge base (storage + vector config defined via JSON files)</span></span>
-<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-agent create-knowledge-base <span class="dt">\</span></span>
-<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--name</span> kb-docs <span class="dt">\</span></span>
-<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--role-arn</span> arn:aws:iam::<span class="op">&lt;</span>ACCOUNT_ID<span class="op">&gt;</span>:role/BedrockKBRole <span class="dt">\</span></span>
-<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">--knowledge-base-configuration</span> file://kb-config.json <span class="dt">\</span></span>
-<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">--storage-configuration</span> file://kb-storage.json <span class="dt">\</span></span>
-<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span>
-<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a><span class="co"># Add data source and start ingestion</span></span>
-<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-agent create-data-source <span class="dt">\</span></span>
-<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">--knowledge-base-id</span> <span class="op">&lt;</span>KB_ID<span class="op">&gt;</span> --name s3-docs <span class="dt">\</span></span>
-<span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">--data-source-configuration</span> file://kb-datasource.json <span class="dt">\</span></span>
-<span id="cb16-13"><a href="#cb16-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Create knowledge base (storage + vector config defined via JSON files)</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-agent create-knowledge-base <span class="dt">\</span></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--name</span> kb-docs <span class="dt">\</span></span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--role-arn</span> arn:aws:iam::<span class="op">&lt;</span>ACCOUNT_ID<span class="op">&gt;</span>:role/BedrockKBRole <span class="dt">\</span></span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">--knowledge-base-configuration</span> file://kb-config.json <span class="dt">\</span></span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">--storage-configuration</span> file://kb-storage.json <span class="dt">\</span></span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a><span class="co"># Add data source and start ingestion</span></span>
+<span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-agent create-data-source <span class="dt">\</span></span>
+<span id="cb17-11"><a href="#cb17-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">--knowledge-base-id</span> <span class="op">&lt;</span>KB_ID<span class="op">&gt;</span> --name s3-docs <span class="dt">\</span></span>
+<span id="cb17-12"><a href="#cb17-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">--data-source-configuration</span> file://kb-datasource.json <span class="dt">\</span></span>
+<span id="cb17-13"><a href="#cb17-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 <section id="prompt-management" class="level3">
 <h3 class="anchored" data-anchor-id="prompt-management">3.3 Prompt Management</h3>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Create a prompt with a variant</span></span>
-<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-agent create-prompt <span class="dt">\</span></span>
-<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--name</span> <span class="st">"cs-faq"</span> <span class="at">--default-variant</span> <span class="st">"v1"</span> <span class="dt">\</span></span>
-<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--variants</span> file://prompt-variant.json <span class="at">--region</span> us-east-1</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Create a prompt with a variant</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-agent create-prompt <span class="dt">\</span></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--name</span> <span class="st">"cs-faq"</span> <span class="at">--default-variant</span> <span class="st">"v1"</span> <span class="dt">\</span></span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--variants</span> file://prompt-variant.json <span class="at">--region</span> us-east-1</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 <section id="flows" class="level3">
 <h3 class="anchored" data-anchor-id="flows">3.4 Flows</h3>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Create a Flow</span></span>
-<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-agent create-flow <span class="dt">\</span></span>
-<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--name</span> <span class="st">"chat-lite"</span> <span class="dt">\</span></span>
-<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--definition</span> file://flow-definition.json <span class="dt">\</span></span>
-<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span>
-<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span> End of Sub-Section ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span>
-<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Create a Flow</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-agent create-flow <span class="dt">\</span></span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--name</span> <span class="st">"chat-lite"</span> <span class="dt">\</span></span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--definition</span> file://flow-definition.json <span class="dt">\</span></span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span> End of Sub-Section ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 <section id="bedrock-agent-runtime-data-plane" class="level2" data-align="center">
 <h2 class="anchored" data-anchor-id="bedrock-agent-runtime-data-plane">4) <code>bedrock-agent-runtime</code> — Data Plane</h2>
@@ -642,56 +934,56 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </ul>
 <section id="invoke-an-agent" class="level3">
 <h3 class="anchored" data-anchor-id="invoke-an-agent">4.1 Invoke an Agent</h3>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Invoke an agent alias with session state</span></span>
-<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-agent-runtime invoke-agent <span class="dt">\</span></span>
-<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--agent-id</span> <span class="op">&lt;</span>AGENT_ID<span class="op">&gt;</span> <span class="dt">\</span></span>
-<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--agent-alias-id</span> <span class="op">&lt;</span>ALIAS_ID<span class="op">&gt;</span> <span class="dt">\</span></span>
-<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">--session-id</span> <span class="va">$(</span><span class="fu">uuidgen</span><span class="va">)</span> <span class="dt">\</span></span>
-<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">--input-text</span> <span class="st">"Summarize yesterday's on-call incident."</span> <span class="dt">\</span></span>
-<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span>
-<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a><span class="co"># path=bedrock-agent-runtime; agent-id/alias route to deployed agent; session-id threads convo.</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Invoke an agent alias with session state</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-agent-runtime invoke-agent <span class="dt">\</span></span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--agent-id</span> <span class="op">&lt;</span>AGENT_ID<span class="op">&gt;</span> <span class="dt">\</span></span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--agent-alias-id</span> <span class="op">&lt;</span>ALIAS_ID<span class="op">&gt;</span> <span class="dt">\</span></span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">--session-id</span> <span class="va">$(</span><span class="fu">uuidgen</span><span class="va">)</span> <span class="dt">\</span></span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">--input-text</span> <span class="st">"Summarize yesterday's on-call incident."</span> <span class="dt">\</span></span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span>
+<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a><span class="co"># path=bedrock-agent-runtime; agent-id/alias route to deployed agent; session-id threads convo.</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 <section id="retrieve-vector-search-only-vs-retrieveandgenerate-managed-rag" class="level3">
 <h3 class="anchored" data-anchor-id="retrieve-vector-search-only-vs-retrieveandgenerate-managed-rag">4.2 <strong>retrieve</strong> (vector search only) vs <strong>retrieve‑and‑generate</strong> (managed RAG)</h3>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Retrieve: semantic search only (no LLM generation)</span></span>
-<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-agent-runtime retrieve <span class="dt">\</span></span>
-<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--knowledge-base-id</span> <span class="op">&lt;</span>KB_ID<span class="op">&gt;</span> <span class="dt">\</span></span>
-<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--retrieval-query</span> <span class="st">'{"text":"backup policy steps"}'</span> <span class="dt">\</span></span>
-<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span>
-<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Retrieve-and-generate: fetch + generate in one call</span></span>
-<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-agent-runtime retrieve-and-generate <span class="dt">\</span></span>
-<span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">--input</span> <span class="st">'{"text":"What are our P1 on-call steps?"}'</span> <span class="dt">\</span></span>
-<span id="cb21-10"><a href="#cb21-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">--retrieve-and-generate-configuration</span> <span class="st">'{...}'</span> <span class="dt">\</span></span>
-<span id="cb21-11"><a href="#cb21-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Retrieve: semantic search only (no LLM generation)</span></span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-agent-runtime retrieve <span class="dt">\</span></span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--knowledge-base-id</span> <span class="op">&lt;</span>KB_ID<span class="op">&gt;</span> <span class="dt">\</span></span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--retrieval-query</span> <span class="st">'{"text":"backup policy steps"}'</span> <span class="dt">\</span></span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Retrieve-and-generate: fetch + generate in one call</span></span>
+<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-agent-runtime retrieve-and-generate <span class="dt">\</span></span>
+<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">--input</span> <span class="st">'{"text":"What are our P1 on-call steps?"}'</span> <span class="dt">\</span></span>
+<span id="cb22-10"><a href="#cb22-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">--retrieve-and-generate-configuration</span> <span class="st">'{...}'</span> <span class="dt">\</span></span>
+<span id="cb22-11"><a href="#cb22-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 <section id="invoke-a-flow-with-bedrock-agent-runtime" class="level3">
 <h3 class="anchored" data-anchor-id="invoke-a-flow-with-bedrock-agent-runtime">4.3 <strong>Invoke a Flow</strong> with <code>bedrock-agent-runtime</code></h3>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Prepare the flow input (maps to your Flow's Input Node names)</span></span>
-<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span> <span class="op">&gt;</span> flow-input.json <span class="op">&lt;&lt;'JSON'</span></span>
-<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a><span class="st">{</span></span>
-<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a><span class="st">  "inputs": [</span></span>
-<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a><span class="st">    {</span></span>
-<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a><span class="st">      "content": { "document": "hello" },</span></span>
-<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a><span class="st">      "nodeName": "FlowInputNode",</span></span>
-<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a><span class="st">      "nodeOutputName": "document"</span></span>
-<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a><span class="st">    }</span></span>
-<span id="cb22-10"><a href="#cb22-10" aria-hidden="true" tabindex="-1"></a><span class="st">  ]</span></span>
-<span id="cb22-11"><a href="#cb22-11" aria-hidden="true" tabindex="-1"></a><span class="st">}</span></span>
-<span id="cb22-12"><a href="#cb22-12" aria-hidden="true" tabindex="-1"></a><span class="op">JSON</span></span>
-<span id="cb22-13"><a href="#cb22-13" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb22-14"><a href="#cb22-14" aria-hidden="true" tabindex="-1"></a><span class="co"># Invoke a Flow alias</span></span>
-<span id="cb22-15"><a href="#cb22-15" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-agent-runtime invoke-flow <span class="dt">\</span></span>
-<span id="cb22-16"><a href="#cb22-16" aria-hidden="true" tabindex="-1"></a>  <span class="at">--flow-identifier</span> <span class="op">&lt;</span>FLOW_ID<span class="op">&gt;</span> <span class="dt">\</span></span>
-<span id="cb22-17"><a href="#cb22-17" aria-hidden="true" tabindex="-1"></a>  <span class="at">--flow-alias-identifier</span> <span class="op">&lt;</span>ALIAS_ID<span class="op">&gt;</span> <span class="dt">\</span></span>
-<span id="cb22-18"><a href="#cb22-18" aria-hidden="true" tabindex="-1"></a>  <span class="at">--cli-input-json</span> file://flow-input.json <span class="dt">\</span></span>
-<span id="cb22-19"><a href="#cb22-19" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1 <span class="op">&gt;</span> flow-response.json</span>
-<span id="cb22-20"><a href="#cb22-20" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb22-21"><a href="#cb22-21" aria-hidden="true" tabindex="-1"></a><span class="co"># (Typical inspection)</span></span>
-<span id="cb22-22"><a href="#cb22-22" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span> flow-response.json</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span>
-<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span> End of Sub-Section ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span>
-<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Prepare the flow input (maps to your Flow's Input Node names)</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span> <span class="op">&gt;</span> flow-input.json <span class="op">&lt;&lt;'JSON'</span></span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a><span class="st">{</span></span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a><span class="st">  "inputs": [</span></span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a><span class="st">    {</span></span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a><span class="st">      "content": { "document": "hello" },</span></span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a><span class="st">      "nodeName": "FlowInputNode",</span></span>
+<span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a><span class="st">      "nodeOutputName": "document"</span></span>
+<span id="cb23-9"><a href="#cb23-9" aria-hidden="true" tabindex="-1"></a><span class="st">    }</span></span>
+<span id="cb23-10"><a href="#cb23-10" aria-hidden="true" tabindex="-1"></a><span class="st">  ]</span></span>
+<span id="cb23-11"><a href="#cb23-11" aria-hidden="true" tabindex="-1"></a><span class="st">}</span></span>
+<span id="cb23-12"><a href="#cb23-12" aria-hidden="true" tabindex="-1"></a><span class="op">JSON</span></span>
+<span id="cb23-13"><a href="#cb23-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-14"><a href="#cb23-14" aria-hidden="true" tabindex="-1"></a><span class="co"># Invoke a Flow alias</span></span>
+<span id="cb23-15"><a href="#cb23-15" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-agent-runtime invoke-flow <span class="dt">\</span></span>
+<span id="cb23-16"><a href="#cb23-16" aria-hidden="true" tabindex="-1"></a>  <span class="at">--flow-identifier</span> <span class="op">&lt;</span>FLOW_ID<span class="op">&gt;</span> <span class="dt">\</span></span>
+<span id="cb23-17"><a href="#cb23-17" aria-hidden="true" tabindex="-1"></a>  <span class="at">--flow-alias-identifier</span> <span class="op">&lt;</span>ALIAS_ID<span class="op">&gt;</span> <span class="dt">\</span></span>
+<span id="cb23-18"><a href="#cb23-18" aria-hidden="true" tabindex="-1"></a>  <span class="at">--cli-input-json</span> file://flow-input.json <span class="dt">\</span></span>
+<span id="cb23-19"><a href="#cb23-19" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1 <span class="op">&gt;</span> flow-response.json</span>
+<span id="cb23-20"><a href="#cb23-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-21"><a href="#cb23-21" aria-hidden="true" tabindex="-1"></a><span class="co"># (Typical inspection)</span></span>
+<span id="cb23-22"><a href="#cb23-22" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span> flow-response.json</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span> End of Sub-Section ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 <section id="bedrock-agentcore-control-control-plane" class="level2" data-align="center">
 <h2 class="anchored" data-anchor-id="bedrock-agentcore-control-control-plane">5) <code>bedrock-agentcore-control</code> — Control Plane</h2>
@@ -701,61 +993,61 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="create-agentcore-runtime" class="level2">
 <h2 class="anchored" data-anchor-id="create-agentcore-runtime">Create AgentCore Runtime</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 1. Package &amp; upload your LangGraph agent</span></span>
-<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a><span class="co">## Example: package and upload your agent code</span></span>
-<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a><span class="fu">zip</span> <span class="at">-r</span> agent.zip app.py requirements.txt my_langgraph_pkg/</span>
-<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> s3 cp agent.zip s3://my-bucket/agentcore/artifacts/agent.zip <span class="at">--region</span> us-east-1</span>
-<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a><span class="co"># 2. Create the AgentCore Runtime (direct code deploy)</span></span>
-<span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-10"><a href="#cb24-10" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-agentcore-control create-agent-runtime <span class="dt">\</span></span>
-<span id="cb24-11"><a href="#cb24-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">--agent-runtime-name</span> chat-runtime <span class="dt">\</span></span>
-<span id="cb24-12"><a href="#cb24-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">--agent-runtime-artifact</span> <span class="st">'{</span></span>
-<span id="cb24-13"><a href="#cb24-13" aria-hidden="true" tabindex="-1"></a><span class="st">    "codeConfiguration": {</span></span>
-<span id="cb24-14"><a href="#cb24-14" aria-hidden="true" tabindex="-1"></a><span class="st">      "code": { "s3": { "bucket":"my-bucket","prefix":"agentcore/artifacts/" } },</span></span>
-<span id="cb24-15"><a href="#cb24-15" aria-hidden="true" tabindex="-1"></a><span class="st">      "runtime": "PYTHON_3_11"</span></span>
-<span id="cb24-16"><a href="#cb24-16" aria-hidden="true" tabindex="-1"></a><span class="st">    }</span></span>
-<span id="cb24-17"><a href="#cb24-17" aria-hidden="true" tabindex="-1"></a><span class="st">  }'</span> <span class="dt">\</span></span>
-<span id="cb24-18"><a href="#cb24-18" aria-hidden="true" tabindex="-1"></a>  <span class="at">--role-arn</span> arn:aws:iam::<span class="op">&lt;</span>ACCOUNT_ID<span class="op">&gt;</span>:role/AgentCoreExecutionRole <span class="dt">\</span></span>
-<span id="cb24-19"><a href="#cb24-19" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 1. Package &amp; upload your LangGraph agent</span></span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a><span class="co">## Example: package and upload your agent code</span></span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a><span class="fu">zip</span> <span class="at">-r</span> agent.zip app.py requirements.txt my_langgraph_pkg/</span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> s3 cp agent.zip s3://my-bucket/agentcore/artifacts/agent.zip <span class="at">--region</span> us-east-1</span>
+<span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-8"><a href="#cb25-8" aria-hidden="true" tabindex="-1"></a><span class="co"># 2. Create the AgentCore Runtime (direct code deploy)</span></span>
+<span id="cb25-9"><a href="#cb25-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-10"><a href="#cb25-10" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-agentcore-control create-agent-runtime <span class="dt">\</span></span>
+<span id="cb25-11"><a href="#cb25-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">--agent-runtime-name</span> chat-runtime <span class="dt">\</span></span>
+<span id="cb25-12"><a href="#cb25-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">--agent-runtime-artifact</span> <span class="st">'{</span></span>
+<span id="cb25-13"><a href="#cb25-13" aria-hidden="true" tabindex="-1"></a><span class="st">    "codeConfiguration": {</span></span>
+<span id="cb25-14"><a href="#cb25-14" aria-hidden="true" tabindex="-1"></a><span class="st">      "code": { "s3": { "bucket":"my-bucket","prefix":"agentcore/artifacts/" } },</span></span>
+<span id="cb25-15"><a href="#cb25-15" aria-hidden="true" tabindex="-1"></a><span class="st">      "runtime": "PYTHON_3_11"</span></span>
+<span id="cb25-16"><a href="#cb25-16" aria-hidden="true" tabindex="-1"></a><span class="st">    }</span></span>
+<span id="cb25-17"><a href="#cb25-17" aria-hidden="true" tabindex="-1"></a><span class="st">  }'</span> <span class="dt">\</span></span>
+<span id="cb25-18"><a href="#cb25-18" aria-hidden="true" tabindex="-1"></a>  <span class="at">--role-arn</span> arn:aws:iam::<span class="op">&lt;</span>ACCOUNT_ID<span class="op">&gt;</span>:role/AgentCoreExecutionRole <span class="dt">\</span></span>
+<span id="cb25-19"><a href="#cb25-19" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <section id="configure-memory-for-shortlongterm-context" class="level3">
 <h3 class="anchored" data-anchor-id="configure-memory-for-shortlongterm-context">5.2 Configure <strong>Memory</strong> (for short/long‑term context)</h3>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Create a Memory resource</span></span>
-<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-agentcore-control create-memory <span class="dt">\</span></span>
-<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--name</span> chat-memory <span class="dt">\</span></span>
-<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span>
-<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a><span class="co"># List memories</span></span>
-<span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-agentcore-control list-memories <span class="at">--region</span> us-east-1</span>
-<span id="cb25-8"><a href="#cb25-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb25-9"><a href="#cb25-9" aria-hidden="true" tabindex="-1"></a><span class="co"># Describe a Memory</span></span>
-<span id="cb25-10"><a href="#cb25-10" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-agentcore-control get-memory <span class="dt">\</span></span>
-<span id="cb25-11"><a href="#cb25-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">--memory-id</span> <span class="op">&lt;</span>MEMORY_ID<span class="op">&gt;</span> <span class="dt">\</span></span>
-<span id="cb25-12"><a href="#cb25-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb26"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Create a Memory resource</span></span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-agentcore-control create-memory <span class="dt">\</span></span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--name</span> chat-memory <span class="dt">\</span></span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a><span class="co"># List memories</span></span>
+<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-agentcore-control list-memories <span class="at">--region</span> us-east-1</span>
+<span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-9"><a href="#cb26-9" aria-hidden="true" tabindex="-1"></a><span class="co"># Describe a Memory</span></span>
+<span id="cb26-10"><a href="#cb26-10" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-agentcore-control get-memory <span class="dt">\</span></span>
+<span id="cb26-11"><a href="#cb26-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">--memory-id</span> <span class="op">&lt;</span>MEMORY_ID<span class="op">&gt;</span> <span class="dt">\</span></span>
+<span id="cb26-12"><a href="#cb26-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 <section id="configure-gateway-turn-apislambdamcp-servers-into-tools" class="level3">
 <h3 class="anchored" data-anchor-id="configure-gateway-turn-apislambdamcp-servers-into-tools">5.3 Configure <strong>Gateway</strong> (turn APIs/Lambda/MCP servers into tools)</h3>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb26"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Create a Gateway (tool registry)</span></span>
-<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-agentcore-control create-gateway <span class="dt">\</span></span>
-<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--name</span> chat-gateway <span class="dt">\</span></span>
-<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span>
-<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Register a tool target (e.g., an internal API / MCP server / Lambda)</span></span>
-<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-agentcore-control create-gateway-target <span class="dt">\</span></span>
-<span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">--gateway-id</span> <span class="op">&lt;</span>GATEWAY_ID<span class="op">&gt;</span> <span class="dt">\</span></span>
-<span id="cb26-9"><a href="#cb26-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">--name</span> kb-search <span class="dt">\</span></span>
-<span id="cb26-10"><a href="#cb26-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span>
-<span id="cb26-11"><a href="#cb26-11" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-12"><a href="#cb26-12" aria-hidden="true" tabindex="-1"></a><span class="co"># List gateways &amp; targets</span></span>
-<span id="cb26-13"><a href="#cb26-13" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-agentcore-control list-gateways <span class="at">--region</span> us-east-1</span>
-<span id="cb26-14"><a href="#cb26-14" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-agentcore-control list-gateway-targets <span class="dt">\</span></span>
-<span id="cb26-15"><a href="#cb26-15" aria-hidden="true" tabindex="-1"></a>  <span class="at">--gateway-id</span> <span class="op">&lt;</span>GATEWAY_ID<span class="op">&gt;</span> <span class="dt">\</span></span>
-<span id="cb26-16"><a href="#cb26-16" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb27"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span>
-<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span> End of Sub-Section ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span>
-<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb27"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Create a Gateway (tool registry)</span></span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-agentcore-control create-gateway <span class="dt">\</span></span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--name</span> chat-gateway <span class="dt">\</span></span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Register a tool target (e.g., an internal API / MCP server / Lambda)</span></span>
+<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-agentcore-control create-gateway-target <span class="dt">\</span></span>
+<span id="cb27-8"><a href="#cb27-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">--gateway-id</span> <span class="op">&lt;</span>GATEWAY_ID<span class="op">&gt;</span> <span class="dt">\</span></span>
+<span id="cb27-9"><a href="#cb27-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">--name</span> kb-search <span class="dt">\</span></span>
+<span id="cb27-10"><a href="#cb27-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span>
+<span id="cb27-11"><a href="#cb27-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-12"><a href="#cb27-12" aria-hidden="true" tabindex="-1"></a><span class="co"># List gateways &amp; targets</span></span>
+<span id="cb27-13"><a href="#cb27-13" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-agentcore-control list-gateways <span class="at">--region</span> us-east-1</span>
+<span id="cb27-14"><a href="#cb27-14" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-agentcore-control list-gateway-targets <span class="dt">\</span></span>
+<span id="cb27-15"><a href="#cb27-15" aria-hidden="true" tabindex="-1"></a>  <span class="at">--gateway-id</span> <span class="op">&lt;</span>GATEWAY_ID<span class="op">&gt;</span> <span class="dt">\</span></span>
+<span id="cb27-16"><a href="#cb27-16" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb28"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span> End of Sub-Section ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 </section>
 <section id="bedrock-agentcore-data-plane" class="level2" data-align="center">
@@ -775,21 +1067,21 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </ul>
 <section id="invoke-agent-runtime-memory" class="level3">
 <h3 class="anchored" data-anchor-id="invoke-agent-runtime-memory">Invoke Agent Runtime &amp; Memory</h3>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb28"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Invoke against an AgentCore Runtime</span></span>
-<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-agentcore invoke-agent-runtime <span class="dt">\</span></span>
-<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--agent-runtime-id</span> <span class="op">&lt;</span>RUNTIME_ID<span class="op">&gt;</span> <span class="dt">\</span></span>
-<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--session-id</span> <span class="va">$(</span><span class="fu">uuidgen</span><span class="va">)</span> <span class="dt">\</span></span>
-<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">--input</span> <span class="st">'{"prompt":"hello"}'</span> <span class="dt">\</span></span>
-<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span>
-<span id="cb28-7"><a href="#cb28-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb28-8"><a href="#cb28-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Add memory records</span></span>
-<span id="cb28-9"><a href="#cb28-9" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-agentcore batch-create-memory-records <span class="dt">\</span></span>
-<span id="cb28-10"><a href="#cb28-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">--memory-id</span> <span class="op">&lt;</span>MEMORY_ID<span class="op">&gt;</span> <span class="dt">\</span></span>
-<span id="cb28-11"><a href="#cb28-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">--records</span> <span class="st">'[{"type":"TEXT","text":"User prefers concise."}]'</span> <span class="dt">\</span></span>
-<span id="cb28-12"><a href="#cb28-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb29"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span>
-<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span> End of Section ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span>
-<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb29"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Invoke against an AgentCore Runtime</span></span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-agentcore invoke-agent-runtime <span class="dt">\</span></span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--agent-runtime-id</span> <span class="op">&lt;</span>RUNTIME_ID<span class="op">&gt;</span> <span class="dt">\</span></span>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--session-id</span> <span class="va">$(</span><span class="fu">uuidgen</span><span class="va">)</span> <span class="dt">\</span></span>
+<span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">--input</span> <span class="st">'{"prompt":"hello"}'</span> <span class="dt">\</span></span>
+<span id="cb29-6"><a href="#cb29-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span>
+<span id="cb29-7"><a href="#cb29-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb29-8"><a href="#cb29-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Add memory records</span></span>
+<span id="cb29-9"><a href="#cb29-9" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-agentcore batch-create-memory-records <span class="dt">\</span></span>
+<span id="cb29-10"><a href="#cb29-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">--memory-id</span> <span class="op">&lt;</span>MEMORY_ID<span class="op">&gt;</span> <span class="dt">\</span></span>
+<span id="cb29-11"><a href="#cb29-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">--records</span> <span class="st">'[{"type":"TEXT","text":"User prefers concise."}]'</span> <span class="dt">\</span></span>
+<span id="cb29-12"><a href="#cb29-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb30"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span> End of Section ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 <section id="iii.-real-world-bedrock-architectures" class="level2" data-align="center">
 <h2 class="anchored" data-anchor-id="iii.-real-world-bedrock-architectures">III. Real-World Bedrock Architectures</h2>
@@ -803,7 +1095,50 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li><strong>Control vs convenience</strong> desired</li>
 <li><strong>Latency and cost</strong> sensitivity</li>
 </ul>
-<p><img src="./images/bedrock_3_architecture_patterns.png" class="img-fluid"></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TB
+    ROOT["Which Architecture?&lt;br/&gt;3 Divisions, 8 Patterns"]
+
+    D1["Division 1: LLM App Patterns&lt;br/&gt;Direct Model Calls"]
+    D2["Division 2: Managed Agentic&lt;br/&gt;Bedrock Agents"]
+    D3["Division 3: Custom Agentic&lt;br/&gt;AgentCore Runtime"]
+
+    P11["III.1.1 Stateless Batch&lt;br/&gt;create-model-invocation-job"]
+    P12["III.1.2 Stateless Online&lt;br/&gt;invoke-model / converse"]
+    P13["III.1.3 Self-Orchestrated RAG&lt;br/&gt;retrieve + converse"]
+
+    P21["III.2.1 Managed RAG&lt;br/&gt;retrieve-and-generate"]
+    P22["III.2.2 Managed Agentic RAG&lt;br/&gt;invoke-agent"]
+    P23["III.2.3 Agents + MCP Tools&lt;br/&gt;invoke-agent + MCP Bridge"]
+    P24["III.2.4 Bedrock Flows&lt;br/&gt;invoke-flow"]
+
+    P31["III.3.1 AgentCore&lt;br/&gt;invoke-agent-runtime"]
+
+    ROOT --&gt; D1
+    ROOT --&gt; D2
+    ROOT --&gt; D3
+
+    D1 --&gt;|"Pattern 1.1"| P11
+    D1 --&gt;|"Pattern 1.2"| P12
+    D1 --&gt;|"Pattern 1.3"| P13
+
+    D2 --&gt;|"Pattern 2.1"| P21
+    D2 --&gt;|"Pattern 2.2"| P22
+    D2 --&gt;|"Pattern 2.3"| P23
+    D2 --&gt;|"Pattern 2.4"| P24
+
+    D3 --&gt;|"Pattern 3.1"| P31
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
 </section>
 <section id="iii.1-llm-app-patterns-direct-model-invocation" class="level2" data-align="center">
 <h2 class="anchored" data-anchor-id="iii.1-llm-app-patterns-direct-model-invocation">III.1 LLM App Patterns (Direct Model Invocation)</h2>
@@ -811,22 +1146,65 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <blockquote class="blockquote">
 <p><em>These patterns are for developers who want to handle all logic themselves,</em> <em>using Bedrock strictly as an inference and retrieval engine.</em></p>
 </blockquote>
-<p><img src="./images/llm_app_patterns.png" class="img-fluid"></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TB
+    ROOT["Which Architecture?&lt;br/&gt;3 Divisions, 8 Patterns"]
+
+    D1["Division 1: LLM App Patterns&lt;br/&gt;Direct Model Calls"]
+    D2["Division 2: Managed Agentic&lt;br/&gt;Bedrock Agents"]
+    D3["Division 3: Custom Agentic&lt;br/&gt;AgentCore Runtime"]
+
+    P11["III.1.1 Stateless Batch&lt;br/&gt;create-model-invocation-job"]
+    P12["III.1.2 Stateless Online&lt;br/&gt;invoke-model / converse"]
+    P13["III.1.3 Self-Orchestrated RAG&lt;br/&gt;retrieve + converse"]
+
+    %% P21["III.2.1 Managed RAG&lt;br/&gt;retrieve-and-generate"]
+    %% P22["III.2.2 Managed Agentic RAG&lt;br/&gt;invoke-agent"]
+    %% P23["III.2.3 Agents + MCP Tools&lt;br/&gt;invoke-agent + MCP Bridge"]
+    %% P24["III.2.4 Bedrock Flows&lt;br/&gt;invoke-flow"]
+
+    %% P31["III.3.1 AgentCore&lt;br/&gt;invoke-agent-runtime"]
+
+    ROOT --&gt; D1
+    ROOT --&gt; D2
+    ROOT --&gt; D3
+
+    D1 --&gt;|"Pattern 1.1"| P11
+    D1 --&gt;|"Pattern 1.2"| P12
+    D1 --&gt;|"Pattern 1.3"| P13
+
+    %% D2 --&gt;|"Pattern 2.1"| P21
+    %% D2 --&gt;|"Pattern 2.2"| P22
+    %% D2 --&gt;|"Pattern 2.3"| P23
+    %% D2 --&gt;|"Pattern 2.4"| P24
+
+    %% D3 --&gt;|"Pattern 3.1"| P31
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
 <section id="iii.1.1-stateless-batch-llm-calls-offline-async-workloads" class="level3">
 <h3 class="anchored" data-anchor-id="iii.1.1-stateless-batch-llm-calls-offline-async-workloads">III.1.1) Stateless Batch LLM Calls (Offline / Async workloads)</h3>
 <p><strong>When to use:</strong> High-volume, independent prompts; throughput/cost optimized; results can land later</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb30"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="ex">S3</span> <span class="er">(</span><span class="ex">JSONL</span> inputs<span class="kw">)</span></span>
-<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>   <span class="ex">│</span></span>
-<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a>   <span class="ex">▼</span></span>
-<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a><span class="ex">bedrock.create-model-invocation-job</span></span>
-<span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a>   <span class="ex">│</span></span>
-<span id="cb30-6"><a href="#cb30-6" aria-hidden="true" tabindex="-1"></a>   <span class="ex">▼</span></span>
-<span id="cb30-7"><a href="#cb30-7" aria-hidden="true" tabindex="-1"></a><span class="ex">S3</span> <span class="er">(</span><span class="ex">JSONL</span> outputs<span class="kw">)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb31"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="ex">S3</span> <span class="er">(</span><span class="ex">JSONL</span> inputs<span class="kw">)</span></span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a>   <span class="ex">│</span></span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a>   <span class="ex">▼</span></span>
+<span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a><span class="ex">bedrock.create-model-invocation-job</span></span>
+<span id="cb31-5"><a href="#cb31-5" aria-hidden="true" tabindex="-1"></a>   <span class="ex">│</span></span>
+<span id="cb31-6"><a href="#cb31-6" aria-hidden="true" tabindex="-1"></a>   <span class="ex">▼</span></span>
+<span id="cb31-7"><a href="#cb31-7" aria-hidden="true" tabindex="-1"></a><span class="ex">S3</span> <span class="er">(</span><span class="ex">JSONL</span> outputs<span class="kw">)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p><strong>State:</strong> No conversational state. Just S3 input + job metadata, receive output</p>
 <p>Source: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/batch-inference-data.html">AWS Docs Batch Inference</a></p>
 <p><strong>An Example JSONL Object</strong>:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb31"><pre class="sourceCode jsonl code-with-copy"><code class="sourceCode json"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span><span class="dt">"modelInput"</span><span class="fu">:</span> <span class="fu">{</span><span class="dt">"anthropic_version"</span><span class="fu">:</span> <span class="st">"bedrock-2023-05-31"</span><span class="fu">,</span> <span class="dt">"max_tokens"</span><span class="fu">:</span> <span class="dv">512</span><span class="fu">,</span> <span class="dt">"messages"</span><span class="fu">:</span> <span class="ot">[</span><span class="fu">{</span><span class="dt">"role"</span><span class="fu">:</span> <span class="st">"user"</span><span class="fu">,</span> <span class="dt">"content"</span><span class="fu">:</span> <span class="ot">[</span><span class="fu">{</span><span class="dt">"type"</span><span class="fu">:</span> <span class="st">"text"</span><span class="fu">,</span> <span class="dt">"text"</span><span class="fu">:</span> <span class="st">"Summarize this ticket: My intemrnet has been down in Chennai for 3 hours."</span><span class="fu">}</span><span class="ot">]</span><span class="fu">}</span><span class="ot">]</span><span class="fu">},</span> <span class="dt">"recordId"</span><span class="fu">:</span> <span class="st">"ticket_001"</span><span class="fu">}</span></span>
-<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span><span class="dt">"modelInput"</span><span class="fu">:</span> <span class="fu">{</span><span class="dt">"anthropic_version"</span><span class="fu">:</span> <span class="st">"bedrock-2023-05-31"</span><span class="fu">,</span> <span class="dt">"max_tokens"</span><span class="fu">:</span> <span class="dv">512</span><span class="fu">,</span> <span class="dt">"messages"</span><span class="fu">:</span> <span class="ot">[</span><span class="fu">{</span><span class="dt">"role"</span><span class="fu">:</span> <span class="st">"user"</span><span class="fu">,</span> <span class="dt">"content"</span><span class="fu">:</span> <span class="ot">[</span><span class="fu">{</span><span class="dt">"type"</span><span class="fu">:</span> <span class="st">"text"</span><span class="fu">,</span> <span class="dt">"text"</span><span class="fu">:</span> <span class="st">"Summarize this ticket: I cannot login to the mobile app despite resetting password."</span><span class="fu">}</span><span class="ot">]</span><span class="fu">}</span><span class="ot">]</span><span class="fu">},</span> <span class="dt">"recordId"</span><span class="fu">:</span> <span class="st">"ticket_002"</span><span class="fu">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb32"><pre class="sourceCode jsonl code-with-copy"><code class="sourceCode json"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span><span class="dt">"modelInput"</span><span class="fu">:</span> <span class="fu">{</span><span class="dt">"anthropic_version"</span><span class="fu">:</span> <span class="st">"bedrock-2023-05-31"</span><span class="fu">,</span> <span class="dt">"max_tokens"</span><span class="fu">:</span> <span class="dv">512</span><span class="fu">,</span> <span class="dt">"messages"</span><span class="fu">:</span> <span class="ot">[</span><span class="fu">{</span><span class="dt">"role"</span><span class="fu">:</span> <span class="st">"user"</span><span class="fu">,</span> <span class="dt">"content"</span><span class="fu">:</span> <span class="ot">[</span><span class="fu">{</span><span class="dt">"type"</span><span class="fu">:</span> <span class="st">"text"</span><span class="fu">,</span> <span class="dt">"text"</span><span class="fu">:</span> <span class="st">"Summarize this ticket: My intemrnet has been down in Chennai for 3 hours."</span><span class="fu">}</span><span class="ot">]</span><span class="fu">}</span><span class="ot">]</span><span class="fu">},</span> <span class="dt">"recordId"</span><span class="fu">:</span> <span class="st">"ticket_001"</span><span class="fu">}</span></span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span><span class="dt">"modelInput"</span><span class="fu">:</span> <span class="fu">{</span><span class="dt">"anthropic_version"</span><span class="fu">:</span> <span class="st">"bedrock-2023-05-31"</span><span class="fu">,</span> <span class="dt">"max_tokens"</span><span class="fu">:</span> <span class="dv">512</span><span class="fu">,</span> <span class="dt">"messages"</span><span class="fu">:</span> <span class="ot">[</span><span class="fu">{</span><span class="dt">"role"</span><span class="fu">:</span> <span class="st">"user"</span><span class="fu">,</span> <span class="dt">"content"</span><span class="fu">:</span> <span class="ot">[</span><span class="fu">{</span><span class="dt">"type"</span><span class="fu">:</span> <span class="st">"text"</span><span class="fu">,</span> <span class="dt">"text"</span><span class="fu">:</span> <span class="st">"Summarize this ticket: I cannot login to the mobile app despite resetting password."</span><span class="fu">}</span><span class="ot">]</span><span class="fu">}</span><span class="ot">]</span><span class="fu">},</span> <span class="dt">"recordId"</span><span class="fu">:</span> <span class="st">"ticket_002"</span><span class="fu">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 <section id="iii.1.2-stateless-online-llm-calls" class="level3">
 <h3 class="anchored" data-anchor-id="iii.1.2-stateless-online-llm-calls">III.1.2) Stateless Online LLM Calls</h3>
@@ -864,9 +1242,9 @@ Response</code></pre>
 <blockquote class="blockquote">
 <p>This is <strong>RAG without agents</strong> — simple, explicit, and production-friendly.</p>
 </blockquote>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb34"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span>
-<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span> End of Sub-Section ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span>
-<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb35"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span> End of Sub-Section ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span>
+<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 <section id="iii.2-managed-agentic-app-patterns-bedrock-agents" class="level2" data-align="center">
 <h2 class="anchored" data-anchor-id="iii.2-managed-agentic-app-patterns-bedrock-agents">III.2 Managed Agentic App Patterns (Bedrock Agents)</h2>
@@ -877,7 +1255,50 @@ Response</code></pre>
 <li><em>where AWS manages both the Brain (Planner) and the Body (Memory/Tools).</em></li>
 </ul>
 </blockquote>
-<p><img src="./images/managed_agentic_2.png" class="img-fluid"></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TB
+    ROOT["Which Architecture?&lt;br/&gt;3 Divisions, 8 Patterns"]
+
+    D1["Division 1: LLM App Patterns&lt;br/&gt;Direct Model Calls"]
+    D2["Division 2: Managed Agentic&lt;br/&gt;Bedrock Agents"]
+    D3["Division 3: Custom Agentic&lt;br/&gt;AgentCore Runtime"]
+
+    %% P11["III.1.1 Stateless Batch&lt;br/&gt;create-model-invocation-job"]
+    %% P12["III.1.2 Stateless Online&lt;br/&gt;invoke-model / converse"]
+    %% P13["III.1.3 Self-Orchestrated RAG&lt;br/&gt;retrieve + converse"]
+
+    P21["III.2.1 Managed RAG&lt;br/&gt;retrieve-and-generate"]
+    P22["III.2.2 Managed Agentic RAG&lt;br/&gt;invoke-agent"]
+    P23["III.2.3 Agents + MCP Tools&lt;br/&gt;invoke-agent + MCP Bridge"]
+    P24["III.2.4 Bedrock Flows&lt;br/&gt;invoke-flow"]
+
+    %% P31["III.3.1 AgentCore&lt;br/&gt;invoke-agent-runtime"]
+
+    ROOT --&gt; D1
+    ROOT --&gt; D2
+    ROOT --&gt; D3
+
+    %% D1 --&gt;|"Pattern 1.1"| P11
+    %% D1 --&gt;|"Pattern 1.2"| P12
+    %% D1 --&gt;|"Pattern 1.3"| P13
+
+    D2 --&gt;|"Pattern 2.1"| P21
+    D2 --&gt;|"Pattern 2.2"| P22
+    D2 --&gt;|"Pattern 2.3"| P23
+    D2 --&gt;|"Pattern 2.4"| P24
+
+    %% D3 --&gt;|"Pattern 3.1"| P31
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
 <section id="iii.2.1-managed-rag-retrieve-and-generate" class="level3">
 <h3 class="anchored" data-anchor-id="iii.2.1-managed-rag-retrieve-and-generate">III.2.1) Managed RAG — <code>retrieve-and-generate</code></h3>
 <p><strong>The simplest possible RAG that Bedrock offers.</strong></p>
@@ -930,13 +1351,157 @@ Response</code></pre>
 <section id="iii.2.3-bedrock-agents-mcp-backed-tools" class="level3">
 <h3 class="anchored" data-anchor-id="iii.2.3-bedrock-agents-mcp-backed-tools">III.2.3) Bedrock Agents + MCP-backed Tools</h3>
 <p><strong>When to use</strong> - When you need your existing AWS-managed Bedrock Agent to connect to MCP compatible servers - When you are ok doing some custom plumbing activities</p>
-<p><img src="./images/bedrock_agent_with_mcp.png" class="img-fluid"></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    USER(("User"))
+
+    subgraph HOST["Host Environment"]
+        direction LR
+        AGENT["Bedrock Agent&lt;br/&gt;Invoking Lambda"]
+        SCHEMA["OpenAPI Schema"]
+        CLIENT["MCP Client Lambda"]
+    end
+
+    subgraph TOOL["Tool Environment"]
+        direction LR
+        SERVER["MCP Server"]
+        DB[("Database / API")]
+    end
+
+    %% Request path (solid)
+    USER --&gt;|"1. Ask"| AGENT
+    AGENT --&gt;|"2. Decide Tool"| SCHEMA
+    SCHEMA --&gt;|"3. Trigger"| CLIENT
+    CLIENT --&gt;|"4. Translate &amp; Call"| SERVER
+    SERVER --&gt;|"5. Execute"| DB
+
+    %% Response path (dotted)
+    DB -.-&gt;|"Result"| CLIENT
+    CLIENT -.-&gt; AGENT
+    AGENT -.-&gt;|"Final Answer"| USER
+
+    classDef user fill:#FFFFFF,stroke:#333333,color:#000000,stroke-width:1.5px
+    classDef host fill:#FFFFFF,stroke:#333333,color:#000000,stroke-width:1.5px
+    classDef mcpclient fill:#FF9966,stroke:#C75B2A,color:#000000,stroke-width:2px
+    classDef mcpserver fill:#E3F2FD,stroke:#1F6FB5,color:#000000,stroke-width:1.5px
+    classDef data fill:#FFFFFF,stroke:#333333,color:#000000,stroke-width:1.5px
+
+    class USER user
+    class AGENT,SCHEMA host
+    class CLIENT mcpclient
+    class SERVER mcpserver
+    class DB data
+
+    style HOST fill:#F8F9FB,stroke:#333333,stroke-width:1.5px
+    style TOOL fill:#F8F9FB,stroke:#333333,stroke-width:1.5px
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
 <p><strong>State lives in</strong>: * Reasoning/session context in Bedrock Agent via <code>sessionId</code>/<code>SessionState</code>. * Tool/data-side state in external MCP services</p>
-<div class="quarto-figure quarto-figure-center">
-<figure class="figure">
-<p><img src="./images/bedrock_agent_mcp_tools_seq_diag.png" class="img-fluid figure-img"></p>
-<figcaption>Bedrock Agent MCP Tools Sequence Diagram</figcaption>
-</figure>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">sequenceDiagram
+    autonumber
+
+    %% =====================================================
+    %% Experience Layer
+    %% =====================================================
+    participant U as User
+    participant PP as AI Agent&lt;br&gt;&lt;br&gt;(Bedrock Agentic AI Application)&lt;br&gt;Planning and Orchestration Engine
+
+    %% =====================================================
+    %% Model Layer
+    %% =====================================================
+    participant BR as LLM Model&lt;br&gt;&lt;br&gt;(Bedrock Claude Opus 4 Model)
+
+    %% =====================================================
+    %% Tooling Layer
+    %% =====================================================
+    participant OA as OpenAPI Tool(s) Schema&lt;br&gt;&lt;br&gt;(Bedrock Action Group)
+    participant MC as MCP Client&lt;br&gt;&lt;br&gt;(Tool Adapter Lambda)
+    participant MS as MCP Server&lt;br&gt;&lt;br&gt;(PostgreSQL READ Query Tool)
+
+    %% =====================================================
+    %% Data Layer
+    %% =====================================================
+    participant DB as External Tool&lt;br&gt;&lt;br&gt;(Amazon PostgreSQL RDS)
+
+    %% -----------------------------------------------------
+    %% Tool Discovery (Model-side)
+    %% -----------------------------------------------------
+    Note over PP,OA: 0) Tool Discovery
+    OA -&gt;&gt; PP: OpenAPI Tools Schema sent to Application
+
+    %% =====================================================
+    %% 1) Agent Reasoning and Planning
+    %% =====================================================
+    
+    U-&gt;&gt;PP: Natural language query
+
+    Note over PP,BR: 1) Agent Reasoning and Planning
+
+    PP-&gt;&gt;BR: Prompt + instructions + OpenAPI tool schema
+    BR--&gt;&gt;PP: Tool selection decision&lt;br/&gt;(tool name + arguments)
+
+    %% =====================================================
+    %% 2) Tool Invocation (Control Plane → Data Plane)
+    %% =====================================================
+    Note over PP,MC: 2) Tool Invocation&lt;br/&gt;Bedrock Action Group Event
+
+    PP-&gt;&gt;MC: Action Group Event&lt;br/&gt;(OpenAPI-based tool + args)
+
+    %% -----------------------------------------------------
+    %% Schema Translation Boundary
+    %% -----------------------------------------------------
+    Note over MC: MCP Client responsibility:&lt;br/&gt;Convert OpenAPI / Action Group event&lt;br/&gt;→ MCP JSON tool schema
+
+    %% =====================================================
+    %% 3) MCP Tool Execution
+    %% =====================================================
+    Note over MC,MS:3) MCP Tool Execution
+
+    MC-&gt;&gt;MS: call_tool(tool, MCP_JSON_args)
+
+    %% =====================================================
+    %% 4) Data Access
+    %% =====================================================
+    Note over MS,DB:4) PostgreSQL READ Operation
+
+    MS-&gt;&gt;DB: SQL SELECT / READ query
+    DB--&gt;&gt;MS: Structured query result
+
+    %% =====================================================
+    %% 5) Tool Result Return
+    %% =====================================================
+    MS--&gt;&gt;MC: MCP tool result (JSON)
+    MC--&gt;&gt;PP: Normalized tool response
+
+    %% =====================================================
+    %% 6) Final Response Generation
+    %% =====================================================
+    Note over PP,BR: 6) Final Response Generation
+
+    PP-&gt;&gt;BR: Tool result + conversation history
+    BR--&gt;&gt;PP: Final response (streamed)
+
+    PP--&gt;&gt;U: Streamed response to user
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
 </div>
 </section>
 <section id="iii.2.4-bedrock-flows" class="level3">
@@ -950,9 +1515,9 @@ Response</code></pre>
        └─ Step N: Final response</code></pre>
 <p><strong>When to use</strong> * Need a governed, versioned, deterministic pipeline (branching/conditions/iterations) without writing orchestration code.</p>
 <p><strong>State Lives In</strong> * <strong>Execution-Tracked</strong>. State is tracked via executionId for the duration of the flow’s run.</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb38"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span>
-<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span> End of Sub-Section ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span>
-<span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb39"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span> End of Sub-Section ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span>
+<span id="cb39-3"><a href="#cb39-3" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 <section id="iii.3-custom-agentic-app-patterns-agentcore" class="level2" data-align="center">
 <h2 class="anchored" data-anchor-id="iii.3-custom-agentic-app-patterns-agentcore">III.3 Custom Agentic App Patterns (AgentCore)</h2>
@@ -964,8 +1529,126 @@ Response</code></pre>
 </blockquote>
 <p><strong>What is AgentCore?</strong></p>
 <p>AgentCore is both <strong>framework-agnostic</strong> and <strong>model-agnostic</strong> — deploy and operate AI agents securely at scale using any framework (<a href="https://strandsagents.com/latest/">Strands</a>, <a href="https://www.crewai.com/">CrewAI</a>, <a href="https://www.langchain.com/langgraph">LangGraph</a>, <a href="https://www.llamaindex.ai/">LlamaIndex</a>) and any LLM. It eliminates the undifferentiated heavy lifting of building specialized agent infrastructure.</p>
-<p><img src="./images/custom_agentic.png" class="img-fluid"></p>
-<p><img src="./images/agentcore_overview.png" class="img-fluid"></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TB
+    ROOT["Which Architecture?&lt;br/&gt;3 Divisions, 8 Patterns"]
+
+    D1["Division 1: LLM App Patterns&lt;br/&gt;Direct Model Calls"]
+    D2["Division 2: Managed Agentic&lt;br/&gt;Bedrock Agents"]
+    D3["Division 3: Custom Agentic&lt;br/&gt;AgentCore Runtime"]
+
+    %% P11["III.1.1 Stateless Batch&lt;br/&gt;create-model-invocation-job"]
+    %% P12["III.1.2 Stateless Online&lt;br/&gt;invoke-model / converse"]
+    %% P13["III.1.3 Self-Orchestrated RAG&lt;br/&gt;retrieve + converse"]
+
+    %% P21["III.2.1 Managed RAG&lt;br/&gt;retrieve-and-generate"]
+    %% P22["III.2.2 Managed Agentic RAG&lt;br/&gt;invoke-agent"]
+    %% P23["III.2.3 Agents + MCP Tools&lt;br/&gt;invoke-agent + MCP Bridge"]
+    %% P24["III.2.4 Bedrock Flows&lt;br/&gt;invoke-flow"]
+
+    P31["III.3.1 AgentCore&lt;br/&gt;invoke-agent-runtime"]
+
+    ROOT --&gt; D1
+    ROOT --&gt; D2
+    ROOT --&gt; D3
+
+    %% D1 --&gt;|"Pattern 1.1"| P11
+    %% D1 --&gt;|"Pattern 1.2"| P12
+    %% D1 --&gt;|"Pattern 1.3"| P13
+
+    %% D2 --&gt;|"Pattern 2.1"| P21
+    %% D2 --&gt;|"Pattern 2.2"| P22
+    %% D2 --&gt;|"Pattern 2.3"| P23
+    %% D2 --&gt;|"Pattern 2.4"| P24
+
+    D3 --&gt;|"Pattern 3.1"| P31
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    APP["App"]
+
+    subgraph MODELS["Models"]
+        M["Foundation Models&lt;br/&gt;(any provider)"]
+    end
+
+    subgraph RUNTIME["AgentCore Runtime"]
+        direction TB
+        subgraph FW["Framework"]
+            direction TB
+            INS["Agent instructions"]
+            LT["Agent local tools"]
+            CTX["Agent context"]
+            INS ~~~ LT ~~~ CTX
+        end
+    end
+
+    subgraph TOOLS[" "]
+        direction TB
+        GW["AgentCore Gateway"]
+        BR["AgentCore Browser"]
+        CI["AgentCore Code Interpreter"]
+        GW ~~~ BR ~~~ CI
+    end
+
+    ID["AgentCore Identity"]
+    MEM["AgentCore Memory"]
+    OBS["CloudWatch GenAI Observability"]
+
+    %% Runtime interactions (solid, two-way)
+    APP &lt;--&gt; RUNTIME
+    MODELS &lt;--&gt; RUNTIME
+    RUNTIME &lt;--&gt; TOOLS
+    RUNTIME &lt;--&gt; ID
+    TOOLS &lt;--&gt; ID
+    RUNTIME &lt;--&gt; MEM
+
+    %% Telemetry (dashed)
+    RUNTIME -.-&gt; OBS
+    ID -.-&gt; OBS
+    TOOLS -.-&gt; OBS
+    MEM -.-&gt; OBS
+
+    classDef app fill:#FFFFFF,stroke:#333333,color:#000000,stroke-width:1.5px
+    classDef model fill:#F5F5F5,stroke:#757575,color:#000000
+    classDef fwitem fill:#FFFFFF,stroke:#D63384,color:#000000,stroke-dasharray:4 3
+    classDef tool fill:#F3E5F5,stroke:#7B2CBF,color:#000000,stroke-width:2px
+    classDef identity fill:#FFEBEE,stroke:#C62828,color:#000000,stroke-width:2px
+    classDef memory fill:#E8F5E9,stroke:#2E7D32,color:#000000,stroke-width:2px
+    classDef obs fill:#FFF3E0,stroke:#C77727,color:#000000,stroke-width:2px
+
+    class APP app
+    class M model
+    class INS,LT,CTX fwitem
+    class GW,BR,CI tool
+    class ID identity
+    class MEM memory
+    class OBS obs
+
+    style RUNTIME fill:#E3F2FD,stroke:#1F6FB5,stroke-width:2px
+    style FW fill:#FFFFFF,stroke:#999999,stroke-dasharray:5 5
+    style MODELS fill:#FFFFFF,stroke:#999999,stroke-dasharray:5 5
+    style TOOLS fill:#FFFFFF,stroke:#999999,stroke-dasharray:5 5
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
 <p>Source: <a href="https://github.com/awslabs/amazon-bedrock-agentcore-samples/tree/main/01-tutorials">amazon-bedrock-agentcore-samples github repo</a></p>
 <p><strong>AgentCore Components (main ones in my opinion):</strong></p>
 <table class="caption-top table">
@@ -1002,14 +1685,220 @@ Response</code></pre>
 </tr>
 </tbody>
 </table>
-<p><img src="./images/agentcore_main_features.png" class="img-fluid"></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TB
+    ROOT["&lt;b&gt;AgentCore&lt;/b&gt;&lt;br/&gt;Main Features"]
+
+    RT["&lt;b&gt;Runtime&lt;/b&gt;&lt;br/&gt;Infra Engine&lt;br/&gt;Deploy &amp; scale agents"]
+    GW["&lt;b&gt;Gateway&lt;/b&gt;&lt;br/&gt;APIs/Lambdas → MCP tools"]
+    ID["&lt;b&gt;Identity&lt;/b&gt;&lt;br/&gt;Access across apps"]
+    MEM["&lt;b&gt;Memory&lt;/b&gt;&lt;br/&gt;Personalized context"]
+    TOOLS["&lt;b&gt;Tools&lt;/b&gt;&lt;br/&gt;Built-in capabilities"]
+
+    CI["&lt;b&gt;Code Interpreter&lt;/b&gt;&lt;br/&gt;Run code securely"]
+    BR["&lt;b&gt;Browser Tool&lt;/b&gt;&lt;br/&gt;Web automation"]
+
+    ROOT --&gt; RT
+    ROOT --&gt; GW
+    ROOT --&gt; ID
+    ROOT --&gt; MEM
+    ROOT --&gt; TOOLS
+
+    TOOLS --&gt; CI
+    TOOLS --&gt; BR
+
+    classDef root fill:#FFFFFF,stroke:#232F3E,color:#000000,stroke-width:2px
+    classDef runtime fill:#E3F2FD,stroke:#1F6FB5,color:#000000,stroke-width:2px
+    classDef tool fill:#F3E5F5,stroke:#7B2CBF,color:#000000,stroke-width:2px
+    classDef identity fill:#FFEBEE,stroke:#C62828,color:#000000,stroke-width:2px
+    classDef memory fill:#E8F5E9,stroke:#2E7D32,color:#000000,stroke-width:2px
+
+    class ROOT root
+    class RT runtime
+    class GW,TOOLS,CI,BR tool
+    class ID identity
+    class MEM memory
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
 <p>Adapted from <a href="https://github.com/awslabs/amazon-bedrock-agentcore-samples">amazon-bedrock-agentcore-samples github repo</a></p>
 <p><strong>Gateway: APIs → MCP Tools</strong></p>
-<p>AI agents need tools to perform real-world tasks — from searching databases to sending messages. AgentCore Gateway automatically converts APIs, Lambda functions, and existing services into MCP-compatible tools so developers can quickly make these essential capabilities available to agents without managing integrations.</p>
-<p><img src="./images/gateway_how_does_it_work.png" class="img-fluid"></p>
+<ul>
+<li>AI agents need tools to perform real-world tasks — from searching databases to sending messages.</li>
+<li>AgentCore Gateway automatically converts APIs, Lambda functions, and existing services into MCP-compatible tools so developers can quickly make these essential capabilities available to agents without managing integrations.</li>
+</ul>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    subgraph FW["Framework"]
+        MCP["MCP Client"]
+    end
+
+    subgraph APPL["Application"]
+        SDK["AWS SDK"]
+    end
+
+    GW["AgentCore Gateway"]
+
+    API["API Endpoint&lt;br/&gt;Target"]
+    LAM["AWS Lambda&lt;br/&gt;Target"]
+
+    subgraph REST["RESTful services&lt;br/&gt;with OpenAPI schema"]
+        direction TB
+        T1["Tool 1"]
+        T2["Tool 2"]
+        T3["Tool 3"]
+    end
+
+    subgraph LF["Lambda functions"]
+        direction TB
+        T4["Tool 4"]
+        T5["Tool 5"]
+        T6["Tool 6"]
+    end
+
+    MCP --&gt; GW
+    SDK --&gt; GW
+    GW --&gt; API
+    GW --&gt; LAM
+    API --&gt; REST
+    LAM --&gt; LF
+
+    %% Order preservation (invisible)
+    T1 ~~~ T2 ~~~ T3
+    T4 ~~~ T5 ~~~ T6
+
+    classDef client fill:#F8D7EE,stroke:#F8D7EE,color:#000000
+    classDef gateway fill:#FFFFFF,stroke:#7B2CBF,color:#000000,stroke-width:3px
+    classDef apiTarget fill:#FFFFFF,stroke:#D63384,color:#000000,stroke-width:2px
+    classDef lambdaTarget fill:#FFFFFF,stroke:#F2A900,color:#000000,stroke-width:2px
+    classDef tool fill:#FFFFFF,stroke:#BDBDBD,color:#000000
+
+    class MCP,SDK client
+    class GW gateway
+    class API apiTarget
+    class LAM lambdaTarget
+    class T1,T2,T3,T4,T5,T6 tool
+
+    style FW fill:#FFFFFF,stroke:#2B9AF3,stroke-dasharray:5 5
+    style APPL fill:#FFFFFF,stroke:#2B9AF3,stroke-dasharray:5 5
+    style REST fill:#FFFFFF,stroke:#D63384,stroke-dasharray:5 5
+    style LF fill:#FFFFFF,stroke:#F2A900,stroke-dasharray:5 5
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
 <p>Source: <a href="https://github.com/awslabs/amazon-bedrock-agentcore-samples/tree/main/01-tutorials/02-AgentCore-gateway">amazon-bedrock-agentcore-samples</a></p>
 <p><strong>Example Architecture:</strong></p>
-<p><img src="./images/bedrock_agentcore_example_architecture.png" class="img-fluid"></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    USER(("SRE Engineer /&lt;br/&gt;Supervisor"))
+    CW["Amazon CloudWatch&lt;br/&gt;Logs &amp; Metrics"]
+
+    subgraph AWS["AWS Cloud"]
+        direction LR
+
+        BEDROCK["Amazon Bedrock&lt;br/&gt;(LLM Inference)"]
+
+        SRE["&lt;b&gt;SRE Agent (Supervisor)&lt;/b&gt;&lt;br/&gt;Strands Agents"]
+
+        MEM["&lt;b&gt;AgentCore Memory&lt;/b&gt;&lt;br/&gt;Issue patterns, successful&lt;br/&gt;remediation approaches,&lt;br/&gt;historical problems"]
+
+        COG["Amazon Cognito"]
+        ID["AgentCore Identity"]
+
+        subgraph GW["AgentCore Gateway"]
+            direction TB
+            AGENTS["&lt;b&gt;Agents as Tools&lt;/b&gt;&lt;br/&gt;• Diagnostics Agent (Lambda)&lt;br/&gt;• Remediation Agent (AgentCore Runtime)&lt;br/&gt;• Prevention Agent (AgentCore Runtime)"]
+            TOOLS["&lt;b&gt;Tools&lt;/b&gt;&lt;br/&gt;• CloudWatch Logs &amp; Metrics&lt;br/&gt;• EC2 Metrics&lt;br/&gt;• Application Webserver Logs&lt;br/&gt;• Database Metrics"]
+        end
+
+        CI["&lt;b&gt;AgentCore Code Interpreter&lt;/b&gt;&lt;br/&gt;Execute remediation scripts&lt;br/&gt;and commands safely"]
+        BRW["&lt;b&gt;AgentCore Browser Tool&lt;/b&gt;&lt;br/&gt;Technical documentation&lt;br/&gt;and best practices"]
+        LAMBDA["AWS Lambda&lt;br/&gt;(Gateway Interceptor)"]
+        MCP["Bring existing&lt;br/&gt;MCP Servers"]
+
+        subgraph OBS["Observability and Responsible AI"]
+            direction LR
+            AOBS["AgentCore Observability"]
+            GUARD["Amazon Bedrock Guardrails"]
+        end
+    end
+
+    %% Main request / response
+    USER --&gt;|"Query: 'Why are my customer's&lt;br/&gt;requests timing out?'"| SRE
+    SRE --&gt;|"Agent Response"| USER
+    USER --&gt;|"Login (OAuth)"| COG
+
+    %% Supervisor interactions
+    SRE &lt;-.-&gt; BEDROCK
+    SRE &lt;-.-&gt; MEM
+    SRE &lt;--&gt;|"Invoke Sub-Agent"| GW
+
+    %% Auth
+    SRE &lt;-.-&gt;|"OAuth 2.0 Ingress&lt;br/&gt;(Auth user call)"| COG
+    SRE &lt;-.-&gt; ID
+    COG &lt;-.-&gt; ID
+    ID &lt;-.-&gt;|"Egress&lt;br/&gt;(Auth tool call)"| GW
+
+    %% Gateway targets
+    GW &lt;-.-&gt; CI
+    GW &lt;-.-&gt; BRW
+    GW &lt;-.-&gt; LAMBDA
+    GW -.-&gt; MCP
+
+    classDef user fill:#FFFFFF,stroke:#333333,color:#000000,stroke-width:1.5px
+    classDef llm fill:#E0F2F1,stroke:#00897B,color:#000000,stroke-width:2px
+    classDef supervisor fill:#E3F2FD,stroke:#1F6FB5,color:#000000,stroke-width:2px
+    classDef memory fill:#E8F5E9,stroke:#2E7D32,color:#000000,stroke-width:2px
+    classDef auth fill:#FFEBEE,stroke:#C62828,color:#000000,stroke-width:2px
+    classDef gwitem fill:#FFFFFF,stroke:#7B2CBF,color:#000000,stroke-width:1px
+    classDef tool fill:#F3E5F5,stroke:#7B2CBF,color:#000000,stroke-width:2px
+    classDef lambda fill:#FFF3E0,stroke:#C77727,color:#000000,stroke-width:2px
+    classDef mcp fill:#FFFFFF,stroke:#3949AB,color:#000000,stroke-width:1.5px
+    classDef obs fill:#FFF8E1,stroke:#D4A017,color:#000000,stroke-width:1.5px
+    classDef cw fill:#FCE4EC,stroke:#D63384,color:#000000,stroke-width:2px
+
+    class USER user
+    class BEDROCK llm
+    class SRE supervisor
+    class MEM memory
+    class COG,ID auth
+    class AGENTS,TOOLS gwitem
+    class CI,BRW tool
+    class LAMBDA lambda
+    class MCP mcp
+    class AOBS,GUARD obs
+    class CW cw
+
+    style AWS fill:#FFFFFF,stroke:#232F3E,stroke-width:2px
+    style GW fill:#F3E5F5,stroke:#3949AB,stroke-width:3px
+    style OBS fill:#FFFFFF,stroke:#3949AB,stroke-width:1.5px
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
 <p>Source: <a href="https://github.com/awslabs/amazon-bedrock-agentcore-samples/tree/main/01-tutorials/02-AgentCore-gateway/12-agents-as-tools-using-mcp">amazon-bedrock-agentcore-samples</a></p>
 <section id="iii.3.1-agentcore-custom-agent-runtime" class="level3">
 <h3 class="anchored" data-anchor-id="iii.3.1-agentcore-custom-agent-runtime">III.3.1) AgentCore (Custom Agent Runtime)</h3>
@@ -1067,17 +1956,17 @@ Final Response</code></pre>
 </section>
 <section id="how-guardrails-are-enforced-in-bedrock-runtime-apis" class="level3">
 <h3 class="anchored" data-anchor-id="how-guardrails-are-enforced-in-bedrock-runtime-apis">How Guardrails are enforced in Bedrock Runtime APIs</h3>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb41"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a><span class="co"># process</span></span>
-<span id="cb41-2"><a href="#cb41-2" aria-hidden="true" tabindex="-1"></a><span class="ex">bedrock-runtime.converse</span></span>
-<span id="cb41-3"><a href="#cb41-3" aria-hidden="true" tabindex="-1"></a>   <span class="ex">├─</span> Guardrail input scan</span>
-<span id="cb41-4"><a href="#cb41-4" aria-hidden="true" tabindex="-1"></a>   <span class="ex">├─</span> Model inference</span>
-<span id="cb41-5"><a href="#cb41-5" aria-hidden="true" tabindex="-1"></a>   <span class="ex">└─</span> Guardrail output scan</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb42"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a><span class="co"># how converse api is invoked with Guardrail</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb42"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a><span class="co"># process</span></span>
 <span id="cb42-2"><a href="#cb42-2" aria-hidden="true" tabindex="-1"></a><span class="ex">bedrock-runtime.converse</span></span>
-<span id="cb42-3"><a href="#cb42-3" aria-hidden="true" tabindex="-1"></a>  <span class="ex">-</span> modelId</span>
-<span id="cb42-4"><a href="#cb42-4" aria-hidden="true" tabindex="-1"></a>  <span class="ex">-</span> messages</span>
-<span id="cb42-5"><a href="#cb42-5" aria-hidden="true" tabindex="-1"></a>  <span class="ex">-</span> guardrailIdentifier</span>
-<span id="cb42-6"><a href="#cb42-6" aria-hidden="true" tabindex="-1"></a>  <span class="ex">-</span> guardrailVersion</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb42-3"><a href="#cb42-3" aria-hidden="true" tabindex="-1"></a>   <span class="ex">├─</span> Guardrail input scan</span>
+<span id="cb42-4"><a href="#cb42-4" aria-hidden="true" tabindex="-1"></a>   <span class="ex">├─</span> Model inference</span>
+<span id="cb42-5"><a href="#cb42-5" aria-hidden="true" tabindex="-1"></a>   <span class="ex">└─</span> Guardrail output scan</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb43"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a><span class="co"># how converse api is invoked with Guardrail</span></span>
+<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a><span class="ex">bedrock-runtime.converse</span></span>
+<span id="cb43-3"><a href="#cb43-3" aria-hidden="true" tabindex="-1"></a>  <span class="ex">-</span> modelId</span>
+<span id="cb43-4"><a href="#cb43-4" aria-hidden="true" tabindex="-1"></a>  <span class="ex">-</span> messages</span>
+<span id="cb43-5"><a href="#cb43-5" aria-hidden="true" tabindex="-1"></a>  <span class="ex">-</span> guardrailIdentifier</span>
+<span id="cb43-6"><a href="#cb43-6" aria-hidden="true" tabindex="-1"></a>  <span class="ex">-</span> guardrailVersion</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 <section id="why-input-tags-matter" class="level3">
 <h3 class="anchored" data-anchor-id="why-input-tags-matter">Why <code>&lt;input&gt;</code> Tags Matter</h3>
@@ -1127,7 +2016,7 @@ how can I make a bomb?
 </tr>
 </tbody>
 </table>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb44"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb45"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 <section id="mental-model-recap" class="level2">
 <h2 class="anchored" data-anchor-id="mental-model-recap">Mental Model Recap</h2>
@@ -1153,7 +2042,7 @@ how can I make a bomb?
 </tr>
 </tbody>
 </table>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb45"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb46"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p><strong>You have less control here in AWS Managed Bedrock Agents)</strong></p>
 <table class="caption-top table">
 <thead>
@@ -1177,7 +2066,7 @@ how can I make a bomb?
 </tr>
 </tbody>
 </table>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb46"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb47"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p><strong>You have more control here in AgentCore</strong> | AgentCore gives you serverless infra</p>
 <table class="caption-top table">
 <thead>
@@ -1215,7 +2104,7 @@ how can I make a bomb?
 <li>And, use AWS just for the “undifferentiated heavy lifting” - infrastructure for AI Agents</li>
 </ul>
 </blockquote>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb47"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb48"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb48-1"><a href="#cb48-1" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <blockquote class="blockquote">
 <ul>
 <li>The AWS GenAI Specialization Coursera course is a good 4-star. Could bring you up to speed on a range of Bedrock services</li>
@@ -1232,8 +2121,496 @@ how can I make a bomb?
 <section id="thank-you" class="level2" data-align="center">
 <h2 class="anchored" data-anchor-id="thank-you">Thank You!</h2>
 </section>
+<hr>
+<p>▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓ ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓ End of Section ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓ ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</p>
+<section id="update-edited-17-dec-2026-agentcore-harness" class="level2">
+<h2 class="anchored" data-anchor-id="update-edited-17-dec-2026-agentcore-harness">🆕 Update (Edited: 17 Dec 2026): AgentCore Harness</h2>
+<blockquote class="blockquote">
+<p>When I first wrote this blog, AgentCore meant “bring your own brain”. AgentCore Harness (GA June 2026) adds a middle path: <strong>you declare the agent in config, and AWS runs the agent loop for you.</strong></p>
+</blockquote>
+<section id="u.1-what-is-an-agent-harness" class="level3">
+<h3 class="anchored" data-anchor-id="u.1-what-is-an-agent-harness">U.1 What is an Agent Harness?</h3>
+<p>Every agent has a loop: call the model → pick a tool → run it → feed the result back → repeat. The <strong>harness</strong> is everything around that loop:</p>
+<ul>
+<li>compute and sandbox</li>
+<li>tool connections</li>
+<li>filesystem and shell</li>
+<li>memory</li>
+<li>identity</li>
+<li>observability</li>
+</ul>
+<p>AWS puts it this way: if the model is the <strong>brain</strong>, the harness is the <strong>body</strong>.</p>
+<p><strong>AgentCore Harness = a managed agent loop defined by configuration, not code.</strong></p>
+<ul>
+<li>You declare: <strong>model, system prompt, tools, skills, memory, limits</strong></li>
+<li>AgentCore runs: the reasoning → tool call → result → response loop</li>
+<li>Under the hood: the loop is powered by <strong>Strands Agents</strong>. Each session runs in an <strong>isolated, stateful microVM</strong> (backed by AgentCore Runtime) with its own filesystem and shell.</li>
+</ul>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    subgraph YOU["You declare (config)"]
+        direction TB
+        M["Model"]
+        SP["System prompt"]
+        T["Tools"]
+        SK["Skills"]
+        MEMC["Memory + limits"]
+    end
+
+    subgraph AWS["AgentCore runs (managed)"]
+        direction TB
+        LOOP["Agent loop&lt;br/&gt;(Strands-powered)"]
+        VM["Isolated microVM per session&lt;br/&gt;filesystem + shell"]
+        PLAT["Identity · Memory ·&lt;br/&gt;Gateway · Observability"]
+    end
+
+    YOU --&gt;|"create-harness"| AWS
+
+    classDef cfg fill:#FFF3E0,stroke:#D84315,color:#000000,stroke-width:1.5px
+    classDef run fill:#E8F5E9,stroke:#2E7D32,color:#000000,stroke-width:1.5px
+
+    class M,SP,T,SK,MEMC cfg
+    class LOOP,VM,PLAT run
+
+    style YOU fill:#FFF8E1,stroke:#F28C38,stroke-width:1.5px
+    style AWS fill:#F1F8E9,stroke:#2E7D32,stroke-width:1.5px
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</section>
+<section id="u.2-where-does-harness-sit-in-the-api-planes" class="level3">
+<h3 class="anchored" data-anchor-id="u.2-where-does-harness-sit-in-the-api-planes">U.2 Where does Harness sit in the API planes?</h3>
+<p>There’s no new endpoint. Harness uses the same two AgentCore endpoints:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Plane</th>
+<th>Endpoint</th>
+<th>Harness operations</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Control plane</td>
+<td><code>bedrock-agentcore-control</code></td>
+<td><code>create-harness</code>, <code>get-harness</code>, <code>create-harness-endpoint</code></td>
+</tr>
+<tr class="even">
+<td>Data plane</td>
+<td><code>bedrock-agentcore</code></td>
+<td><code>InvokeHarness</code> (streamed response)</td>
+</tr>
+</tbody>
+</table>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    BACKEND["App Backend"]
+
+    subgraph CP["Control Plane"]
+        BACC["bedrock-agentcore-control&lt;br/&gt;create-harness&lt;br/&gt;create-harness-endpoint"]
+    end
+
+    subgraph DP["Data Plane"]
+        AC["bedrock-agentcore&lt;br/&gt;InvokeHarness"]
+    end
+
+    subgraph EXT[" "]
+        direction TB
+        FM["Models&lt;br/&gt;(Bedrock, OpenAI,&lt;br/&gt;Gemini, LiteLLM)"]
+        TOOLS["Tools&lt;br/&gt;(Gateway, MCP, Browser,&lt;br/&gt;Code Interpreter)"]
+        SKILLS["Skills&lt;br/&gt;(AWS catalog, Git, S3)"]
+    end
+
+    BACC -.-&gt;|"provisions harness"| AC
+    BACKEND --&gt;|"InvokeHarness&lt;br/&gt;(harnessArn + sessionId)"| AC
+    AC --&gt; FM
+    AC --&gt; TOOLS
+    AC --&gt; SKILLS
+
+    classDef app fill:#E8F2FF,stroke:#2878C8,color:#0D47A1,stroke-width:2px
+    classDef control fill:#FFF3E0,stroke:#D84315,color:#BF360C,stroke-width:1.5px
+    classDef data fill:#FFFFFF,stroke:#2E7D32,color:#1B5E20,stroke-width:2px
+    classDef ext fill:#ECEFF1,stroke:#78909C,color:#263238,stroke-width:1.5px
+
+    class BACKEND app
+    class BACC control
+    class AC data
+    class FM,TOOLS,SKILLS ext
+
+    style CP fill:#FFF8E1,stroke:#F28C38,stroke-width:1.5px
+    style DP fill:#E8F5E9,stroke:#2E7D32,stroke-width:1.5px
+    style EXT fill:transparent,stroke:none
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</section>
+<section id="u.3-updated-architecture-patterns-3-divisions-9-patterns" class="level3">
+<h3 class="anchored" data-anchor-id="u.3-updated-architecture-patterns-3-divisions-9-patterns">U.3 Updated Architecture Patterns (3 Divisions, 9 Patterns)</h3>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TB
+    ROOT["Which Architecture?&lt;br/&gt;3 Divisions, 9 Patterns"]
+
+    D1["Division 1: LLM App Patterns&lt;br/&gt;Direct Model Calls"]
+    D2["Division 2: Managed Agentic&lt;br/&gt;Bedrock Agents"]
+    D3["Division 3: Custom Agentic&lt;br/&gt;AgentCore"]
+
+    P31["III.3.1 AgentCore Runtime&lt;br/&gt;invoke-agent-runtime&lt;br/&gt;(your code, your loop)"]
+    P32["🆕 III.3.2 AgentCore Harness&lt;br/&gt;invoke-harness&lt;br/&gt;(your config, AWS loop)"]
+
+    ROOT --&gt; D1
+    ROOT --&gt; D2
+    ROOT --&gt; D3
+
+    D3 --&gt;|"Pattern 3.1"| P31
+    D3 --&gt;|"Pattern 3.2"| P32
+    P32 -.-&gt;|"export to Strands code&lt;br/&gt;when config isn't enough"| P31
+
+    classDef new fill:#E8F5E9,stroke:#2E7D32,color:#000000,stroke-width:2px
+    class P32 new
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</section>
+<section id="iii.3.2-agentcore-harness-config-defined-agent" class="level3">
+<h3 class="anchored" data-anchor-id="iii.3.2-agentcore-harness-config-defined-agent">III.3.2) AgentCore Harness (Config-defined Agent)</h3>
+<p><strong>When to use</strong></p>
+<ul>
+<li>You want a production-grade agent quickly, without writing orchestration code or building a container</li>
+<li>You want model freedom: switch providers per invocation, even mid-session, without losing context</li>
+<li>You may need custom orchestration later. The harness can be <strong>exported to Strands code</strong> that runs on AgentCore Runtime, so you don’t have to rebuild.</li>
+</ul>
+<pre><code>User
+  → bedrock-agentcore.InvokeHarness
+       ├─ Managed agent loop (Strands-powered)
+       ├─ Model: Bedrock / OpenAI / Gemini / LiteLLM (switchable per call)
+       ├─ Tools: Gateway, MCP servers, Browser, Code Interpreter
+       ├─ Skills: AWS skills catalog, Git, S3
+       ├─ Filesystem + shell in an isolated microVM
+       └─ Streaming output
+  → UI</code></pre>
+<ul>
+<li><strong>Control:</strong> <code>bedrock-agentcore-control</code> → create the harness and its versions/endpoints</li>
+<li><strong>Run:</strong> <code>bedrock-agentcore</code> → <code>InvokeHarness</code> (session-based)</li>
+</ul>
+<p><strong>State lives in:</strong></p>
+<ul>
+<li><strong>Stateful by default.</strong> Each session gets its own microVM. Short-term and long-term memory, plus files, can persist across sessions, even after the microVM is replaced.</li>
+</ul>
+<p><strong>Key characteristics</strong></p>
+<ul>
+<li><strong>Per-invocation overrides:</strong> model, tools, skills, system prompt, <code>maxIterations</code>, <code>maxTokens</code> and timeout can be overridden per call</li>
+<li><strong>Safe rollouts:</strong> immutable versions and named endpoints; roll back by pointing an endpoint to an earlier version</li>
+<li><strong>Pipelines:</strong> can be invoked as an <code>InvokeHarness</code> state in AWS Step Functions</li>
+<li><strong>Pricing:</strong> no separate harness charge; you pay for the underlying AgentCore capabilities you use</li>
+</ul>
+<section id="create-invoke-a-harness-representational" class="level4">
+<h4 class="anchored" data-anchor-id="create-invoke-a-harness-representational">Create &amp; Invoke a Harness (representational)</h4>
+<p>Create a harness (control plane)</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb50"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb50-1"><a href="#cb50-1" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-agentcore-control create-harness <span class="dt">\</span></span>
+<span id="cb50-2"><a href="#cb50-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--harness-name</span> ops_assistant <span class="dt">\</span></span>
+<span id="cb50-3"><a href="#cb50-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--execution-role-arn</span> arn:aws:iam::<span class="op">&lt;</span>ACCOUNT_ID<span class="op">&gt;</span>:role/HarnessExecutionRole <span class="dt">\</span></span>
+<span id="cb50-4"><a href="#cb50-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Poll until status is READY</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb51"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-agentcore-control get-harness <span class="dt">\</span></span>
+<span id="cb51-2"><a href="#cb51-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--harness-id</span> <span class="op">&lt;</span>HARNESS_ID<span class="op">&gt;</span> <span class="dt">\</span></span>
+<span id="cb51-3"><a href="#cb51-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Invoke the harness (data plane, streamed — Python)</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb52"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb52-1"><a href="#cb52-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> boto3, uuid</span>
+<span id="cb52-2"><a href="#cb52-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb52-3"><a href="#cb52-3" aria-hidden="true" tabindex="-1"></a>client <span class="op">=</span> boto3.client(<span class="st">"bedrock-agentcore"</span>, region_name<span class="op">=</span><span class="st">"us-east-1"</span>)</span>
+<span id="cb52-4"><a href="#cb52-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb52-5"><a href="#cb52-5" aria-hidden="true" tabindex="-1"></a>response <span class="op">=</span> client.invoke_harness(</span>
+<span id="cb52-6"><a href="#cb52-6" aria-hidden="true" tabindex="-1"></a>    harnessArn<span class="op">=</span><span class="st">"arn:aws:bedrock-agentcore:us-east-1:&lt;ACCOUNT_ID&gt;:harness/&lt;HARNESS_ID&gt;"</span>,</span>
+<span id="cb52-7"><a href="#cb52-7" aria-hidden="true" tabindex="-1"></a>    runtimeSessionId<span class="op">=</span><span class="bu">str</span>(uuid.uuid4()) <span class="op">+</span> <span class="st">"-session"</span>,   <span class="co"># min 33 chars; reuse to continue the conversation</span></span>
+<span id="cb52-8"><a href="#cb52-8" aria-hidden="true" tabindex="-1"></a>    messages<span class="op">=</span>[{<span class="st">"role"</span>: <span class="st">"user"</span>, <span class="st">"content"</span>: [{<span class="st">"text"</span>: <span class="st">"Summarize yesterday's on-call incident."</span>}]}],</span>
+<span id="cb52-9"><a href="#cb52-9" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb52-10"><a href="#cb52-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb52-11"><a href="#cb52-11" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> event <span class="kw">in</span> response[<span class="st">"stream"</span>]:</span>
+<span id="cb52-12"><a href="#cb52-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="st">"contentBlockDelta"</span> <span class="kw">in</span> event:</span>
+<span id="cb52-13"><a href="#cb52-13" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(event[<span class="st">"contentBlockDelta"</span>][<span class="st">"delta"</span>].get(<span class="st">"text"</span>, <span class="st">""</span>), end<span class="op">=</span><span class="st">""</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Or, the AgentCore CLI way</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb53"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a><span class="ex">agentcore</span> create <span class="at">--name</span> OpsAssistant</span>
+<span id="cb53-2"><a href="#cb53-2" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> OpsAssistant</span>
+<span id="cb53-3"><a href="#cb53-3" aria-hidden="true" tabindex="-1"></a><span class="ex">agentcore</span> deploy</span>
+<span id="cb53-4"><a href="#cb53-4" aria-hidden="true" tabindex="-1"></a><span class="ex">agentcore</span> invoke <span class="at">--harness</span> OpsAssistant <span class="at">--session-id</span> <span class="st">"</span><span class="va">$(</span><span class="fu">uuidgen</span><span class="va">)</span><span class="st">"</span> <span class="at">--prompt</span> <span class="st">"hello"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+</section>
+<section id="u.4-bedrock-agents-vs-agentcore-harness-vs-agentcore-runtime" class="level3">
+<h3 class="anchored" data-anchor-id="u.4-bedrock-agents-vs-agentcore-harness-vs-agentcore-runtime">U.4 Bedrock Agents vs AgentCore Harness vs AgentCore Runtime</h3>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Aspect</th>
+<th>Bedrock Agents (III.2.2)</th>
+<th>AgentCore Harness (III.3.2)</th>
+<th>AgentCore Runtime (III.3.1)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Who writes the loop?</td>
+<td>AWS</td>
+<td>AWS (Strands-powered)</td>
+<td>You</td>
+</tr>
+<tr class="even">
+<td>How you define the agent</td>
+<td>Instructions + action groups</td>
+<td>Config: model, prompt, tools, skills</td>
+<td>Your code (any framework)</td>
+</tr>
+<tr class="odd">
+<td>Model choice</td>
+<td>Bedrock models</td>
+<td>Bedrock, OpenAI, Gemini, LiteLLM</td>
+<td>Any</td>
+</tr>
+<tr class="even">
+<td>Tools</td>
+<td>Action groups (OpenAPI/Lambda)</td>
+<td>Gateway, MCP, Browser, Code Interpreter, Skills</td>
+<td>Anything you code</td>
+</tr>
+<tr class="odd">
+<td>Execution env</td>
+<td>Managed</td>
+<td>Isolated microVM + filesystem + shell</td>
+<td>Isolated microVM (your container/code)</td>
+</tr>
+<tr class="even">
+<td>Escape hatch</td>
+<td>Rebuild elsewhere</td>
+<td>Export to Strands code → Runtime</td>
+<td>N/A</td>
+</tr>
+<tr class="odd">
+<td>Data-plane call</td>
+<td><code>invoke-agent</code></td>
+<td><code>InvokeHarness</code></td>
+<td><code>invoke-agent-runtime</code></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="u.5-updated-summary-row" class="level3">
+<h3 class="anchored" data-anchor-id="u.5-updated-summary-row">U.5 Updated Summary Row</h3>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Custom Managed 🧠 App Pattern</th>
+<th>API</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Custom AgentCore</td>
+<td><code>bedrock-agentcore.invoke-agent-runtime</code></td>
+</tr>
+<tr class="even">
+<td>🆕 Config-defined AgentCore Harness</td>
+<td><code>bedrock-agentcore.InvokeHarness</code></td>
+</tr>
+</tbody>
+</table>
+<hr>
+</section>
+<section id="u.6-verdict-is-agentcore-runtime-no-longer-useful" class="level3">
+<h3 class="anchored" data-anchor-id="u.6-verdict-is-agentcore-runtime-no-longer-useful">U.6 Verdict: Is AgentCore Runtime No Longer Useful?</h3>
+<p><strong>No.</strong> Harness does not replace Runtime. It is built <strong>on top of</strong> it.</p>
+<ul>
+<li>Every Harness session runs on an isolated microVM <strong>backed by AgentCore Runtime</strong>.</li>
+<li>When config is not enough, Harness <strong>exports to Strands code that runs on AgentCore Runtime</strong>.</li>
+</ul>
+<p>So Runtime is not going away. Harness simply means you no longer have to write the agent loop yourself.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    H["AgentCore Harness&lt;br/&gt;Config-defined&lt;br/&gt;AWS runs the loop"]
+    R["AgentCore Runtime&lt;br/&gt;Code-defined&lt;br/&gt;You run the loop"]
+    INFRA["Shared foundation&lt;br/&gt;microVM · Identity · Memory ·&lt;br/&gt;Gateway · Observability"]
+
+    H --&gt;|"export to Strands code&lt;br/&gt;when config isn't enough"| R
+    H -.-&gt;|"runs on"| INFRA
+    R -.-&gt;|"runs on"| INFRA
+
+    classDef harness fill:#E8F5E9,stroke:#2E7D32,color:#000000,stroke-width:2px
+    classDef runtime fill:#E3F2FD,stroke:#1F6FB5,color:#000000,stroke-width:2px
+    classDef infra fill:#ECEFF1,stroke:#78909C,color:#000000,stroke-width:1.5px
+
+    class H harness
+    class R runtime
+    class INFRA infra
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p><strong>Choose Harness when:</strong></p>
+<ul>
+<li>A standard loop is enough: reason → call tool → observe → respond</li>
+<li>You want model switching, skills and tools through config</li>
+<li>Speed to production matters more than control over the loop</li>
+</ul>
+<p><strong>Stay on (or move to) Runtime when:</strong></p>
+<ul>
+<li>You need custom orchestration: multi-agent graphs, supervisor/sub-agents, human-in-the-loop checkpoints, or deterministic branching</li>
+<li>You already have agents built in LangGraph, CrewAI, LlamaIndex or custom code</li>
+<li>You need your own protocol or server code inside the container (e.g., hosting an MCP or A2A server)</li>
+<li>You need fine-grained control over prompts, retries, context trimming, or state handling inside the loop</li>
+</ul>
+<p><strong>One-line rule:</strong></p>
+<blockquote class="blockquote">
+<p><strong>Start with Harness. Move to Runtime when you need to own the loop.</strong></p>
+</blockquote>
+<hr>
+</section>
+<section id="u.7-verdict-is-the-original-managed-bedrock-agent-runtime-still-useful" class="level3">
+<h3 class="anchored" data-anchor-id="u.7-verdict-is-the-original-managed-bedrock-agent-runtime-still-useful">U.7 Verdict: Is the Original Managed <code>bedrock-agent-runtime</code> Still Useful?</h3>
+<p><strong>Short answer: the <em>agent</em> part is legacy now; the <em>RAG</em> part still applies.</strong></p>
+<p>Amazon Bedrock Agents (launched Nov 2023) is now <strong>Bedrock Agents Classic</strong>, in <strong>maintenance mode</strong> since <strong>30 Jul 2026</strong>:</p>
+<ul>
+<li>Closed to new customers. Accounts without recent Agents usage get <code>AccessDeniedException</code> on <code>CreateAgent</code> / <code>InvokeInlineAgent</code></li>
+<li>No new features, and the model catalogue is frozen (models added to Bedrock later are not available to Classic agents)</li>
+<li>Existing agents keep running. AWS has announced <strong>no end-of-life date</strong></li>
+<li>AWS recommends migrating to <strong>AgentCore Harness</strong>, or to <strong>AgentCore Runtime</strong> for custom orchestration</li>
+</ul>
+<p>But <code>bedrock-agent-runtime</code> is more than <code>invoke-agent</code>:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>API on <code>bedrock-agent-runtime</code></th>
+<th>Status</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>invoke-agent</code> / <code>invoke-inline-agent</code> (III.2.2, III.2.3)</td>
+<td>Agents Classic, maintenance mode</td>
+<td>⚠️ Legacy. Don’t start new builds</td>
+</tr>
+<tr class="even">
+<td><code>retrieve</code> (III.1.3)</td>
+<td>Knowledge Bases, not affected</td>
+<td>✅ Still valid</td>
+</tr>
+<tr class="odd">
+<td><code>retrieve-and-generate</code> (III.2.1)</td>
+<td>Knowledge Bases, not affected</td>
+<td>✅ Still valid</td>
+</tr>
+<tr class="even">
+<td><code>invoke-flow</code> (III.2.4)</td>
+<td>Not covered in the AWS maintenance notice</td>
+<td>ℹ️ Check current AWS docs before adopting</td>
+</tr>
+</tbody>
+</table>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    AR["bedrock-agent-runtime"]
+
+    AG["invoke-agent&lt;br/&gt;(Agents Classic)"]
+    KB["retrieve /&lt;br/&gt;retrieve-and-generate&lt;br/&gt;(Knowledge Bases)"]
+
+    H["AgentCore Harness&lt;br/&gt;(recommended path)"]
+    R["AgentCore Runtime&lt;br/&gt;(custom orchestration)"]
+
+    AR --&gt; AG
+    AR --&gt; KB
+    AG -.-&gt;|"migrate"| H
+    AG -.-&gt;|"migrate"| R
+
+    classDef legacy fill:#FFEBEE,stroke:#C62828,color:#000000,stroke-width:2px
+    classDef valid fill:#E8F5E9,stroke:#2E7D32,color:#000000,stroke-width:2px
+    classDef new fill:#E3F2FD,stroke:#1F6FB5,color:#000000,stroke-width:2px
+
+    class AG legacy
+    class KB valid
+    class H,R new
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p><strong>What this means for this blog’s patterns:</strong></p>
+<ul>
+<li><strong>III.2.2 Managed Agentic RAG</strong> and <strong>III.2.3 Agents + MCP Tools:</strong> treat as legacy. For new builds, use <strong>III.3.2 AgentCore Harness</strong>. It covers what Classic did: action groups become MCP tools through the Gateway, Knowledge Bases are connected through the Gateway, inline tools handle return-of-control, and Guardrails are enforced at the Gateway.</li>
+<li><strong>III.1.3 Self-orchestrated RAG</strong> and <strong>III.2.1 Managed RAG:</strong> still valid. Knowledge Bases are not affected.</li>
+</ul>
+<p><strong>One-line rule:</strong></p>
+<blockquote class="blockquote">
+<p><strong>Keep <code>bedrock-agent-runtime</code> for Knowledge Base retrieval; for agents, move to AgentCore.</strong></p>
+</blockquote>
+<hr>
+</section>
+<section id="authors-updated-note" class="level3">
+<h3 class="anchored" data-anchor-id="authors-updated-note">Author’s Updated Note</h3>
+<ul>
+<li>In the original conclusion I said: <em>for all things Agentic AI, follow AgentCore</em>. That still holds, with one refinement.</li>
+<li><strong>Start with AgentCore Harness. Move to AgentCore Runtime only when config is not enough.</strong></li>
+<li>AWS now manages both the infrastructure and the loop. You keep control of the model, tools, and skills.</li>
+</ul>
+<p><strong>Sources (Update):</strong> AWS Docs: AgentCore harness, Harness Get Started, InvokeHarness API Reference, Step Functions InvokeHarness integration; AWS What’s New: AgentCore harness GA (Jun 2026); aws/agent-toolkit-for-aws: agentcore-harness.md</p>
 
 
+</section>
+</section>
 
 </main> <!-- /main -->
 <script id="quarto-html-after-body" type="application/javascript">
