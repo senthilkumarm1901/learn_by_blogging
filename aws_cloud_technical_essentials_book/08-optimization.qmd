@@ -33,59 +33,174 @@ format:
 ## 8.2 Automatically use a Second Server in a different availability zone
 
 ```{mermaid}
-flowchart TD
-  client((Client))
-  alb[Application Load Balancer]
-  tg[Target Group]
+flowchart TB
+    CLIENT["Client"]
+    ALB["Application Load Balancer"]
+    TG["Target Group"]
 
-  subgraph AZ1[AZ1]
-    s1[Server 1]
-  end
+    subgraph AZ1["Availability Zone 1"]
+        S1["Server 1<br/>Unhealthy"]
+    end
 
-  subgraph AZ2[AZ2]
-    s2[Server 2]
-    s3[Server 3]
-  end
+    subgraph AZ2["Availability Zone 2"]
+        direction LR
+        S2["Server 2<br/>Healthy"]
+        S3["Server 3<br/>Healthy"]
+    end
 
-  hc{{Health checks}}
-  s1bad((Server 1<br>unhealthy))
+    HC["ALB Health Checks"]
 
-  client -->|HTTP/HTTPS| alb
-  alb -->|forwards| tg
+    CLIENT -->|"HTTP / HTTPS"| ALB
+    ALB -->|"Forward request"| TG
 
-  tg -->|if server1 healthy| s1
-  tg -->|if server1 unhealthy| s2
-  tg -->|if server1 unhealthy| s3
+    TG -->|"Healthy target"| S2
+    TG -->|"Healthy target"| S3
 
-  alb -.->|periodic| hc
-  hc -.-> s1
-  hc -.-> s2
-  hc -.-> s3
+    ALB -.->|"Periodic checks"| HC
+    HC -.-> S1
+    HC -.-> S2
+    HC -.-> S3
 
-  s1 -.->|fails checks| s1bad
-  s1bad -.->|removed from rotation| tg
+    S1 -.->|"Fails health checks"| HC
+
+    classDef client fill:#E8F2FF,stroke:#2878C8,color:#000,stroke-width:2px
+    classDef alb fill:#F3E5F5,stroke:#7B2CBF,color:#000,stroke-width:2px
+    classDef target fill:#FFF8E1,stroke:#D4A017,color:#000,stroke-width:2px
+    classDef healthy fill:#EAF4E3,stroke:#6A9F40,color:#000,stroke-width:2px
+    classDef unhealthy fill:#FFEBEE,stroke:#D9534F,color:#000,stroke-width:2px
+    classDef health fill:#FFFFFF,stroke:#888,color:#000,stroke-width:1px
+
+    class CLIENT client
+    class ALB alb
+    class TG target
+    class S2,S3 healthy
+    class S1 unhealthy
+    class HC health
+
+    style AZ1 fill:#FFFFFF,stroke:#5B9BD5,stroke-dasharray:5 5
+    style AZ2 fill:#FFFFFF,stroke:#5B9BD5,stroke-dasharray:5 5
 ```
 
 ## 8.3 Types of High Availability Architecture
 
-![](./images/active-active-arch.png)
+### Active-Active
+
+In an **Active-Active architecture**, multiple nodes simultaneously serve requests.
+
+A load balancer distributes incoming traffic across healthy nodes.
+```{mermaid}
+flowchart LR
+    subgraph CLIENTS["Clients"]
+        direction TB
+        C1["Client 1"]
+        C2["Client 2"]
+        C3["Client 3"]
+        C4["Client 4"]
+    end
+
+    ALB["Application<br/>Load Balancer"]
+
+    subgraph HA["Active-Active HA Cluster"]
+        direction TB
+
+        ACTIVE1["Active Node 1<br/>Serving Traffic"]
+        ACTIVE2["Active Node 2<br/>Serving Traffic"]
+    end
+
+    C1 --> ALB
+    C2 --> ALB
+    C3 --> ALB
+    C4 --> ALB
+
+    ALB -->|"Distributes traffic"| ACTIVE1
+    ALB -->|"Distributes traffic"| ACTIVE2
+
+    classDef client fill:#E8F2FF,stroke:#2878C8,color:#000000,stroke-width:1px
+    classDef alb fill:#F3E5F5,stroke:#7B2CBF,color:#000000,stroke-width:2px
+    classDef active fill:#EAF4E3,stroke:#6A9F40,color:#000000,stroke-width:2px
+
+    class C1,C2,C3,C4 client
+    class ALB alb
+    class ACTIVE1,ACTIVE2 active
+
+    style CLIENTS fill:#FFFFFF,stroke:#999999,stroke-dasharray:5 5
+    style HA fill:#FFFFFF,stroke:#5B9BD5,stroke-width:2px
+```
+
 
 > * Active-active clusters rely on a dedicated load balancer for routing or distributing traffic across all participating nodes. 
 > * The manner by which a load balancer distributes traffic depends on the specific load balancing algorithm used. 
 > * For instance, some load balancers distribute traffic using Round-Robin, Weighted Round Robin or Random algorithm.
 
-![](./images/active-passive-arch.png)
+**Key characteristics:**
+
+- Both nodes actively process requests.
+- The load balancer distributes traffic across healthy nodes.
+- If one node fails, the remaining healthy node can continue serving traffic.
+- Available compute capacity is used during normal operation.
+- Requires sufficient remaining capacity to handle traffic after a failure.
+
+**AWS examples:** Application Load Balancer with EC2 instances across multiple Availability Zones, Amazon ECS services, and Amazon EKS workloads.
+
+### Active-Passive
+
+In an **Active-Passive architecture**, one node handles all incoming requests while another remains on standby.
+
+If the active node fails, the passive node takes over.
+
+```{mermaid}
+flowchart LR
+    subgraph CLIENTS["Clients"]
+        direction TB
+        C1["Client 1"]
+        C2["Client 2"]
+        C3["Client 3"]
+        C4["Client 4"]
+    end
+
+    subgraph HA["Active-Passive HA Cluster"]
+        direction LR
+
+        ACTIVE["Active Node<br/>Serving Traffic"]
+        PASSIVE["Passive Node<br/>Standby"]
+    end
+
+    C1 --> ACTIVE
+    C2 --> ACTIVE
+    C3 --> ACTIVE
+    C4 --> ACTIVE
+
+    ACTIVE -.->|"State synchronization"| PASSIVE
+    PASSIVE -.->|"Takes over on failure"| ACTIVE
+
+    classDef client fill:#E8F2FF,stroke:#2878C8,color:#000000,stroke-width:1px
+    classDef active fill:#EAF4E3,stroke:#6A9F40,color:#000000,stroke-width:2px
+    classDef passive fill:#FFF3E0,stroke:#C77727,color:#000000,stroke-width:2px
+
+    class C1,C2,C3,C4 client
+    class ACTIVE active
+    class PASSIVE passive
+
+    style CLIENTS fill:#FFFFFF,stroke:#999999,stroke-dasharray:5 5
+    style HA fill:#FFFFFF,stroke:#5B9BD5,stroke-width:2px
+```
+
+**Key characteristics:**
+
+- Only one node actively serves traffic.
+- The passive node remains available for failover.
+- Failover requires detecting failure and redirecting traffic.
+- Standby capacity may be underutilized during normal operation.
+- Suitable when availability is important but simultaneous processing across nodes is unnecessary.
+
+**AWS examples:** Amazon RDS Multi-AZ DB instance deployments and active-passive architectures using Amazon Route 53 failover routing.
 
 > * Active-passive setups are common in disaster recovery (DR) strategies. 
 > * In some DR strategies, the passive node is set up in a separate geographical location and 
 > * then brought into play once the active node becomes incapacitated
->
-> * **Why stateful apps often use active-passive:** stateful systems keep session or application state on a single node, so routing every request to the same active node avoids state synchronization complexity and consistency issues. The passive node is kept on standby and is only activated after the active node fails.
-> * **Why stateless apps often use active-active:** stateless systems do not retain client session state on any individual server, so any active node can safely serve any request. This allows traffic to be distributed across multiple active nodes and enables true horizontal scaling without session affinity.
->
-> Stateful apps need a single primary node for consistent state, while stateless apps can use all nodes concurrently because they do not depend on per-node session data.
 
-Source for the images and above content: [An article on High Availability Architectures](https://www.jscape.com/blog/active-active-vs-active-passive-high-availability-cluster)
+
+### Stateless vs Stateful Applications
 
 ```{mermaid}
 flowchart TD
@@ -102,6 +217,13 @@ flowchart TD
   AP --> P1
   AA --> P2 
 ```
+
+> * **Why stateful apps often use active-passive:** stateful systems keep session or application state on a single node, so routing every request to the same active node avoids state synchronization complexity and consistency issues. The passive node is kept on standby and is only activated after the active node fails.
+> * **Why stateless apps often use active-active:** stateless systems do not retain client session state on any individual server, so any active node can safely serve any request. This allows traffic to be distributed across multiple active nodes and enables true horizontal scaling without session affinity.
+>
+> Stateful apps need a single primary node for consistent state, while stateless apps can use all nodes concurrently because they do not depend on per-node session data.
+
+
 ---
 
 ## 8.4 Route Traffic with Amazon Elastic Load Balancing
@@ -164,7 +286,38 @@ def check_cache():
 
 *   Point the load balancer’s health check path to that endpoint so the load balancer can decide whether a target should receive traffic. [\[docs.aws.amazon.com\]](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html)
 
-![](./images/EC2_monitor_health_via_ELB.png)
+**How ELB does Health Checks**
+
+```{mermaid}
+flowchart LR
+    subgraph ELB["Elastic Load Balancer"]
+        HC["Health Check<br/>GET /monitor.php<br/>Expect HTTP 200 OK"]
+    end
+
+    subgraph EC2["Amazon EC2"]
+        MON["/monitor.php"]
+        LS["1. Check local storage"]
+        DB["2. Call database"]
+        API["3. Call remote API"]
+        RESULT{"All checks successful?"}
+
+        MON --> LS --> DB --> API --> RESULT
+    end
+
+    HC -->|"Health check request"| MON
+    RESULT -->|"Yes"| OK["200 OK"]
+    RESULT -->|"No"| FAIL["503 Service Unavailable"]
+
+    OK -->|"Healthy"| HC
+    FAIL -->|"Unhealthy"| HC
+
+    style ELB fill:#f5f0ff,stroke:#8a2be2,stroke-width:2px
+    style EC2 fill:#fff5eb,stroke:#ff8800,stroke-width:2px
+    style HC fill:#ffffff,stroke:#8a2be2
+    style MON fill:#ffffff,stroke:#ff8800
+    style OK fill:#d5f5e3,stroke:#27ae60
+    style FAIL fill:#fadbd8,stroke:#c0392b
+```
 
 *   New instances start receiving traffic **only after they pass** the load balancer health checks; load balancer routes traffic only to **healthy** targets (with specific edge cases if all are unhealthy). [\[docs.aws.amazon.com\]](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html), [\[docs.aws.amazon.com\]](https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-health-checks.html)
 *   If the load balancer determines an instance is unhealthy, **traffic is stopped** to that instance, and **EC2 Auto Scaling can replace** unhealthy instances when it receives an unhealthy notification (ELB is one of the supported notification sources). [\[docs.aws.amazon.com\]](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html), [\[docs.aws.amazon.com\]](https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-health-checks.html)
@@ -174,11 +327,126 @@ def check_cache():
 ### 8.4.4 ELB COMPONENTS
 
 
-![](./images/components_of_ELB.png)
+```{mermaid}
+flowchart LR
+    CLIENT["Client"]
 
-- Listeners: The client connects to the listener. This is often referred to as client-side. To define a listener, a port must be provided as well as the protocol, depending on the load balancer type. There can be many listeners for a single load balancer.
-- Target groups: The backend servers or resources are grouped into a target group. A target group defines the set of targets (such as EC2 instances, IP addresses, or Lambda functions), the protocol and port for routing to them, and the health check settings that determine which targets are eligible to receive traffic.
-- Rules: To associate a target group to a listener, a rule must be used. Rules are made up of a condition that can be the source IP address of the client and a condition to decide which target group to send the traffic to.
+    subgraph ELB["Application Load Balancer"]
+        direction TB
+        subgraph LISTENER["Listener"]
+            RULE["Routing Rule"]
+        end
+    end
+
+    subgraph TG["Target Group"]
+        direction TB
+
+        EC2A["EC2 Instance 1<br/>Healthy"]
+        EC2B["EC2 Instance 2<br/>Healthy"]
+
+        HC["Health Checks"]
+
+        HC ~~~ EC2A ~~~ EC2B
+    end
+
+    ASG["EC2 Auto Scaling Group<br/>Maintains Desired Capacity"]
+
+    CLIENT -->|"HTTP / HTTPS"| RULE
+
+    RULE -->|"Forward"| TG
+
+    %%TG --> EC2A
+    %%TG --> EC2B
+
+    HC -.->|"Monitors"| EC2A
+    HC -.->|"Monitors"| EC2B
+
+    TG -.->|"Health status used by ASG"| ASG
+
+    ASG -.->|"Replaces unhealthy instances"| TG
+
+    classDef client fill:#E8F2FF,stroke:#2878C8,color:#000000
+    classDef rule fill:#EAF4E3,stroke:#6A9F40,color:#000000,stroke-width:2px
+    classDef target fill:#F3E5F5,stroke:#7B2CBF,color:#000000,stroke-width:2px
+    classDef health fill:#E0F7FA,stroke:#0097A7,color:#000000,stroke-width:2px
+    classDef scaling fill:#FFF3E0,stroke:#C77727,color:#000000,stroke-width:2px
+
+    class CLIENT client
+    class RULE rule
+    class EC2A,EC2B target
+    class HC health
+    class ASG scaling
+
+    style ELB fill:#FFFFFF,stroke:#7B2CBF,stroke-width:2px
+    style LISTENER fill:#FFFFFF,stroke:#333333
+    style TG fill:#FFFFFF,stroke:#333333,stroke-dasharray:5 5
+```
+
+- **Listeners**: The client connects to the listener. This is often referred to as client-side. To define a listener, a port must be provided as well as the protocol, depending on the load balancer type. There can be many listeners for a single load balancer.
+- **Target groups**: The backend servers or resources are grouped into a target group. A target group defines the set of targets (such as EC2 instances, IP addresses, or Lambda functions), the protocol and port for routing to them, and the health check settings that determine which targets are eligible to receive traffic.
+- **Rules**: To associate a target group to a listener, a rule must be used. Rules are made up of a condition that can be the source IP address of the client and a condition to decide which target group to send the traffic to.
+
+**Another way to visualize the ELB Components (with Auto Scaling integration)**
+
+```{mermaid}
+flowchart LR
+    CLIENT["Client"]
+
+    subgraph ELB["Elastic Load Balancing"]
+        ALB["Application Load Balancer<br/>Listener + Routing Rules"]
+        TG["Target Group<br/>Registered Targets + Health Checks"]
+    end
+
+    subgraph ASG["Amazon EC2 Auto Scaling"]
+        SCALE["Auto Scaling Group<br/>Desired Capacity + Replacement"]
+    end
+
+    EC2["EC2 Instances"]
+
+    CLIENT --> ALB
+    ALB -->|"Forward requests"| TG
+    TG -->|"Route to healthy targets"| EC2
+
+    TG -.->|"Health status, if enabled"| SCALE
+    SCALE -->|"Launch / Replace instances"| EC2
+    SCALE -.->|"Register / Deregister instances"| TG
+
+    classDef client fill:#E8F2FF,stroke:#2878C8,color:#000
+    classDef alb fill:#F3E5F5,stroke:#7B2CBF,color:#000,stroke-width:2px
+    classDef target fill:#E0F7FA,stroke:#0097A7,color:#000,stroke-width:2px
+    classDef scaling fill:#FFF3E0,stroke:#C77727,color:#000,stroke-width:2px
+
+    class CLIENT client
+    class ALB alb
+    class TG target
+    class SCALE scaling
+
+    style ELB fill:#FFFFFF,stroke:#7B2CBF,stroke-width:2px
+    style ASG fill:#FFFFFF,stroke:#C77727,stroke-width:2px
+```
+
+#### ELB and Auto Scaling Integration  
+
+The **ELB service** integrates seamlessly with **EC2 Auto Scaling**. As soon as a new EC2 instance is added to or removed from the EC2 Auto Scaling group, ELB is notified. However, before it can send traffic to a new EC2 instance, it needs to validate that the application running on that EC2 instance is available.  
+
+```{mermaid}
+flowchart LR
+  alb[Application Load Balancer]
+  tg[Target Group]
+  ec2[EC2 Instance]
+  asg[EC2 Auto Scaling Group]
+
+  alb -->|routes traffic| tg
+  tg -->|forwards to| ec2
+  alb -->|sends unhealthy notification| asg
+  asg -->|replaces unhealthy instance| ec2
+```
+
+This validation is done via the **health checks feature of ELB**. Monitoring is an important part of load balancers, as it should route traffic to only healthy EC2 instances. That’s why ELB supports two types of health checks:  
+
+- **TCP Health Check**: Establishing a connection to a backend EC2 instance using TCP, and marking the instance as available if that connection is successful.  
+- **HTTP/HTTPS Health Check**: Making an HTTP or HTTPS request to a webpage that you specify, and validating that an HTTP response code is returned.  
+
 
 ```bash
 aws elbv2 create-target-group \
@@ -282,31 +550,6 @@ But this doesn’t really solve the problem.
   - Active-active + stateless apps = **true scalability**.  
   - Much more efficient compared to active-passive systems.  
 
-
-### 8.7.3 **Integrate ELB with EC2 Auto Scaling**
-
-#### ELB and Auto Scaling Integration  
-
-The **ELB service** integrates seamlessly with **EC2 Auto Scaling**. As soon as a new EC2 instance is added to or removed from the EC2 Auto Scaling group, ELB is notified. However, before it can send traffic to a new EC2 instance, it needs to validate that the application running on that EC2 instance is available.  
-
-```{mermaid}
-flowchart LR
-  alb[Application Load Balancer]
-  tg[Target Group]
-  ec2[EC2 Instance]
-  asg[EC2 Auto Scaling Group]
-
-  alb -->|routes traffic| tg
-  tg -->|forwards to| ec2
-  alb -->|sends unhealthy notification| asg
-  asg -->|replaces unhealthy instance| ec2
-```
-
-This validation is done via the **health checks feature of ELB**. Monitoring is an important part of load balancers, as it should route traffic to only healthy EC2 instances. That’s why ELB supports two types of health checks:  
-
-- **TCP Health Check**: Establishing a connection to a backend EC2 instance using TCP, and marking the instance as available if that connection is successful.  
-- **HTTP/HTTPS Health Check**: Making an HTTP or HTTPS request to a webpage that you specify, and validating that an HTTP response code is returned.  
-
 ---
 
 #### Traditional Scaling vs Auto Scaling  
@@ -329,157 +572,352 @@ This validation is done via the **health checks feature of ELB**. Monitoring is 
 
 
 ### 8.7.4 **Using Amazon EC2 Auto Scaling**
-The EC2 Auto Scaling service works to add or remove capacity to keep a steady and predictable performance at the lowest possible cost. By adjusting the capacity to exactly what your application uses, you only pay for what your application needs. And even with applications that have steady usage, EC2 Auto Scaling can help with fleet management. If there is an issue with an EC2 instance, EC2 Auto Scaling can automatically replace that instance. This means that EC2 Auto Scaling helps both to scale your infrastructure and ensure high availability. 
+- The EC2 Auto Scaling service works to add or remove capacity to keep a steady and predictable performance at the lowest possible cost. 
+- By adjusting the capacity to exactly what your application uses, you only pay for what your application needs. 
+- And even with applications that have steady usage, EC2 Auto Scaling can help with fleet management. 
+- If there is an issue with an EC2 instance, EC2 Auto Scaling can automatically replace that instance. 
 
-## 8.8 **Configure EC2 Auto Scaling Components**
-There are three main components to EC2 Auto Scaling.
+> * Thus EC2 Auto Scaling scales the infrastructure and ensure high availability. 
 
-> 1. **Launch template or configuration**: 
-  - *What resource* should be automatically scaled?
-  - A configuration of parameters are used to create a EC2 instance
-    - AMI 
-    - Security Group associated with the EC2 Instance
-    - EC2 Instance Type
-    - Additional EBS Volumes 
-    - more
+## 8.8 Configure EC2 Auto Scaling Components
 
-- All of these information are needed by `EC2 Auto Scaling` to create the EC2 instances on our behalf
+Amazon EC2 Auto Scaling automatically launches, maintains, and terminates EC2 instances based on application requirements.
 
-> 2. **EC2 Auto Scaling Group** (ASG): *Where* should the resources be deployed? and How many should be deployed?
+It has three main components:
 
-Where do you deploy the EC2 instances created via `EC2 Auto Scaling`
-- VPC
-- Subnets across different Availability Zones
-- Type of EC2 instance purchase: On-demand, Spot ? 
+|Component|Key Question|Responsibility|
+|---|---|---|
+|**Launch Template**|What should be launched?|Defines the EC2 instance configuration|
+|**Auto Scaling Group (ASG)**|Where and how many?|Defines deployment locations, capacity limits, and instance management|
+|**Scaling Policies**|When should capacity change?|Adjusts the number of instances based on demand|
 
-How many EC2 instances should the ASG create?
-- Minimum
-- Maximum
-- Desired
-
-> 3. **Scaling policies**: *When* should the resources be added or removed?
-
-- Scaling policy can be set based on metrics like CPU utilization, measured via a CloudWatch Alarm 
-
-### 8.8.1 **Learn About Launch Templates**
-
-![](./images/launch_templates.png)
-
-- There are multiple parameters required to create EC2 instances:  
-  - Amazon Machine Image (AMI) ID  
-  - Instance type  
-  - Security group  
-  - Additional Amazon Elastic Block Store (EBS) volumes  
-  - And more...  
-
-- All this information is also required by **EC2 Auto Scaling** to create the EC2 instance on your behalf when there is a need to scale.  
-- This information is stored in a **launch template**.  
+**Key concept:** The launch template defines the instance configuration, the ASG manages the instances, and scaling policies adjust capacity.
 
 ---
+
+### 8.8.1 Launch Templates: Defining EC2 Instance Configuration
+
+A **Launch Template** stores the configuration needed to launch EC2 instances.
+
+Typical parameters include:
+
+- **AMI ID:** Operating system and application image.
+- **Instance type:** CPU, memory, and compute characteristics.
+- **Security groups:** Network access rules.
+- **Key pair:** Optional SSH authentication configuration.
+- **EBS volumes:** Storage configuration.
+- **User data:** Optional initialization scripts.
+- **Resource tags:** Labels for organizing AWS resources.
+
+EC2 Auto Scaling uses this configuration when launching new instances.
+
+#### Launch Template Versioning
+
+A launch template supports multiple versions. Each version can contain a different EC2 configuration.
+
+```{mermaid}
+flowchart TB
+    LT["EC2 Launch Template"]
+
+    subgraph VERSIONS["Launch Template Versions"]
+        direction LR
+
+        V1["Version 1<br/>━━━━━━━━━━━━<br/>AMI: ami-1a2b<br/>Type: t2.micro<br/>Subnet: subnet-1111<br/>Key Pair: key-pair-1"]
+
+        V2["Version 2 - Default<br/>━━━━━━━━━━━━<br/>AMI: ami-1a2b<br/>Type: t2.micro<br/>Subnet: subnet-1111<br/>Key Pair: key-pair-1<br/>SG: sg-2222"]
+
+        V3["Version 3 - Latest<br/>━━━━━━━━━━━━<br/>AMI: ami-3c4d<br/>Type: t2.medium<br/>Subnet: subnet-1111<br/>Key Pair: key-pair-1<br/>SG: sg-3333"]
+    end
+
+    LT --> V1
+    LT --> V2
+    LT --> V3
+
+    classDef root fill:#FFFFFF,stroke:#232F3E,color:#000000,stroke-width:2px
+    classDef version fill:#E8F2FF,stroke:#2878C8,color:#000000,stroke-width:1px
+    classDef default fill:#EAF4E3,stroke:#6A9F40,color:#000000,stroke-width:3px
+    classDef latest fill:#FFF3E0,stroke:#C77727,color:#000000,stroke-width:2px
+
+    class LT root
+    class V1 version
+    class V2 default
+    class V3 latest
+
+    style VERSIONS fill:#FFFFFF,stroke:#999999,stroke-dasharray:5 5
+```
+
+**Understanding the diagram:**
+
+- **Version 1:** Initial configuration.
+- **Version 2:** Adds a security group and is designated as the default.
+- **Version 3:** Changes the AMI, instance type, and security group.
+
+Notice that **Version 3 is the latest version, but Version 2 remains the default**.
+
+When configuring an ASG, you can specify:
+
+|Version Selection|Behavior|
+|---|---|
+|Specific version, such as `2`|Uses Version 2|
+|`$Default`|Uses whichever version is designated as default|
+|`$Latest`|Uses the most recently created version|
+
+Changing the default version does not automatically update existing EC2 instances. New launches use the version selected by the ASG. [[docs.aws.amazon.com]](https://docs.aws.amazon.com/autoscaling/ec2/APIReference/API_LaunchTemplateSpecification.html)
+
+**Important distinction:** Although the original illustration includes a subnet ID in the template, an ASG normally determines instance placement through its VPC and subnet configuration. This is the preferred separation of responsibilities.
 
 #### Launch Template Usage
-- You can use a **launch template** to manually launch an EC2 instance.  
-- You can also use it with **EC2 Auto Scaling**.  
-- It supports **versioning**, which allows:  
-  - Quickly rolling back if there was an issue.  
-  - Specifying a default version of your launch template.  
-  - Iterating on a new version while other users continue launching EC2 instances with the default version.  
 
----
+Launch templates can be used to:
+
+1. Manually launch EC2 instances.
+2. Launch instances through an Auto Scaling Group.
+3. Create new configuration versions for testing.
+4. Roll back by selecting a previously working version.
 
 #### Ways to Create a Launch Template
-1. **Using an existing EC2 instance** (fastest way, since all settings are already defined).  
-2. **From an existing template or a previous version** of a launch template.  
-3. **From scratch**, where you need to define:  
-   - AMI ID  
-   - Instance type  
-   - Key pair  
-   - Security group  
-   - Storage  
-   - Resource tags  
+
+1. **From an existing EC2 instance:** Reuse its configuration as a starting point.
+2. **From an existing launch template:** Create another version with modifications.
+3. **From scratch:** Define the required parameters manually.
+
+#### Launch Templates vs. Launch Configurations
+
+|Feature|Launch Template|Launch Configuration|
+|---|---|---|
+|Versioning|Supported|Not supported|
+|Multiple instance types|Supported through ASG configuration|Not supported|
+|Mixed On-Demand and Spot|Supported|Not supported|
+|Modern EC2 features|Supported|Limited|
+|Recommended|**Yes**|Legacy|
+
+**Recommendation:** Use launch templates for new Auto Scaling Groups. AWS recommends them because they support newer EC2 and Auto Scaling capabilities. [[docs.aws.amazon.com]](https://docs.aws.amazon.com/autoscaling/ec2/userguide/launch-templates.md)
 
 ---
 
-#### Note
-- Another way to define what Amazon EC2 Auto Scaling needs to scale is by using **a launch configuration**.  
-- However, a launch configuration:  
-  - Does **not** support versioning.  
-  - Cannot be created from an existing EC2 instance.  
-- For these reasons, and to ensure that you get the latest features, **use a launch template instead of a launch configuration**.  
+### 8.8.2 Auto Scaling Groups: Deployment and Capacity
 
+An **EC2 Auto Scaling Group (ASG)** determines where EC2 instances are deployed and how many instances should be maintained.
 
-### 8.8.2 Get to Know EC2 Auto Scaling Groups
+#### Where Should Instances Run?
 
-- The next component that EC2 Auto Scaling needs is an **EC2 Auto Scaling Group (ASG)**.  
-  - An ASG enables you to define where EC2 Auto Scaling deploys your resources.  
-  - This is where you specify the **Amazon Virtual Private Cloud (VPC)** and **subnets** the EC2 instance should be launched in.  
+An ASG defines:
 
-- EC2 Auto Scaling takes care of creating the EC2 instances across the subnets.  
-  - It’s important to select **at least two subnets** that are across different **Availability Zones (AZs)**.  
+- **VPC:** The network where instances are launched.
+- **Subnets:** Deployment locations within the VPC.
+- **Availability Zones:** Use multiple AZs for high availability.
+- **Purchase options:**
+    - On-Demand Instances
+    - Spot Instances
+    - A combination of On-Demand and Spot Instances
 
-- ASGs also allow you to specify the **type of purchase** for the EC2 instances:  
-  - **On-Demand only**  
-  - **Spot only**  
-  - **Combination of On-Demand and Spot** (lets you take advantage of Spot instances with minimal admin overhead).  
+For high availability, select subnets across **at least two Availability Zones**.
 
-- To specify how many instances EC2 Auto Scaling should launch, configure three **capacity settings** for the group size:  
-  - **Minimum**: The minimum number of instances running in your ASG, even if the threshold for lowering the amount of instances is reached.  
-  - **Maximum**: The maximum number of instances running in your ASG, even if the threshold for adding new instances is reached.  
-  - **Desired capacity**: The target number of instances in your ASG.  
-    - This number must be within or equal to the minimum and maximum.  
-    - EC2 Auto Scaling automatically adds or removes instances to match this number.  
+#### Minimum, Desired, and Maximum Capacity
 
-![](./images/mini_desired_max_capacity.png)
+An ASG uses three capacity settings.
 
-- **Minimum capacity**  
-  - EC2 Auto Scaling keeps removing EC2 instances until it reaches the minimum capacity.  
-  - Best practice: set at least **two instances** to ensure high availability.  
-  - Even if scaling down is instructed, EC2 Auto Scaling won’t remove instances below the minimum.  
+|Setting|Meaning|
+|---|---|
+|**Minimum**|Lowest capacity the ASG should maintain|
+|**Desired**|Target capacity the ASG attempts to maintain|
+|**Maximum**|Upper limit for capacity during normal scaling|
 
-- **Maximum capacity**  
-  - When traffic grows, EC2 Auto Scaling keeps adding instances.  
-  - Costs will also increase as more instances are added.  
-  - Setting a **maximum** ensures the number of instances doesn’t exceed your budget.  
+The relationship is:
 
-- **Desired capacity**  
-  - This is the number of EC2 instances created when the Auto Scaling group is launched.  
-  - If the desired capacity decreases, Auto Scaling removes the **oldest instance** by default.  
-  - If it increases, Auto Scaling **creates new instances** using the launch template.  
+**Minimum ≤ Desired ≤ Maximum**
 
-- **Ensure availability with EC2 Auto Scaling**  
-  - Minimum, maximum, and desired capacity can be set to **different values** for dynamic scaling.  
-  - If you want Auto Scaling only for **fleet management**, configure all three to the **same value** (e.g., 4).  
-  - EC2 Auto Scaling will **replace unhealthy instances** to always maintain that count, ensuring high availability.  
+#### Example: Minimum 2, Desired 3, Maximum 5
 
-![](./images/mini_desired_max_capacity_2.png)
+The following Mermaid diagram represents the second image.
 
-### 8.8.3 **Enable Automation with Scaling Policies**
+```{mermaid}
+flowchart TB
+    ASG["EC2 Auto Scaling Group"]
 
-- **ASG Desired Capacity**
-  - By default, ASG stays at its initial desired capacity.  
-  - Desired capacity can be **manually changed** or adjusted with **scaling policies**.  
-  - Scaling policies use **CloudWatch metrics & alarms** (e.g., CPU > 70%) to trigger scaling actions.  
+    subgraph CAPACITY["Capacity Configuration"]
+        direction TB
 
-- **Types of Scaling Policies**  
+        MIN["Minimum Capacity: 2<br/>━━━━━━━━━━━━<br/>Minimum instance count"]
 
-  - **Simple Scaling Policy**  
-    - Uses a **CloudWatch alarm** to add/remove instances or set desired capacity.  
-    - Can use a **fixed number** or a **percentage of group size**.  
-    - Includes a **cooldown period** to avoid premature scaling while new instances boot.  
-    - Limitation: can’t handle multiple thresholds (e.g., 65% vs 85%).  
+        DES["Desired Capacity: 3<br/>━━━━━━━━━━━━<br/>Target instance count"]
 
-  - **Step Scaling Policy**  
-    - Handles **multiple thresholds** with incremental actions.  
-    - Example:  
-      - +2 instances if CPU ≥ 85%  
-      - +4 instances if CPU ≥ 95%  
-    - Responds to alarms even if scaling activity is still in progress.  
+        MAX["Maximum Capacity: 5<br/>━━━━━━━━━━━━<br/>Scaling upper limit"]
+    end
 
-  - **Target Tracking Scaling Policy**  
-    - Simplest and most dynamic option.  
-    - Set a **target value** (e.g., avg CPU %, network in/out, request count).  
-    - Automatically creates and manages the required **CloudWatch alarms**.  
+    ASG --> MIN
+    ASG --> DES
+    ASG --> MAX
 
+    classDef root fill:#FFFFFF,stroke:#232F3E,color:#000000,stroke-width:2px
+    classDef minimum fill:#E8F2FF,stroke:#2878C8,color:#000000,stroke-width:2px
+    classDef desired fill:#EAF4E3,stroke:#6A9F40,color:#000000,stroke-width:3px
+    classDef maximum fill:#FFF3E0,stroke:#C77727,color:#000000,stroke-width:2px
+
+    class ASG root
+    class MIN minimum
+    class DES desired
+    class MAX maximum
+
+    style CAPACITY fill:#FFFFFF,stroke:#999999,stroke-dasharray:5 5
+```
+
+This representation emphasizes the three capacity settings rather than trying to reproduce the original overlapping brackets.
+
+**How it works:**
+
+- **Minimum = 2:** Scaling policies cannot reduce desired capacity below 2.
+- **Desired = 3:** The ASG initially launches and attempts to maintain 3 instances.
+- **Maximum = 5:** Normal scaling cannot increase desired capacity beyond 5.
+
+For example:
+
+|Event|Desired Capacity|ASG Action|
+|---|--:|---|
+|ASG created|3|Launch 3 instances|
+|Traffic increases|4|Launch 1 additional instance|
+|Traffic increases further|5|Launch another instance|
+|Traffic keeps increasing|5|Remain at configured maximum|
+|Traffic decreases|2|Scale in until minimum capacity|
+
+The maximum is a capacity guardrail, not an absolute guarantee that temporary instance counts can never exceed it during certain maintenance or replacement operations. [[docs.aws.amazon.com]](https://docs.aws.amazon.com/autoscaling/ec2/userguide/asg-capacity-limits.md)
+
+#### Understanding Each Capacity Setting
+
+**1. Minimum Capacity**
+
+- Defines the lower scaling boundary.
+- Prevents scaling policies from reducing capacity below the configured minimum.
+- For highly available applications, maintaining at least two instances across different AZs is a common starting point.
+
+**2. Maximum Capacity**
+
+- Defines the upper scaling boundary.
+- Helps control infrastructure costs.
+- Should account for expected traffic peaks and application performance requirements.
+
+**3. Desired Capacity**
+
+- Defines how many instances the ASG attempts to maintain.
+- Can be changed manually or through scaling policies.
+- When increased, the ASG launches additional instances.
+- When decreased, the ASG selects instances for termination according to its termination policy.
+
+**Important correction:** Auto Scaling does not simply terminate the oldest instance by default. Its default termination policy considers Availability Zone balance, outdated configurations, and other criteria. [ec2-auto-scaling-termination-policies](https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-termination-policies.html)
+
+#### Using ASG for High Availability Without Dynamic Scaling
+
+An ASG can also be used purely for instance fleet management.
+
+For example:
+
+|Setting|Value|
+|---|--:|
+|Minimum|4|
+|Desired|4|
+|Maximum|4|
+
+In this configuration:
+
+- The ASG maintains a target of four instances.
+- If an instance becomes unhealthy, the ASG replaces it.
+- The group does not dynamically scale above or below four instances.
+
+**Key concept:** Auto Scaling is not limited to changing capacity. It also helps maintain application availability by replacing unhealthy instances.
+
+---
+
+### 8.8.3 Scaling Policies: Automating Capacity Changes
+
+By default, an ASG attempts to maintain its configured desired capacity.
+
+**Scaling policies allow desired capacity to change automatically based on application demand.**
+
+For example:
+
+- CPU utilization increases.
+- A CloudWatch metric crosses a threshold.
+- A scaling policy increases desired capacity.
+- The ASG launches additional EC2 instances.
+
+When demand decreases, scaling policies can reduce desired capacity.
+
+#### Types of Scaling Policies
+
+|Policy|How It Works|Example|
+|---|---|---|
+|**Simple Scaling**|Performs a predefined adjustment when a CloudWatch alarm triggers; uses cooldown periods|Add 2 instances when CPU exceeds 70%|
+|**Step Scaling**|Uses different adjustments depending on how far a metric exceeds a threshold|Add 2 at ≥85%; add 4 at ≥95%|
+|**Target Tracking**|Automatically adjusts capacity to maintain a target metric|Maintain average CPU near 50%|
+
+AWS recommends **Target Tracking** for common utilization-based scaling scenarios because it automatically manages the required CloudWatch alarms and scaling adjustments.
+
+#### 1. Simple Scaling Policy
+
+- Uses a CloudWatch alarm to trigger scaling.
+- Can add or remove a fixed number or percentage of instances.
+- Uses a cooldown period to avoid excessive scaling activity.
+- Less flexible than step scaling for multiple thresholds.
+
+#### 2. Step Scaling Policy
+
+- Supports multiple scaling adjustments.
+- The adjustment depends on the magnitude of the alarm breach.
+- Can respond to additional demand while previous scaling activities are underway.
+
+Example:
+
+- CPU ≥ 85%: Add 2 instances.
+- CPU ≥ 95%: Add 4 instances.
+
+These are illustrative thresholds, not AWS defaults.
+
+#### 3. Target Tracking Scaling Policy
+
+- Defines a target metric value.
+- Automatically adjusts capacity to keep the metric near the target.
+- Automatically creates and manages CloudWatch alarms.
+
+Example:
+
+**Target average CPU utilization = 50%**
+
+- CPU rises above target: ASG may add instances.
+- CPU falls sufficiently below target: ASG may remove instances.
+- The ASG continuously adjusts capacity within its configured minimum and maximum limits.
+
+### 8.8.4 Putting Everything Together
+
+The three components work together as follows:
+
+```{mermaid}
+flowchart TB
+    LT["Launch Template<br/>What to launch?"]
+    ASG["Auto Scaling Group<br/>Where and how many?"]
+    POLICY["Scaling Policy<br/>When to scale?"]
+    EC2["EC2 Instances"]
+    LT -->|"Instance configuration"| ASG
+    POLICY -->|"Adjust desired capacity"| ASG
+    ASG -->|"Launch / Replace / Terminate"| EC2
+
+    classDef template fill:#E8F2FF,stroke:#2878C8,color:#000000,stroke-width:2px
+    classDef asg fill:#FFF3E0,stroke:#C77727,color:#000000,stroke-width:2px
+    classDef policy fill:#EAF4E3,stroke:#6A9F40,color:#000000,stroke-width:2px
+    classDef compute fill:#F3E5F5,stroke:#7B2CBF,color:#000000,stroke-width:2px
+
+    class LT template
+    class ASG asg
+    class POLICY policy
+    class EC2 compute
+```
+
+**The essential mental model:**
+
+- **Launch Template:** Defines the EC2 instance configuration.
+- **Auto Scaling Group:** Maintains the required instances across configured subnets and Availability Zones.
+- **Scaling Policy:** Adjusts desired capacity as demand changes.
+
+Together, these components support **availability, elasticity, and cost optimization**.
 
 ---
 
@@ -488,6 +926,6 @@ How many EC2 instances should the ASG create?
 - 3 Components of `EC2 AutoScaling`: 1) Launch Template 2) `EC2 AutoScaling Group` , 3) `Scaling Policy`
 - A ELB automatically scales to meet incoming demand
 - When a user uses ELB with an Auto Scaling Group, there is no need to manually register the individual EC2 instances scaled with the load balancer
-- If you are routing to targets based on a rule that uses the path of the request, you are using `Application Load Balancer`
-- If you are running low-latency apps, real time games or IoT applications, use `Network Load Balancer` (if routing is NOT based on content-based routing)
+- If you are routing to targets based on a rule that uses the path of the request, we need `Application Load Balancer`
+- If you are running low-latency apps, real time games or IoT applications, we need `Network Load Balancer` (if routing is NOT based on content-based routing)
 - An application can be scaled `Vertically` by adding more firepower (compute capacity) to the existing machine OR by scaling `horizontally` by adding more EC2 instances of similar compute capacity
