@@ -17,27 +17,37 @@ format:
 ---
 
 
+
 👈 **Back to:** [📝 Blog](https://senthilkumarm1901.github.io/learn_by_blogging/blog.html) | [💼 LinkedIn](https://www.linkedin.com/in/senthilkumarm1901) | [✍️ Medium](https://medium.com/@senthilkumar.m1901)
+
 
 
 ## 🔭 Monitoring: The Cross-Cutting Concern
 
+
 > Like security and networking, monitoring is not a box on the diagram. It is a layer that **every** box reports into.
+
 
 Four signals, four questions:
 
-```mermaid
+
+```{mermaid}
 %%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
 flowchart LR
     SYS["Any AWS service"] --> M["📈 Metrics<br>CloudWatch<br><i>What is happening?</i>"]
     SYS --> L["📜 Logs<br>CloudWatch Logs<br><i>Why did it happen?</i>"]
     SYS --> T["🧵 Traces<br>X-Ray<br><i>Where did it slow down?</i>"]
     SYS --> A["🕵️ Audit<br>CloudTrail + Config<br><i>Who changed what?</i>"]
+
+    classDef mon fill:#FFB300,stroke:#E65100,color:#000000,stroke-width:2px
+    class M,L,T,A mon
 ```
+
 
 Every chapter applies the same loop:
 
-```mermaid
+
+```{mermaid}
 %%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
 flowchart LR
     C["Collect<br>metrics, logs, traces"] --> D["Detect<br>alarms, anomaly detection"]
@@ -46,20 +56,28 @@ flowchart LR
     I --> V["Verify<br>dashboard back to OK"]
 ```
 
+
 > In the diagrams below, **CloudWatch Metrics** receives numbers, **CloudWatch Logs** receives text, and **EventBridge** receives state-change events.
+>
+> 🟠 **Amber** boxes are monitoring services (CloudWatch Metrics, Logs, X-Ray, Insights). 🔴 **Red** boxes are alerting (Alarms, EventBridge, SNS notifications).
+
 
 ---
+
 
 ### 🧩 1. Monitoring a Serverless Web Backend
 
 
+
 **How does monitoring happen in a decoupled, serverless (and hence auto-scaled) web backend**
+
 
 **Actual Pipeline**: 
 
 
 
-```mermaid
+
+```{mermaid}
 %%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
 flowchart TD
     FE["Frontend clients"] --> APIGW["API Gateway<br>auth, validation, throttling"]
@@ -77,14 +95,20 @@ flowchart TD
     LAM -.-> CW
     DDB -.-> CW
     SNS -.-> CW
+
+    classDef mon fill:#FFB300,stroke:#E65100,color:#000000,stroke-width:2px
+    class CW mon
 ```
+
 
 
 **The core question:** *Is every order being processed, and is any order silently stuck?*
 
+
 #### A. What each service reports
 
-```mermaid
+
+```{mermaid}
 %%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
 flowchart LR
     APIGW["API Gateway"] -->|"Count, 4XX, 5XX,<br>Latency, IntegrationLatency"| CW["CloudWatch<br>Metrics"]
@@ -92,13 +116,19 @@ flowchart LR
     LAM["Lambda"] -->|"Errors, Duration,<br>Throttles, Concurrency"| CW
     DDB["DynamoDB"] -->|"Throttled requests,<br>Latency, Consumed capacity"| CW
     SNS["SNS"] -->|"Published,<br>Notifications failed"| CW
+
+    classDef mon fill:#FFB300,stroke:#E65100,color:#000000,stroke-width:2px
+    class CW mon
 ```
+
 
 #### B. What is hard to see without monitoring: the queue and the DLQ
 
+
 The queue absorbs bursts, so it can also hide problems. Alarm on how long messages have been waiting, not only on errors.
 
-```mermaid
+
+```{mermaid}
 %%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
 flowchart LR
     Q["SQS<br>AgeOfOldestMessage rising"] --> A1["Alarm:<br>orders waiting too long"]
@@ -107,57 +137,78 @@ flowchart LR
     A1 --> SNS["SNS → email or SMS or any notification"]
     A2 --> SNS
     A3 --> SNS
+
+    classDef alert fill:#E53935,stroke:#B71C1C,color:#FFFFFF,stroke-width:2px
+    class A1,A2,A3,SNS alert
 ```
+
 
 #### C. Tracing a single order
 
-```mermaid
+
+```{mermaid}
 %%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
 flowchart LR
     U["Slow order<br>reported"] --> XR["X-Ray trace<br>API GW → SQS → Lambda → DynamoDB"]
     XR --> SEG["Slowest segment<br>identified"]
     SEG --> LI["Logs Insights<br>query Lambda logs<br>by order ID"]
     LI --> FIX["Root cause"]
+
+    classDef mon fill:#FFB300,stroke:#E65100,color:#000000,stroke-width:2px
+    class XR,LI mon
 ```
+
 
 **Service-to-monitoring map**
 
-| Service            | Monitoring tool                        | Key signals                                    | Example alarm                       |
+
+| Service | Monitoring tool | Key signals | Example alarm |
 | ------------------ | -------------------------------------- | ---------------------------------------------- | ----------------------------------- |
-| API Gateway        | CloudWatch metrics, access logs, X-Ray | 5XX, Latency, Count                            | 5XX rate above normal for 3 periods |
-| SQS                | CloudWatch metrics                     | ApproximateAgeOfOldestMessage, MessagesVisible | Oldest message older than SLA       |
-| DLQ                | CloudWatch metrics                     | ApproximateNumberOfMessagesVisible             | Any message in DLQ                  |
-| Lambda (order)     | Metrics, Logs, Lambda Insights, X-Ray  | Errors, Duration, Throttles                    | Error rate or throttles > 0         |
-| Lambda (publisher) | Metrics                                | IteratorAge                                    | Stream lag growing                  |
-| DynamoDB           | Metrics, Contributor Insights          | ThrottledRequests, SuccessfulRequestLatency    | Throttling > 0                      |
-| SNS                | Metrics, delivery DLQ                  | NumberOfNotificationsFailed                    | Failed deliveries > 0               |
+| API Gateway | CloudWatch metrics, access logs, X-Ray | 5XX, Latency, Count | 5XX rate above normal for 3 periods |
+| SQS | CloudWatch metrics | ApproximateAgeOfOldestMessage, MessagesVisible | Oldest message older than SLA |
+| DLQ | CloudWatch metrics | ApproximateNumberOfMessagesVisible | Any message in DLQ |
+| Lambda (order) | Metrics, Logs, Lambda Insights, X-Ray | Errors, Duration, Throttles | Error rate or throttles > 0 |
+| Lambda (publisher) | Metrics | IteratorAge | Stream lag growing |
+| DynamoDB | Metrics, Contributor Insights | ThrottledRequests, SuccessfulRequestLatency | Throttling > 0 |
+| SNS | Metrics, delivery DLQ | NumberOfNotificationsFailed | Failed deliveries > 0 |
+
 
 **Monitoring topics this chapter teaches:** custom metrics (orders processed), metric statistics (p99 latency), alarms with SNS, DLQ monitoring, X-Ray, Logs Insights, Lambda Insights, DynamoDB Contributor Insights (hot keys).
 
+
 ---
+
 
 ### 📊 2. Monitoring Serverless Data Analytics
 
+
 **Monitoring a website clickstream data using an analytics pipeline**
+
 
 **Actual Pipeline**: 
 
-```mermaid
+
+```{mermaid}
 %%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
 flowchart TD
 
+
     USER["Customer<br/>scans QR code"]
+
 
     subgraph SITE["Static Menu Website"]
         EDGE["CloudFront distribution<br/><br/>protected by AWS WAF"]
         MENU[("S3 private origin<br/><br/>HTML, CSS and JavaScript")]
         BROWSER["Menu running in browser<br/>JS emits click events"]
 
+
         EDGE -->|"Fetch static assets"| MENU
         EDGE -->|"Serve menu application"| BROWSER
     end
 
+
     USER -->|"Request menu"| EDGE
+
 
     subgraph PIPELINE["Serverless Clickstream Analytics Pipeline"]
         AG["API Gateway<br/><br/>HTTPS, throttling and abuse control"]
@@ -168,34 +219,43 @@ flowchart TD
             ERR["Error output prefix"]
         end
 
+
         REPLICA[("S3 replica bucket<br/><br/>Second Region")]
         GDC["Glue Data Catalog<br/><br/>Table schema and partitions"]
         ATH["Amazon Athena<br/><br/>SQL on S3"]
         SPICE[("QuickSight SPICE<br/><br/>In-memory dataset")]
         QS["QuickSight Dashboards"]
 
+
         BROWSER -->|"Click events"| AG
         AG --> KDF
+
 
         GDC -.->|"Schema for<br/>Parquet conversion"| KDF
         KDF --> DATA
         KDF -.->|"Failed records"| ERR
 
+
         DATA -->|"Asynchronous CRR<br/>with versioning"| REPLICA
+
 
         GDC -.->|"Table metadata"| ATH
         DATA --> ATH
+
 
         ATH -->|"Dataset ingestion<br/>and scheduled refresh"| SPICE
         SPICE --> QS
     end
 
+
     subgraph OBS["Cross-Cutting Observability"]
         CW["Amazon CloudWatch<br/><br/>Metrics, logs and alarms"]
         SNS["Amazon SNS<br/>Operational notifications"]
 
+
         CW --> SNS
     end
+
 
     AG -.->|"Count, 4XX, 5XX, latency"| CW
     KDF -.->|"Delivery success,<br/>freshness and throttling"| CW
@@ -203,76 +263,110 @@ flowchart TD
     ATH -.->|"Failures and bytes scanned"| CW
     SPICE -.->|"Ingestion or refresh failures"| CW
 
+
     IAC["CloudFormation<br/>provisions the architecture"] -.-> SITE
     IAC -.-> PIPELINE
     IAC -.-> OBS
+
+    classDef mon fill:#FFB300,stroke:#E65100,color:#000000,stroke-width:2px
+    classDef alert fill:#E53935,stroke:#B71C1C,color:#FFFFFF,stroke-width:2px
+    class CW mon
+    class SNS alert
+    style OBS fill:#FFF8E1,stroke:#E65100,stroke-width:2px
 ```
 
-**The core question:** *Is the data **fresh, complete and affordable** to query?*
+
+**The core question:** **Is the data&#32;***fresh, complete and affordable***&#32;to query?**
+
 
 #### A. Ingestion: are click events arriving?
 
-```mermaid
+
+```{mermaid}
 %%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
 flowchart LR
     CF["CloudFront"] -->|"Requests,<br>4xx/5xx error rate"| CW["CloudWatch<br>Metrics"]
     WAF["AWS WAF"] -->|"Allowed vs<br>Blocked requests"| CW
     AG["API Gateway"] -->|"Count, 4XX,<br>5XX, Latency"| CW
     KDF["Firehose"] -->|"IncomingRecords,<br>ThrottledRecords"| CW
+
+    classDef mon fill:#FFB300,stroke:#E65100,color:#000000,stroke-width:2px
+    class CW mon
 ```
+
 
 #### B. Storage: is the data correct and fresh?
 
-```mermaid
+
+```{mermaid}
 %%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
 flowchart LR
     KDF["Firehose"] -->|"DeliveryToS3.DataFreshness,<br>DeliveryToS3.Success"| CW["CloudWatch<br>Metrics"]
     KDF -->|"Failed Parquet conversion"| ERR["S3 error prefix"]
     KDF -->|"Delivery errors"| LOGS["CloudWatch<br>Logs"]
     CRR["S3 replication"] -->|"ReplicationLatency,<br>OperationsFailedReplication"| CW
+
+    classDef mon fill:#FFB300,stroke:#E65100,color:#000000,stroke-width:2px
+    class CW,LOGS mon
 ```
+
 
 #### C. Query and dashboards: is it working, and what does it cost?
 
-```mermaid
+
+```{mermaid}
 %%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
 flowchart LR
     ATH["Athena workgroup"] -->|"ProcessedBytes,<br>query state"| CW["CloudWatch<br>Metrics"]
     QS["QuickSight SPICE"] -->|"Ingestion<br>errors"| CW
     CW --> AL["CloudWatch Alarm<br>bytes over budget,<br>refresh failed"]
     AL --> SNS["SNS alert"]
+
+    classDef mon fill:#FFB300,stroke:#E65100,color:#000000,stroke-width:2px
+    classDef alert fill:#E53935,stroke:#B71C1C,color:#FFFFFF,stroke-width:2px
+    class CW mon
+    class AL,SNS alert
 ```
+
 
 **Service-to-monitoring map**
 
-| Service           | Monitoring tool                        | Key signals                                          | Example alarm                                 |
+
+| Service | Monitoring tool | Key signals | Example alarm |
 | ----------------- | -------------------------------------- | ---------------------------------------------------- | --------------------------------------------- |
-| CloudFront + WAF  | CloudWatch metrics, WAF logs           | Error rate, BlockedRequests                          | Spike in blocked requests                     |
-| API Gateway       | Metrics, access logs                   | Count, 4XX, 5XX                                      | Count drops to near zero (no events arriving) |
-| Firehose          | Metrics, error logging                 | DataFreshness, ThrottledRecords, conversion failures | Freshness above buffer interval               |
-| S3 data lake      | Error prefix, S3 metrics               | Objects in error prefix                              | Any new error object                          |
-| S3 replication    | Replication metrics                    | ReplicationLatency, failed operations                | Failed replication > 0                        |
-| Glue Data Catalog | CloudTrail                             | Schema/partition changes                             | Unexpected schema change                      |
-| Athena            | Workgroup metrics, data usage controls | ProcessedBytes, failures                             | Bytes scanned over budget                     |
-| QuickSight SPICE  | CloudWatch metrics                     | Ingestion errors                                     | Refresh failed                                |
+| CloudFront + WAF | CloudWatch metrics, WAF logs | Error rate, BlockedRequests | Spike in blocked requests |
+| API Gateway | Metrics, access logs | Count, 4XX, 5XX | Count drops to near zero (no events arriving) |
+| Firehose | Metrics, error logging | DataFreshness, ThrottledRecords, conversion failures | Freshness above buffer interval |
+| S3 data lake | Error prefix, S3 metrics | Objects in error prefix | Any new error object |
+| S3 replication | Replication metrics | ReplicationLatency, failed operations | Failed replication > 0 |
+| Glue Data Catalog | CloudTrail | Schema/partition changes | Unexpected schema change |
+| Athena | Workgroup metrics, data usage controls | ProcessedBytes, failures | Bytes scanned over budget |
+| QuickSight SPICE | CloudWatch metrics | Ingestion errors | Refresh failed |
+
 
 **Monitoring topics this chapter teaches:** monitoring data freshness as well as uptime, alarming when traffic stops (a "silence" alarm), cost as a monitored metric (Athena bytes scanned), error outputs as a signal, replication monitoring, CloudTrail for catalog changes.
 
+
 ---
+
 
 ### 🎯 3. Monitoring the 3 + 1 Tier System
 
+
 **How Monitoring happens for a typical 3 tier app (Client - Server - Data) with an additional analytics tier**:
+
 
 
 **Actual Pipeline**: 
 
 
-```mermaid
+
+```{mermaid}
 %%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
 flowchart TB
 
-    subgraph Cloud["3 + 1 Tiers n AWS"]
+
+    subgraph Cloud["3 + 1 Tiers in AWS"]
         FE2["Frontend tier<br>CloudFront-WAF-S3"]
         BE2["Backend tier<br>ALB<br><br>ECS_on_Fargate"]
         DB2[("Database tier")]
@@ -280,28 +374,34 @@ flowchart TB
     end
 ```
 
-```mermaid
+
+```{mermaid}
 %%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
 flowchart LR
     USERS["Internet users"] --> CF["CloudFront + WAF"]
+
 
     subgraph FE["FE Tier"]
         S3F["S3 frontend"]
     end
 
+
     subgraph BE["BE Tier"]
         ALB["ALB"] --> ECS["ECS on Fargate<br>Java backend"]
     end
 
+
     subgraph DBT["DB Tier"]
         RDS[("RDS MySQL<br>Multi-AZ")]
     end
+
 
     subgraph AN["Analytics Tier"]
         S3R["S3 raw"] --> EMR["EMR transient"] --> S3C["S3 curated"]
         S3C --> ATH["Athena"] --> QS["QuickSight"]
         GDC["Glue Data Catalog"] -.-> ATH
     end
+
 
     CF -->|"static"| S3F
     CF -->|"dynamic"| ALB
@@ -310,32 +410,47 @@ flowchart LR
     DS["DataSync / Snowball"] --> S3R
 ```
 
+
 **The core question:** *Which tier is hurting the user, and is the analytics run finishing on time?*
+
 
 #### A. FE + BE tiers: the request path
 
-```mermaid
+
+```{mermaid}
 %%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
 flowchart LR
     CF["CloudFront + WAF"] -->|"Error rate,<br>Blocked requests"| CW["CloudWatch<br>Metrics"]
     ALB["ALB"] -->|"TargetResponseTime,<br>Target 5XX,<br>UnHealthyHostCount"| CW
     ECS["ECS Fargate"] -->|"CPU, Memory, task count<br>(Container Insights)"| CW
     ECS -->|"App logs<br>(awslogs driver)"| LOGS["CloudWatch<br>Logs"]
+
+    classDef mon fill:#FFB300,stroke:#E65100,color:#000000,stroke-width:2px
+    class CW,LOGS mon
 ```
+
 
 #### B. DB tier: health and failover
 
-```mermaid
+
+```{mermaid}
 %%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
 flowchart LR
     RDS[("RDS MySQL")] -->|"CPU, Connections,<br>FreeStorageSpace,<br>Read/Write latency"| CW["CloudWatch<br>Metrics"]
     RDS -->|"Slow query and<br>error logs"| LOGS["CloudWatch<br>Logs"]
     RDS -->|"Failover events"| EB["EventBridge"] --> SNS["SNS"]
+
+    classDef mon fill:#FFB300,stroke:#E65100,color:#000000,stroke-width:2px
+    classDef alert fill:#E53935,stroke:#B71C1C,color:#FFFFFF,stroke-width:2px
+    class CW,LOGS mon
+    class EB,SNS alert
 ```
+
 
 #### C. Analytics tier: did the job finish?
 
-```mermaid
+
+```{mermaid}
 %%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
 flowchart LR
     DS["DataSync"] -->|"Task status"| EB["EventBridge"]
@@ -343,19 +458,31 @@ flowchart LR
     EMR -->|"IsIdle, AppsRunning"| CW["CloudWatch<br>Metrics"]
     EMR -->|"Step logs"| S3L["S3 log bucket"]
     EB -->|"FAILED"| SNS["SNS"]
+
+    classDef mon fill:#FFB300,stroke:#E65100,color:#000000,stroke-width:2px
+    classDef alert fill:#E53935,stroke:#B71C1C,color:#FFFFFF,stroke-width:2px
+    class CW,S3L mon
+    class EB,SNS alert
 ```
+
 
 #### D. Which tier is slow?
 
-```mermaid
+
+```{mermaid}
 %%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#1E88E5', 'lineColor': '#424242', 'fontSize': '14px'}}}%%
 flowchart LR
     U["Slow page"] --> XR["X-Ray / Application Signals<br>ALB → ECS → RDS"]
     XR -->|"DB time high"| PI["Performance Insights<br>top SQL"]
     XR -->|"App time high"| LI["Logs Insights<br>ECS logs"]
+
+    classDef mon fill:#FFB300,stroke:#E65100,color:#000000,stroke-width:2px
+    class XR,PI,LI mon
 ```
 
+
 **Service-to-monitoring map**
+
 
 | Tier | Service | Monitoring tool | Key signals | Example alarm |
 |---|---|---|---|---|
@@ -368,14 +495,19 @@ flowchart LR
 | Analytics | EMR | EventBridge, metrics, S3 logs | Step state, IsIdle | Step FAILED, cluster idle too long |
 | Analytics | Athena + QuickSight | Workgroup metrics, SPICE metrics | Bytes scanned, refresh errors | Refresh failed |
 
+
 **Monitoring topics this chapter teaches:** Container Insights, Enhanced Monitoring vs Performance Insights, exporting RDS logs, EventBridge for state-change monitoring (batch jobs), composite alarms ("site down" = ALB 5XX **and** unhealthy hosts), finding which tier is slow with tracing.
+
 
 ---
 
+
 **The takeaway from a Monitoring pov:**
+
 - Serverless backends hide failures in **queues**.
 - Data pipelines hide failures in **stale data**.
 - Tiered systems hide failures **between tiers**.
 - So each architecture needs monitoring designed around where its failures hide.
+
 
 ---
