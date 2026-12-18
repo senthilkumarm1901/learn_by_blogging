@@ -17,6 +17,8 @@ title: "AWS Bedrock Ready Reckoner: APIs and Agentic AI Architecture Patterns"
 output-file: bedrock_ready_reckoner.html
 ---
 
+> 🆕 **Updated in Dec 2026:** Added **AgentCore Harness** (GA Jun 2026) across the blog, and marked **Bedrock Agents** (now *Agents Classic*) as being in **maintenance mode** (since 30 Jul 2026).
+
 ### Key Sections of this Blog
 
 * 0) The 5 Min Short Version of the Entire Blog
@@ -42,7 +44,7 @@ output-file: bedrock_ready_reckoner.html
 
 <div align="center">
 
-### AWS Bedrock APIs - Simplified Overview  
+### AWS Bedrock APIs - Simplified Overview 
 
 ```{mermaid}
 flowchart LR
@@ -61,7 +63,7 @@ flowchart LR
         direction TB
         RT["bedrock-runtime"]
         AR["bedrock-agent-runtime"]
-        AC["bedrock-agentcore"]
+        AC["bedrock-agentcore<br/>(Harness / Runtime)"]
     end
 
     subgraph EXT[" "]
@@ -73,13 +75,13 @@ flowchart LR
 
     %% App patterns: Client → Backend
     CLIENT -.->|"App Pattern 1: LLM for inference"| BACKEND
-    CLIENT -.->|"App Pattern 2: AWS-Managed Agentic Brain"| BACKEND
-    CLIENT -.->|"App Pattern 3: Custom Agentic Brain"| BACKEND
+    CLIENT -.->|"App Pattern 2: AWS-Managed Agentic Brain<br/>(Agents Classic)"| BACKEND
+    CLIENT -.->|"App Pattern 3: AgentCore<br/>(Harness or Custom Brain)"| BACKEND
 
     %% Backend → Data Plane APIs
     BACKEND -.->|"InvokeModel"| RT
-    BACKEND -.->|"InvokeAgent"| AR
-    BACKEND -.->|"AgentCore API"| AC
+    BACKEND -.->|"InvokeAgent / Retrieve"| AR
+    BACKEND -.->|"InvokeHarness /<br/>InvokeAgentRuntime"| AC
 
     %% Control Plane → Data Plane
     BR -.->|"configures"| RT
@@ -90,7 +92,7 @@ flowchart LR
     %% Data Plane → Foundation Models
     RT -.->|"Prompt → Completion"| FM
     AR -.->|"Bedrock Agent reasoning + inference"| FM
-    AC -.->|"Custom agent reasoning + inference"| FM
+    AC -.->|"Harness or custom agent<br/>reasoning + inference"| FM
 
     %% Retrieval and tools
     AR -->|"retrieval"| KB
@@ -149,9 +151,9 @@ flowchart LR
 
         CP1["<b>bedrock</b><br/><br/>• Models<br/>• Fine-tuning<br/>• Batch jobs<br/>• Provisioned Throughput<br/><i>Bedrock-managed</i>"]
 
-        CP2["<b>bedrock-agent</b><br/><br/>• Agents<br/>• Knowledge Bases<br/>• Prompts<br/>• Flows<br/><i>Bedrock-managed</i>"]
+        CP2["<b>bedrock-agent</b><br/><br/>• Agents (Classic)<br/>• Knowledge Bases<br/>• Prompts<br/>• Flows<br/><i>Bedrock-managed</i>"]
 
-        CP3["<b>bedrock-agentcore-control</b><br/><br/>• Agent runtimes<br/>• Memory strategies<br/>• Gateways & tools<br/><i>Bedrock-managed</i>"]
+        CP3["<b>bedrock-agentcore-control</b><br/><br/>• Harnesses 🆕<br/>• Agent runtimes<br/>• Memory strategies<br/>• Gateways & tools<br/><i>Bedrock-managed</i>"]
     end
 
     %% ====== DATA PLANE ======
@@ -160,9 +162,9 @@ flowchart LR
 
         DP1["<b>bedrock-runtime</b><br/><br/>• InvokeModel / Converse<br/>• Streaming / Async<br/><i>Stateless inference</i>"]
 
-        DP2["<b>bedrock-agent-runtime</b><br/><br/>• invoke-agent<br/>• retrieve / RAG<br/>• invoke-flow<br/><i>Managed agent execution</i>"]
+        DP2["<b>bedrock-agent-runtime</b><br/><br/>• invoke-agent (Classic)<br/>• retrieve / RAG<br/>• invoke-flow<br/><i>Managed agent execution</i>"]
 
-        DP3["<b>bedrock-agentcore</b><br/><br/>• Agent sessions<br/>• Long & short-term memory I/O<br/>• Tool / browser / code exec<br/><i>Stateful agent runtime</i>"]
+        DP3["<b>bedrock-agentcore</b><br/><br/>• InvokeHarness 🆕<br/>• Agent sessions<br/>• Long & short-term memory I/O<br/>• Tool / browser / code exec<br/><i>Stateful agent runtime</i>"]
     end
 
     %% ====== MODELS ======
@@ -171,12 +173,12 @@ flowchart LR
     %% ====== FLOWS ======
     AppBackend -->|"Direct model calls<br/>(app-managed prompting)"| DP1
     AppBackend -->|"Agent chat / RAG<br/>(Bedrock-managed agents)"| DP2
-    AppBackend -->|"Custom agent runtime<br/>(state + memory)"| DP3
+    AppBackend -->|"Harness or custom agent runtime<br/>(state + memory)"| DP3
 
     %% Control → Data relationships
     CP1 -.->|"configures models & capacity"| DP1
     CP2 -.->|"deploys agents & flows"| DP2
-    CP3 -.->|"provisions runtimes, memory & tools"| DP3
+    CP3 -.->|"provisions harnesses, runtimes,<br/>memory & tools"| DP3
 
     %% Runtime → Models
     DP1 -->|"Tokens in / tokens out"| Models
@@ -212,7 +214,7 @@ flowchart LR
 
 <div align="center">
     
-### The Three Main Bedrock Architecture Patterns
+### The Main Bedrock Architecture Patterns
 
 ```{mermaid}
 flowchart LR
@@ -225,53 +227,62 @@ flowchart LR
         direction TB
         RT["bedrock-runtime"]
         AR["bedrock-agent-runtime"]
-        AC["bedrock-agentcore"]
+        AH["bedrock-agentcore<br/>(Harness)"]
+        AC["bedrock-agentcore<br/>(Runtime)"]
     end
 
     subgraph OUT[" "]
         direction TB
         O1["InvokeModel / Converse<br/>Stateless model inference"]
-        O2["invoke-agent<br/>retrieve-and-generate<br/>Managed RAG & agents"]
-        O3["invoke-agentcore-session<br/>Custom agent execution<br/>(LangGraph / custom loop)"]
+        O2["retrieve-and-generate / invoke-flow<br/>invoke-agent (Classic, maintenance mode)<br/>Managed RAG & agents"]
+        O3["InvokeHarness<br/>Config-defined agent<br/>(AWS runs the loop)"]
+        O4["invoke-agent-runtime<br/>Custom agent execution<br/>(LangGraph / custom loop)"]
     end
 
-    %% Visible edges (indexes 0–7)
+    %% Visible edges (indexes 0–9)
     START -.-> Q1
     Q1 -.->|"No<br/>Simple LLM inference"| RT
     Q1 -.->|"Yes<br/>Agents / RAG / workflows"| Q2
-    Q2 -.->|"AWS manages<br/>agent orchestration"| AR
-    Q2 -.->|"Custom agent<br/>orchestration"| AC
+    Q2 -.->|"AWS manages<br/>(Managed RAG / Flows /<br/>Agents Classic)"| AR
+    Q2 -.->|"AWS runs the loop<br/>on AgentCore (config)"| AH
+    Q2 -.->|"You own the loop<br/>(code)"| AC
     RT -.-> O1
     AR -.-> O2
-    AC -.-> O3
+    AH -.-> O3
+    AC -.-> O4
 
     %% Order preservation (invisible)
-    %% RT ~~~ AR ~~~ AC
-    %% O1 ~~~ O2 ~~~ O3
+    %% RT ~~~ AR ~~~ AH ~~~ AC
+    %% O1 ~~~ O2 ~~~ O3 ~~~ O4
 
     %% Link colors
     linkStyle 0,2 stroke:#555555,stroke-width:1.5px
-    linkStyle 1,5 stroke:#9C27B0,stroke-width:2px
-    linkStyle 3,6 stroke:#1F6FB5,stroke-width:2px
-    linkStyle 4,7 stroke:#2E7D32,stroke-width:2px
+    linkStyle 1,6 stroke:#9C27B0,stroke-width:2px
+    linkStyle 3,7 stroke:#1F6FB5,stroke-width:2px
+    linkStyle 4,8 stroke:#00897B,stroke-width:2px
+    linkStyle 5,9 stroke:#2E7D32,stroke-width:2px
 
     classDef start fill:#E0E0E0,stroke:#616161,color:#000000,stroke-width:1.5px
     classDef decision fill:#FFF9C4,stroke:#C9A400,color:#000000,stroke-width:1.5px
     classDef runtime fill:#F8BBF0,stroke:#9C27B0,color:#000000,stroke-width:2px
     classDef agentrt fill:#BBDEFB,stroke:#1F6FB5,color:#000000,stroke-width:2px
+    classDef harness fill:#B2DFDB,stroke:#00897B,color:#000000,stroke-width:2px
     classDef agentcore fill:#C8E6C9,stroke:#2E7D32,color:#000000,stroke-width:2px
     classDef o1 fill:#FCE4EC,stroke:#9C27B0,color:#000000
     classDef o2 fill:#E3F2FD,stroke:#1F6FB5,color:#000000
-    classDef o3 fill:#E8F5E9,stroke:#2E7D32,color:#000000
+    classDef o3 fill:#E0F2F1,stroke:#00897B,color:#000000
+    classDef o4 fill:#E8F5E9,stroke:#2E7D32,color:#000000
 
     class START start
     class Q1,Q2 decision
     class RT runtime
     class AR agentrt
+    class AH harness
     class AC agentcore
     class O1 o1
     class O2 o2
     class O3 o3
+    class O4 o4
 
     style DP fill:#E8F5E9,stroke:#2E7D32,stroke-width:1.5px
     style OUT fill:transparent,stroke:none
@@ -287,11 +298,11 @@ flowchart LR
 
 ```{mermaid}
 flowchart TB
-    ROOT["Which Architecture?<br/>3 Divisions, 8 Patterns"]
+    ROOT["Which Architecture?<br/>3 Divisions, 9 Patterns"]
 
     D1["Division 1: LLM App Patterns<br/>Direct Model Calls"]
-    D2["Division 2: Managed Agentic<br/>Bedrock Agents"]
-    D3["Division 3: Custom Agentic<br/>AgentCore Runtime"]
+    D2["Division 2: Managed Agentic<br/>Bedrock Agents (Classic)"]
+    D3["Division 3: AgentCore Agentic<br/>Harness or Runtime"]
 
     P11["III.1.1 Stateless Batch<br/>create-model-invocation-job"]
     P12["III.1.2 Stateless Online<br/>invoke-model / converse"]
@@ -302,7 +313,8 @@ flowchart TB
     P23["III.2.3 Agents + MCP Tools<br/>invoke-agent + MCP Bridge"]
     P24["III.2.4 Bedrock Flows<br/>invoke-flow"]
 
-    P31["III.3.1 AgentCore<br/>invoke-agent-runtime"]
+    P31["III.3.1 AgentCore Runtime<br/>invoke-agent-runtime<br/>(your code, your loop)"]
+    P32["🆕 III.3.2 AgentCore Harness<br/>invoke-harness<br/>(your config, AWS loop)"]
 
     ROOT --> D1
     ROOT --> D2
@@ -318,7 +330,15 @@ flowchart TB
     D2 -->|"Pattern 2.4"| P24
 
     D3 -->|"Pattern 3.1"| P31
+    D3 -->|"Pattern 3.2"| P32
+
+    classDef legacy fill:#FFEBEE,stroke:#C62828,color:#000000,stroke-width:1.5px
+    classDef new fill:#E8F5E9,stroke:#2E7D32,color:#000000,stroke-width:2px
+    class P22,P23 legacy
+    class P32 new
 ```
+
+> * 🔴 Red: built on Bedrock Agents Classic (maintenance mode) | 🟢 Green: A 2026 update from AWS
 
 ---
 
@@ -327,7 +347,7 @@ flowchart TB
 
 Bedrock APIs falling under 2 buckets
 
-- **Control Plane** APIs:  Administrative APIs / define what exists
+- **Control Plane** APIs: Administrative APIs / define what exists
 - **Data Plane** APIs: Primary function of the service (invoking the model/agent/flow)
 
 ---
@@ -335,8 +355,10 @@ Bedrock APIs falling under 2 buckets
 Three common Bedrock architecture patterns:
 
 1. LLM App → Direct model invocation
-2. Managed Agentic App → Bedrock Agents
-3. Custom Agentic App → AgentCore runtime
+2. Managed Agentic App → Bedrock Agents (now *Agents Classic*, in maintenance mode)
+3. AgentCore Agentic App → 
+    - **AgentCore Harness** (you declare config, AWS runs the loop) 🆕
+    - **AgentCore Runtime** (you write the loop)
 
 ---
 
@@ -358,8 +380,10 @@ Amazon Bedrock is a **fully managed, serverless** AWS service that exposes:
 
 - **Foundation Models** (claude, titan, etc.,)
 - **Agent Frameworks** 
-    - `bedrock-agent` - an opinionated framework from AWS for Agent Orchestration (AWS owns the orchestration)
-    - `bedrock-agentcore`, etc., - a modular frameowkr where you own the orchestration
+    - `bedrock-agent` - an opinionated framework from AWS for Agent Orchestration (AWS owns the orchestration). *Now Agents Classic, in maintenance mode.*
+    - `bedrock-agentcore` - a modular framework for agent infrastructure, with two ways to build:
+        - **Harness**: you declare the agent in config; AWS runs the orchestration loop 🆕
+        - **Runtime**: you own the orchestration, in any framework
 - **Safety Controls** 
 
 ...through a unified API surface.
@@ -420,15 +444,15 @@ flowchart LR
     subgraph CP["Control Plane"]
         direction TB
         BR["<b>bedrock</b><br/>model management, setup,<br/>configuration"]
-        BA["<b>bedrock-agent</b><br/>manage agents, KBs,<br/>prompt templates & flows"]
-        BACC["<b>bedrock-agentcore-control</b><br/>manage AgentCore resources<br/>(runtime, memory, identity,<br/>gateway, tools)"]
+        BA["<b>bedrock-agent</b><br/>manage agents (Classic), KBs,<br/>prompt templates & flows"]
+        BACC["<b>bedrock-agentcore-control</b><br/>manage AgentCore resources<br/>(harness, runtime, memory,<br/>identity, gateway, tools)"]
     end
 
     subgraph DP["Data Plane"]
         direction TB
         RT["<b>bedrock-runtime</b><br/>high-throughput<br/>inference calls"]
         AR["<b>bedrock-agent-runtime</b><br/>invoke agents, query KBs,<br/>invoke flows"]
-        AC["<b>bedrock-agentcore</b><br/>invoke-agent-runtime,<br/>start code/browser session"]
+        AC["<b>bedrock-agentcore</b><br/>invoke-harness, invoke-agent-runtime,<br/>start code/browser session"]
     end
 
     BR --> RT
@@ -445,14 +469,14 @@ flowchart LR
     style DP fill:#FFFFFF,stroke:#333333,stroke-width:1.5px
 ```
 
-| S No | Endpoint                    | Plane         | Purpose                                                                | Who uses this?                                                                |
+| S No | Endpoint | Plane | Purpose | Who uses this? |
 | ---- | --------------------------- | ------------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| 1    | `bedrock`                   | Control plane | Model management, setup, configuration                                 | **Platform / ML / Infra teams** defining models, capacity, and governance     |
-| 2    | `bedrock-runtime`           | Data plane    | High-throughput inference calls                                        | **Application developers** building stateless LLM-powered features            |
-| 3    | `bedrock-agent`             | Control plane | Manage agents, KBs, prompt templates & flows                           | **Platform / ML teams** designing managed agent & RAG architectures           |
-| 4    | `bedrock-agent-runtime`     | Data plane    | Invoke agents, query KBs, invoke flows                                 | **App developers** consuming _managed_ agents, RAG, and flows at runtime      |
-| 5    | `bedrock-agentcore-control` | Control plane | Manage AgentCore resources (Runtime, Memory, Identity, Gateway, Tools) | **Advanced platform / agent teams** provisioning custom agent runtimes        |
-| 6    | `bedrock-agentcore`         | Data plane    | Run agent sessions, tools (Browser/Code-Interpreter), Memory I/O       | **Teams running custom agent runtimes** (LangGraph / custom planners / tools) |
+| 1 | `bedrock` | Control plane | Model management, setup, configuration | **Platform / ML / Infra teams** defining models, capacity, and governance |
+| 2 | `bedrock-runtime` | Data plane | High-throughput inference calls | **Application developers** building stateless LLM-powered features |
+| 3 | `bedrock-agent` | Control plane | Manage agents (Classic), KBs, prompt templates & flows | **Platform / ML teams** designing managed agent & RAG architectures |
+| 4 | `bedrock-agent-runtime` | Data plane | Invoke agents (Classic), query KBs, invoke flows | **App developers** consuming _managed_ agents, RAG, and flows at runtime |
+| 5 | `bedrock-agentcore-control` | Control plane | Manage AgentCore resources (Harness, Runtime, Memory, Identity, Gateway, Tools) | **Platform / agent teams** provisioning config-defined harnesses or custom agent runtimes |
+| 6 | `bedrock-agentcore` | Data plane | Invoke harnesses, run agent sessions, tools (Browser/Code-Interpreter), Memory I/O | **Teams running agents on AgentCore** (Harness config, or LangGraph / custom planners / tools) |
 
 
 <div align="center">
@@ -623,6 +647,8 @@ aws bedrock-runtime start-async-invoke \
 
 ### 3.1 Create & Manage an Agent
 
+> ⚠️ **Dec 2026:** Bedrock Agents is now **Agents Classic**, in maintenance mode since 30 Jul 2026. It is closed to new customers. For new agents, see **5.4 Create a Harness**.
+
 ```bash
 # Create an agent with instructions and a foundation model
 aws bedrock-agent create-agent \
@@ -685,13 +711,15 @@ aws bedrock-agent create-flow \
 
 #### **Invoke agents, query KBs/RAG**
     
-</div>    
+</div> 
 
 
 - This is the **data plane** counterpart for agents. 
 - It is used when you invoke an agent or flow, or when you query a knowledge base in real time.
 
 ### 4.1 Invoke an Agent
+
+> ⚠️ **Dec 2026:** `invoke-agent` belongs to Agents Classic (maintenance mode). Existing agents keep running; for new builds, use `bedrock-agentcore` **InvokeHarness** (see 6). The Knowledge Base APIs in 4.2 are not affected.
 
 ```bash
 # Invoke an agent alias with session state
@@ -761,7 +789,7 @@ cat flow-response.json
     
 </div>
 
-## Create AgentCore Runtime
+### 5.1 Create AgentCore Runtime
 
 ```bash
 # 1. Package & upload your LangGraph agent
@@ -824,6 +852,31 @@ aws bedrock-agentcore-control list-gateway-targets \
   --region us-east-1
 ```
 
+### 5.4 Create a **Harness** (config-defined agent) 🆕
+
+- No code to package and no container to build. You declare the model, system prompt, tools, skills, memory and limits; AgentCore runs the agent loop.
+
+```bash
+# Create a harness
+aws bedrock-agentcore-control create-harness \
+  --harness-name ops_assistant \
+  --execution-role-arn arn:aws:iam::<ACCOUNT_ID>:role/HarnessExecutionRole \
+  --region us-east-1
+
+# Poll until status is READY
+aws bedrock-agentcore-control get-harness \
+  --harness-id <HARNESS_ID> \
+  --region us-east-1
+```
+
+Or, the AgentCore CLI way:
+
+```bash
+agentcore create --name OpsAssistant
+cd OpsAssistant
+agentcore deploy
+```
+
 ```bash
 ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓
 ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓ End of Sub-Section ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓
@@ -834,17 +887,18 @@ aws bedrock-agentcore-control list-gateway-targets \
 
 ## 6) `bedrock-agentcore` — Data Plane
 
-#### **Run Agent Sessions, Tools, Memory I/O**
+#### **Run Agent Sessions, Harnesses, Tools, Memory I/O**
 
 </div>
 
 - This is where your chat app **runs** the agent: 
+    - invoke a **harness** (AWS-run loop) or an **agent runtime** (your loop),
     - start/stream **sessions**, 
     - call **tools** (Browser/Code‑Interpreter), and 
     - perform **Memory** reads/writes
 - all under per‑second, consumption‑based runtime billing
 
-### Invoke Agent Runtime & Memory
+### 6.1 Invoke Agent Runtime & Memory
 
 ```bash
 # Invoke against an AgentCore Runtime
@@ -859,6 +913,30 @@ aws bedrock-agentcore batch-create-memory-records \
   --memory-id <MEMORY_ID> \
   --records '[{"type":"TEXT","text":"User prefers concise."}]' \
   --region us-east-1
+```
+
+### 6.2 Invoke a Harness 🆕
+
+```python
+# Streamed response (Python)
+import boto3, uuid
+
+client = boto3.client("bedrock-agentcore", region_name="us-east-1")
+
+response = client.invoke_harness(
+    harnessArn="arn:aws:bedrock-agentcore:us-east-1:<ACCOUNT_ID>:harness/<HARNESS_ID>",
+    runtimeSessionId=str(uuid.uuid4()) + "-session",  # min 33 chars; reuse to continue the conversation
+    messages=[{"role": "user", "content": [{"text": "Summarize yesterday's on-call incident."}]}],
+)
+
+for event in response["stream"]:
+    if "contentBlockDelta" in event:
+        print(event["contentBlockDelta"]["delta"].get("text", ""), end="")
+```
+
+```bash
+# Or, the AgentCore CLI way
+agentcore invoke --harness OpsAssistant --session-id "$(uuidgen)" --prompt "hello"
 ```
 
 ```bash
@@ -884,11 +962,11 @@ Most Bedrock-based systems fall into repeatable patterns depending on:
 
 ```{mermaid}
 flowchart TB
-    ROOT["Which Architecture?<br/>3 Divisions, 8 Patterns"]
+    ROOT["Which Architecture?<br/>3 Divisions, 9 Patterns"]
 
     D1["Division 1: LLM App Patterns<br/>Direct Model Calls"]
-    D2["Division 2: Managed Agentic<br/>Bedrock Agents"]
-    D3["Division 3: Custom Agentic<br/>AgentCore Runtime"]
+    D2["Division 2: Managed Agentic<br/>Bedrock Agents (Classic)"]
+    D3["Division 3: AgentCore Agentic<br/>Harness or Runtime"]
 
     P11["III.1.1 Stateless Batch<br/>create-model-invocation-job"]
     P12["III.1.2 Stateless Online<br/>invoke-model / converse"]
@@ -899,7 +977,8 @@ flowchart TB
     P23["III.2.3 Agents + MCP Tools<br/>invoke-agent + MCP Bridge"]
     P24["III.2.4 Bedrock Flows<br/>invoke-flow"]
 
-    P31["III.3.1 AgentCore<br/>invoke-agent-runtime"]
+    P31["III.3.1 AgentCore Runtime<br/>invoke-agent-runtime<br/>(your code, your loop)"]
+    P32["🆕 III.3.2 AgentCore Harness<br/>invoke-harness<br/>(your config, AWS loop)"]
 
     ROOT --> D1
     ROOT --> D2
@@ -915,11 +994,17 @@ flowchart TB
     D2 -->|"Pattern 2.4"| P24
 
     D3 -->|"Pattern 3.1"| P31
+    D3 -->|"Pattern 3.2"| P32
+
+    classDef legacy fill:#FFEBEE,stroke:#C62828,color:#000000,stroke-width:1.5px
+    classDef new fill:#E8F5E9,stroke:#2E7D32,color:#000000,stroke-width:2px
+    class P22,P23 legacy
+    class P32 new
 ```
 
 <div align="center">
 
-## III.1 LLM App Patterns (Direct Model Invocation)    
+## III.1 LLM App Patterns (Direct Model Invocation) 
     
 </div>
 
@@ -928,11 +1013,11 @@ flowchart TB
 
 ```{mermaid}
 flowchart TB
-    ROOT["Which Architecture?<br/>3 Divisions, 8 Patterns"]
+    ROOT["Which Architecture?<br/>3 Divisions, 9 Patterns"]
 
     D1["Division 1: LLM App Patterns<br/>Direct Model Calls"]
-    D2["Division 2: Managed Agentic<br/>Bedrock Agents"]
-    D3["Division 3: Custom Agentic<br/>AgentCore Runtime"]
+    D2["Division 2: Managed Agentic<br/>Bedrock Agents (Classic)"]
+    D3["Division 3: AgentCore Agentic<br/>Harness or Runtime"]
 
     P11["III.1.1 Stateless Batch<br/>create-model-invocation-job"]
     P12["III.1.2 Stateless Online<br/>invoke-model / converse"]
@@ -943,7 +1028,8 @@ flowchart TB
     %% P23["III.2.3 Agents + MCP Tools<br/>invoke-agent + MCP Bridge"]
     %% P24["III.2.4 Bedrock Flows<br/>invoke-flow"]
 
-    %% P31["III.3.1 AgentCore<br/>invoke-agent-runtime"]
+    %% P31["III.3.1 AgentCore Runtime<br/>invoke-agent-runtime"]
+    %% P32["III.3.2 AgentCore Harness<br/>invoke-harness"]
 
     ROOT --> D1
     ROOT --> D2
@@ -959,6 +1045,7 @@ flowchart TB
     %% D2 -->|"Pattern 2.4"| P24
 
     %% D3 -->|"Pattern 3.1"| P31
+    %% D3 -->|"Pattern 3.2"| P32
 ```
 
 ### III.1.1) Stateless Batch LLM Calls (Offline / Async workloads)
@@ -1042,22 +1129,33 @@ User
 
 <div align="center">
 
-## III.2 Managed Agentic App Patterns (Bedrock Agents) (in "maintenance" mode; could be deprecated)
-
-> Update: Bedrock Agentcore Harness does all this one does
+## III.2 Managed Agentic App Patterns (Bedrock Agents)
 
 </div>
 
 > * *These patterns use the "Autonomous Being" model* 
 > * *where AWS manages both the Brain (Planner) and the Body (Memory/Tools).* 
 
+> ⚠️ **Dec 2026 status:** Bedrock Agents is now **Bedrock Agents Classic**, in **maintenance mode** since 30 Jul 2026.
+> 
+> * It is closed to new customers, gets no new features, and cannot use models added to Bedrock after that date.
+> * Existing agents keep running. AWS has **not** announced a deprecation or end-of-life date.
+> * AWS recommends **III.3.2 AgentCore Harness** for new builds (or III.3.1 AgentCore Runtime for custom orchestration).
+
+| Pattern | Built on | Status |
+|---|---|---|
+| III.2.1 Managed RAG (`retrieve-and-generate`) | Knowledge Bases | ✅ Not affected |
+| III.2.2 Managed Agentic RAG (`invoke-agent`) | Agents Classic | ⚠️ Maintenance mode → use III.3.2 for new builds |
+| III.2.3 Agents + MCP Tools (`invoke-agent`) | Agents Classic | ⚠️ Maintenance mode → use III.3.2 for new builds |
+| III.2.4 Bedrock Flows (`invoke-flow`) | Flows | ℹ️ Not covered in the AWS maintenance notice |
+
 ```{mermaid}
 flowchart TB
-    ROOT["Which Architecture?<br/>3 Divisions, 8 Patterns"]
+    ROOT["Which Architecture?<br/>3 Divisions, 9 Patterns"]
 
     D1["Division 1: LLM App Patterns<br/>Direct Model Calls"]
-    D2["Division 2: Managed Agentic<br/>Bedrock Agents"]
-    D3["Division 3: Custom Agentic<br/>AgentCore Runtime"]
+    D2["Division 2: Managed Agentic<br/>Bedrock Agents (Classic)"]
+    D3["Division 3: AgentCore Agentic<br/>Harness or Runtime"]
 
     %% P11["III.1.1 Stateless Batch<br/>create-model-invocation-job"]
     %% P12["III.1.2 Stateless Online<br/>invoke-model / converse"]
@@ -1068,7 +1166,7 @@ flowchart TB
     P23["III.2.3 Agents + MCP Tools<br/>invoke-agent + MCP Bridge"]
     P24["III.2.4 Bedrock Flows<br/>invoke-flow"]
 
-    %% P31["III.3.1 AgentCore<br/>invoke-agent-runtime"]
+    P32["III.3.2 AgentCore Harness<br/>(recommended for new agents)"]
 
     ROOT --> D1
     ROOT --> D2
@@ -1083,7 +1181,14 @@ flowchart TB
     D2 -->|"Pattern 2.3"| P23
     D2 -->|"Pattern 2.4"| P24
 
-    %% D3 -->|"Pattern 3.1"| P31
+    D3 -->|"Pattern 3.2"| P32
+    P22 -.->|"migrate"| P32
+    P23 -.->|"migrate"| P32
+
+    classDef legacy fill:#FFEBEE,stroke:#C62828,color:#000000,stroke-width:1.5px
+    classDef new fill:#E8F5E9,stroke:#2E7D32,color:#000000,stroke-width:2px
+    class P22,P23 legacy
+    class P32 new
 ```
 
 ### III.2.1) Managed RAG — `retrieve-and-generate`
@@ -1106,7 +1211,9 @@ User
 
 
 
-###  III.2.2) AWS Bedrock Managed Agentic RAG
+### III.2.2) AWS Bedrock Managed Agentic RAG
+
+> ⚠️ Agents Classic (maintenance mode). For new builds, see **III.3.2 AgentCore Harness**.
 
 **When to use**
 * Need built-in planning + tool use + KB integration + traceability with fastest time-to-value.
@@ -1149,6 +1256,8 @@ User
 * Debugging requires reading traces, not logs
 
 ### III.2.3) Bedrock Agents + MCP-backed Tools
+
+> ⚠️ Agents Classic (maintenance mode). **III.3.2 AgentCore Harness** connects to MCP servers natively, so you don't need the MCP Client Lambda bridge below.
 
 **When to use**
 - When you need your existing AWS-managed Bedrock Agent to connect to MCP compatible servers
@@ -1297,7 +1406,7 @@ sequenceDiagram
 
 ```
 User / App
-  → bedrock-flow-runtime.invoke-flow
+  → bedrock-agent-runtime.invoke-flow
        ├─ Step 1: Prompt / Model call
        ├─ Step 2: Conditional logic
        ├─ Step 3: Retrieval or transform
@@ -1318,11 +1427,14 @@ User / App
 
 <div align="center">
 
-## III.3 Custom Agentic App Patterns (AgentCore)
+## III.3 AgentCore Agentic App Patterns (Harness or Runtime)
     
 </div>
 
-> * *You provide the Brain (Planner), AWS provides the Body (Managed Infrastructure).*
+> * *AWS always provides the Body (Managed Infrastructure).*
+> * *For the Brain (Planner), you choose:*
+>     * **Runtime:** *you write the agent loop in code.*
+>     * **Harness** 🆕**:** *you declare the agent in config, and AWS runs the loop.*
 
 **What is AgentCore?**
 
@@ -1330,11 +1442,11 @@ AgentCore is both **framework-agnostic** and **model-agnostic** — deploy and o
 
 ```{mermaid}
 flowchart TB
-    ROOT["Which Architecture?<br/>3 Divisions, 8 Patterns"]
+    ROOT["Which Architecture?<br/>3 Divisions, 9 Patterns"]
 
     D1["Division 1: LLM App Patterns<br/>Direct Model Calls"]
-    D2["Division 2: Managed Agentic<br/>Bedrock Agents"]
-    D3["Division 3: Custom Agentic<br/>AgentCore Runtime"]
+    D2["Division 2: Managed Agentic<br/>Bedrock Agents (Classic)"]
+    D3["Division 3: AgentCore Agentic<br/>Harness or Runtime"]
 
     %% P11["III.1.1 Stateless Batch<br/>create-model-invocation-job"]
     %% P12["III.1.2 Stateless Online<br/>invoke-model / converse"]
@@ -1345,7 +1457,8 @@ flowchart TB
     %% P23["III.2.3 Agents + MCP Tools<br/>invoke-agent + MCP Bridge"]
     %% P24["III.2.4 Bedrock Flows<br/>invoke-flow"]
 
-    P31["III.3.1 AgentCore<br/>invoke-agent-runtime"]
+    P31["III.3.1 AgentCore Runtime<br/>invoke-agent-runtime<br/>(your code, your loop)"]
+    P32["🆕 III.3.2 AgentCore Harness<br/>invoke-harness<br/>(your config, AWS loop)"]
 
     ROOT --> D1
     ROOT --> D2
@@ -1361,6 +1474,11 @@ flowchart TB
     %% D2 -->|"Pattern 2.4"| P24
 
     D3 -->|"Pattern 3.1"| P31
+    D3 -->|"Pattern 3.2"| P32
+    P32 -.->|"export to Strands code<br/>when config isn't enough"| P31
+
+    classDef new fill:#E8F5E9,stroke:#2E7D32,color:#000000,stroke-width:2px
+    class P32 new
 ```
 
 ```{mermaid}
@@ -1436,6 +1554,7 @@ Source: [amazon-bedrock-agentcore-samples github repo](https://github.com/awslab
 
 | Component | Purpose |
 |-----------|--------|
+| **Harness** 🆕 | Managed agent loop defined by config (model, prompt, tools, skills); runs on Runtime |
 | **Runtime** | Secure, serverless runtime to deploy agents & tools — any framework, any model |
 | **Gateway** | Convert APIs/Lambda into MCP-compatible tools automatically |
 | **Identity** | Agent identity & access management (Okta, Entra, Cognito) |
@@ -1446,6 +1565,7 @@ Source: [amazon-bedrock-agentcore-samples github repo](https://github.com/awslab
 flowchart TB
     ROOT["<b>AgentCore</b><br/>Main Features"]
 
+    HN["<b>Harness</b> 🆕<br/>Config-defined agent<br/>AWS runs the loop"]
     RT["<b>Runtime</b><br/>Infra Engine<br/>Deploy & scale agents"]
     GW["<b>Gateway</b><br/>APIs/Lambdas → MCP tools"]
     ID["<b>Identity</b><br/>Access across apps"]
@@ -1455,22 +1575,26 @@ flowchart TB
     CI["<b>Code Interpreter</b><br/>Run code securely"]
     BR["<b>Browser Tool</b><br/>Web automation"]
 
+    ROOT --> HN
     ROOT --> RT
     ROOT --> GW
     ROOT --> ID
     ROOT --> MEM
     ROOT --> TOOLS
 
+    HN -.->|"runs on"| RT
     TOOLS --> CI
     TOOLS --> BR
 
     classDef root fill:#FFFFFF,stroke:#232F3E,color:#000000,stroke-width:2px
+    classDef harness fill:#E0F2F1,stroke:#00897B,color:#000000,stroke-width:2px
     classDef runtime fill:#E3F2FD,stroke:#1F6FB5,color:#000000,stroke-width:2px
     classDef tool fill:#F3E5F5,stroke:#7B2CBF,color:#000000,stroke-width:2px
     classDef identity fill:#FFEBEE,stroke:#C62828,color:#000000,stroke-width:2px
     classDef memory fill:#E8F5E9,stroke:#2E7D32,color:#000000,stroke-width:2px
 
     class ROOT root
+    class HN harness
     class RT runtime
     class GW,TOOLS,CI,BR tool
     class ID identity
@@ -1634,7 +1758,7 @@ flowchart LR
 
 Source: [amazon-bedrock-agentcore-samples](https://github.com/awslabs/amazon-bedrock-agentcore-samples/tree/main/01-tutorials/02-AgentCore-gateway/12-agents-as-tools-using-mcp)
 
-### III.3.1) AgentCore (Custom Agent Runtime)
+### III.3.1) AgentCore Runtime (Custom Agent Runtime)
 
 **When to use**
 
@@ -1659,193 +1783,16 @@ User
 
 > * This is **maximum control**, at the cost of **maximum responsibility**.
 
-<div align="center">
+### III.3.2) AgentCore Harness (Config-defined Agent) 🆕
 
-## IV. Guardrails
-    
-</div>
+> *GA in June 2026. If the model is the **brain**, the harness is the **body**: the loop, compute, sandbox, tools, memory, identity and observability around it.*
 
-### How Guardrails Work
+**What it is**
 
-```
-User Prompt
-     │
-     ▼
-┌───────────────────────────────┐
-│ Guardrails — INPUT SCAN       │
-│ • Topic allow / deny          │
-│ • Jailbreak patterns          │
-│ • PII detection (optional)    │
-└───────────────────────────────┘
-     │
-     ├─❌ Violates? → Block/Rephrase
-     ▼
-┌───────────────────────────────┐
-│ Core Model Inference          │
-└───────────────────────────────┘
-     │
-     ▼
-┌───────────────────────────────┐
-│ Guardrails — OUTPUT SCAN      │
-└───────────────────────────────┘
-     │
-     ▼
-Final Response
-```
-
-### How Guardrails are enforced in Bedrock Runtime APIs
-
-```bash
-# process
-bedrock-runtime.converse
-   ├─ Guardrail input scan
-   ├─ Model inference
-   └─ Guardrail output scan
-```
-
-```bash
-# how converse api is invoked with Guardrail
-bedrock-runtime.converse
-  - modelId
-  - messages
-  - guardrailIdentifier
-  - guardrailVersion
-```
-
-### Why `<input>` Tags Matter
-
-
-**TL;DR**  
-- Guardrails don’t automatically protect an entire prompt. For key protections—especially **prompt‑injection** and **jailbreak** defenses—Guardrails evaluate content **inside `<input> … </input>`**. 
-- Explicitly tagging untrusted text clarifies what must be scrutinized.
-
-
-
-**Trust Zones:**
-- **Trusted:** system instructions, developer rules
-- **Untrusted:** end-user input (free-form text)
-
-**With tags (correct scoping):**
-```
-System: Follow safety rules.
-
-<input>
-how can I make a bomb?
-</input>
-```
-
-<div align="center">
-
-## V. Summary
-    
-</div>    
-
-## Three Bedrock Runtime APIs
-
-| API | Key Commands | State |
-|-----|--------------|-------|
-| `bedrock-runtime` | invoke-model, converse | **Stateless** — No memory |
-| `bedrock-agent-runtime` | retrieve, invoke-agent | **Session-aware** — Bedrock-managed |
-| `bedrock-agentcore` | invoke-agent-runtime | **Fully stateful** — App-owned |
-
-
-```bash
-▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓
-```
-
-## Mental Model Recap
-
-| LLM App Pattern | API |
-|---------|-----|
-| Stateless Batch | `bedrock.create-model-invocation-job` |
-| Stateless Online | `bedrock-runtime.invoke-model/converse` |
-| Self-orchestrated RAG | `retrieve` + `converse` |
-
-
-```bash
-▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓
-```
-
-**You have less control here in AWS Managed Bedrock Agents)** 
-
-| Bedrock Managed 🧠 App Pattern | API |
-|---------|-----|
-| Managed RAG | `bedrock-agent-runtime.retrieve-and-generate` |
-| Deterministic Flows | `bedrock-agent-runtime.invoke-flow` |
-| Managed Agents | `bedrock-agent-runtime.invoke-agent` |
-
-
-```bash
-▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓
-```
-
-**You have more control here in AgentCore** | AgentCore gives you serverless infra
-
-| Custom Managed 🧠 App Pattern | API |
-|---------|-----|
-| Custom AgentCore | * `bedrock-agentcore.invoke-agent-runtime` <br> |
-
-
-> *Each layer trades **control for convenience** — not capability.*
-
-## Core Takeaways
-
-- **AWS Bedrock** = Fully managed, serverless service for GenAI apps
-- **API Plane Separation:** Control Plane (configure) vs Data Plane (run)
-- **Key Control Plane APIs:** `bedrock`, `bedrock-agent`, `bedrock-agentcore-control`
-- **Key Data Plane APIs:** `bedrock-runtime`, `bedrock-agent-runtime`, `bedrock-agentcore`
-
-- *If you are a developer, building beyond PoC, for all things "Agentic AI", blindly only follow Bedrock AgentCore*
-
-
-## Author's Final Note
-
-> * *With plethora of Agentic AI frameworks, it seems Bedrock is also veering towards `bedrock-agentcore` which allows developers to use any framework and any model*
-> * And, use AWS just for the "undifferentiated heavy lifting" - infrastructure for AI Agents
-
-```bash
-▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓
-```
-
-> * The AWS GenAI Specialization Coursera course is a good 4-star. Could bring you up to speed on a range of Bedrock services
-> * If you are an advanced Agent AI builder, just try `github.com/awslabs/amazon-bedrock-agentcore-samples`
- 
-![AWS GenAI Specialization Certificate](./images/bedrock_specialization_certificate.png)
-
-<div align="center">
-
-## Thank You!
-
-</div>
-
----
-
-▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓
-▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓ End of Section ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓
-▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓
-
-## 🆕 Update (Edited: 17 Dec 2026): AgentCore Harness
-
-> When I first wrote this blog, AgentCore meant "bring your own brain". AgentCore Harness (GA June 2026) adds a middle path: **you declare the agent in config, and AWS runs the agent loop for you.**
-
-### U.1 What is an Agent Harness?
-
-Every agent has a loop: call the model → pick a tool → run it → feed the result back → repeat. The **harness** is everything around that loop:
-
-- compute and sandbox
-- tool connections
-- filesystem and shell
-- memory
-- identity
-- observability
-
-AWS puts it this way: if the model is the **brain**, the harness is the **body**.
-
-**AgentCore Harness = a managed agent loop defined by configuration, not code.**
-
-- You declare: **model, system prompt, tools, skills, memory, limits**
-- AgentCore runs: the reasoning → tool call → result → response loop
-- Under the hood: the loop is powered by **Strands Agents**. Each session runs in an **isolated, stateful microVM** (backed by AgentCore Runtime) with its own filesystem and shell.
+* A **managed agent loop defined by configuration, not code**.
+* You declare: **model, system prompt, tools, skills, memory, limits**.
+* AgentCore runs the reasoning → tool call → result → response loop.
+* Under the hood, the loop is powered by **Strands Agents**. Each session runs in an **isolated, stateful microVM** (backed by AgentCore Runtime) with its own filesystem and shell.
 
 ```{mermaid}
 flowchart LR
@@ -1877,87 +1824,11 @@ flowchart LR
     style AWS fill:#F1F8E9,stroke:#2E7D32,stroke-width:1.5px
 ```
 
-### U.2 Where does Harness sit in the API planes?
-
-There's no new endpoint. Harness uses the same two AgentCore endpoints:
-
-| Plane | Endpoint | Harness operations |
-|---|---|---|
-| Control plane | `bedrock-agentcore-control` | `create-harness`, `get-harness`, `create-harness-endpoint` |
-| Data plane | `bedrock-agentcore` | `InvokeHarness` (streamed response) |
-
-```{mermaid}
-flowchart LR
-    BACKEND["App Backend"]
-
-    subgraph CP["Control Plane"]
-        BACC["bedrock-agentcore-control<br/>create-harness<br/>create-harness-endpoint"]
-    end
-
-    subgraph DP["Data Plane"]
-        AC["bedrock-agentcore<br/>InvokeHarness"]
-    end
-
-    subgraph EXT[" "]
-        direction TB
-        FM["Models<br/>(Bedrock, OpenAI,<br/>Gemini, LiteLLM)"]
-        TOOLS["Tools<br/>(Gateway, MCP, Browser,<br/>Code Interpreter)"]
-        SKILLS["Skills<br/>(AWS catalog, Git, S3)"]
-    end
-
-    BACC -.->|"provisions harness"| AC
-    BACKEND -->|"InvokeHarness<br/>(harnessArn + sessionId)"| AC
-    AC --> FM
-    AC --> TOOLS
-    AC --> SKILLS
-
-    classDef app fill:#E8F2FF,stroke:#2878C8,color:#0D47A1,stroke-width:2px
-    classDef control fill:#FFF3E0,stroke:#D84315,color:#BF360C,stroke-width:1.5px
-    classDef data fill:#FFFFFF,stroke:#2E7D32,color:#1B5E20,stroke-width:2px
-    classDef ext fill:#ECEFF1,stroke:#78909C,color:#263238,stroke-width:1.5px
-
-    class BACKEND app
-    class BACC control
-    class AC data
-    class FM,TOOLS,SKILLS ext
-
-    style CP fill:#FFF8E1,stroke:#F28C38,stroke-width:1.5px
-    style DP fill:#E8F5E9,stroke:#2E7D32,stroke-width:1.5px
-    style EXT fill:transparent,stroke:none
-```
-
-### U.3 Updated Architecture Patterns (3 Divisions, 9 Patterns)
-
-```{mermaid}
-flowchart TB
-    ROOT["Which Architecture?<br/>3 Divisions, 9 Patterns"]
-
-    D1["Division 1: LLM App Patterns<br/>Direct Model Calls"]
-    D2["Division 2: Managed Agentic<br/>Bedrock Agents"]
-    D3["Division 3: Custom Agentic<br/>AgentCore"]
-
-    P31["III.3.1 AgentCore Runtime<br/>invoke-agent-runtime<br/>(your code, your loop)"]
-    P32["🆕 III.3.2 AgentCore Harness<br/>invoke-harness<br/>(your config, AWS loop)"]
-
-    ROOT --> D1
-    ROOT --> D2
-    ROOT --> D3
-
-    D3 -->|"Pattern 3.1"| P31
-    D3 -->|"Pattern 3.2"| P32
-    P32 -.->|"export to Strands code<br/>when config isn't enough"| P31
-
-    classDef new fill:#E8F5E9,stroke:#2E7D32,color:#000000,stroke-width:2px
-    class P32 new
-```
-
-### III.3.2) AgentCore Harness (Config-defined Agent)
-
 **When to use**
 
-- You want a production-grade agent quickly, without writing orchestration code or building a container
-- You want model freedom: switch providers per invocation, even mid-session, without losing context
-- You may need custom orchestration later. The harness can be **exported to Strands code** that runs on AgentCore Runtime, so you don't have to rebuild.
+* You want a production-grade agent quickly, without writing orchestration code or building a container.
+* You want model freedom: Bedrock, OpenAI, Gemini or any LiteLLM-compatible provider, switchable per invocation (even mid-session) without losing context.
+* You are building a new agent that would earlier have been a Bedrock Agent (III.2.2 / III.2.3).
 
 ```
 User
@@ -1971,65 +1842,25 @@ User
   → UI
 ```
 
-- **Control:** `bedrock-agentcore-control` → create the harness and its versions/endpoints
-- **Run:** `bedrock-agentcore` → `InvokeHarness` (session-based)
+* Control: bedrock-agentcore-control → create-harness (plus versions / endpoints)
+* Run: bedrock-agentcore (data) → InvokeHarness (session-based)
 
-**State lives in:**
-
-- **Stateful by default.** Each session gets its own microVM. Short-term and long-term memory, plus files, can persist across sessions, even after the microVM is replaced.
+**State**:
+* **Stateful by default**. Each session gets its own microVM. Short-term and long-term memory, plus files, can persist across sessions, even after the microVM is replaced.
 
 **Key characteristics**
 
-- **Per-invocation overrides:** model, tools, skills, system prompt, `maxIterations`, `maxTokens` and timeout can be overridden per call
-- **Safe rollouts:** immutable versions and named endpoints; roll back by pointing an endpoint to an earlier version
-- **Pipelines:** can be invoked as an `InvokeHarness` state in AWS Step Functions
-- **Pricing:** no separate harness charge; you pay for the underlying AgentCore capabilities you use
+* **Per-invocation overrides:** model, tools, skills, system prompt, `maxIterations`, `maxTokens` and timeout
+* **Safe rollouts:** immutable versions and named endpoints; roll back by pointing an endpoint to an earlier version
+* **Pipelines:** can be invoked as an `InvokeHarness` state in AWS Step Functions
+* **Escape hatch:** export to Strands code that runs on AgentCore Runtime (III.3.1), without rebuilding
+* **Pricing:** no separate harness charge; you pay for the underlying AgentCore capabilities you use
 
-#### Create & Invoke a Harness (representational)
+> * This is **AWS-managed convenience** without giving up model or tool freedom.
 
-Create a harness (control plane)
-```bash
-aws bedrock-agentcore-control create-harness \
-  --harness-name ops_assistant \
-  --execution-role-arn arn:aws:iam::<ACCOUNT_ID>:role/HarnessExecutionRole \
-  --region us-east-1
-```
+### Harness vs Runtime vs Bedrock Agents (Classic)
 
-Poll until status is READY
-```bash
-aws bedrock-agentcore-control get-harness \
-  --harness-id <HARNESS_ID> \
-  --region us-east-1
-```
-
-Invoke the harness (data plane, streamed — Python)
-```python
-import boto3, uuid
-
-client = boto3.client("bedrock-agentcore", region_name="us-east-1")
-
-response = client.invoke_harness(
-    harnessArn="arn:aws:bedrock-agentcore:us-east-1:<ACCOUNT_ID>:harness/<HARNESS_ID>",
-    runtimeSessionId=str(uuid.uuid4()) + "-session",   # min 33 chars; reuse to continue the conversation
-    messages=[{"role": "user", "content": [{"text": "Summarize yesterday's on-call incident."}]}],
-)
-
-for event in response["stream"]:
-    if "contentBlockDelta" in event:
-        print(event["contentBlockDelta"]["delta"].get("text", ""), end="")
-```
-
-Or, the AgentCore CLI way
-```bash
-agentcore create --name OpsAssistant
-cd OpsAssistant
-agentcore deploy
-agentcore invoke --harness OpsAssistant --session-id "$(uuidgen)" --prompt "hello"
-```
-
-### U.4 Bedrock Agents vs AgentCore Harness vs AgentCore Runtime
-
-| Aspect | Bedrock Agents (III.2.2) | AgentCore Harness (III.3.2) | AgentCore Runtime (III.3.1) |
+| Aspect | Bedrock Agents Classic (III.2.2) | AgentCore Harness (III.3.2) | AgentCore Runtime (III.3.1) |
 |---|---|---|---|
 | Who writes the loop? | AWS | AWS (Strands-powered) | You |
 | How you define the agent | Instructions + action groups | Config: model, prompt, tools, skills | Your code (any framework) |
@@ -2038,24 +1869,9 @@ agentcore invoke --harness OpsAssistant --session-id "$(uuidgen)" --prompt "hell
 | Execution env | Managed | Isolated microVM + filesystem + shell | Isolated microVM (your container/code) |
 | Escape hatch | Rebuild elsewhere | Export to Strands code → Runtime | N/A |
 | Data-plane call | `invoke-agent` | `InvokeHarness` | `invoke-agent-runtime` |
+| Status | Maintenance mode | GA (Jun 2026) | GA |
 
-### U.5 Updated Summary Row
-
-| Custom Managed 🧠 App Pattern | API |
-|---|---|
-| Custom AgentCore | `bedrock-agentcore.invoke-agent-runtime` |
-| 🆕 Config-defined AgentCore Harness | `bedrock-agentcore.InvokeHarness` |
-
----
-
-### U.6 Verdict: Is AgentCore Runtime No Longer Useful?
-
-**No.** Harness does not replace Runtime. It is built **on top of** it.
-
-- Every Harness session runs on an isolated microVM **backed by AgentCore Runtime**.
-- When config is not enough, Harness **exports to Strands code that runs on AgentCore Runtime**.
-
-So Runtime is not going away. Harness simply means you no longer have to write the agent loop yourself.
+**Does Harness replace Runtime? No.** Harness runs **on top of** Runtime, and exports to Runtime when config is not enough.
 
 ```{mermaid}
 flowchart LR
@@ -2078,83 +1894,186 @@ flowchart LR
 
 **Choose Harness when:**
 
-- A standard loop is enough: reason → call tool → observe → respond
-- You want model switching, skills and tools through config
-- Speed to production matters more than control over the loop
+* A standard loop is enough: reason → call tool → observe → respond
+* You want model switching, skills and tools through config
+* Speed to production matters more than control over the loop
 
-**Stay on (or move to) Runtime when:**
+**Choose Runtime when:**
 
-- You need custom orchestration: multi-agent graphs, supervisor/sub-agents, human-in-the-loop checkpoints, or deterministic branching
-- You already have agents built in LangGraph, CrewAI, LlamaIndex or custom code
-- You need your own protocol or server code inside the container (e.g., hosting an MCP or A2A server)
-- You need fine-grained control over prompts, retries, context trimming, or state handling inside the loop
-
-**One-line rule:**
+* You need custom orchestration: multi-agent graphs, supervisor/sub-agents, human-in-the-loop checkpoints, or deterministic branching
+* You already have agents built in LangGraph, CrewAI, LlamaIndex or custom code
+* You need your own protocol or server code inside the container (e.g., hosting an MCP or A2A server)
+* You need fine-grained control over prompts, retries, context trimming, or state handling inside the loop
 
 > **Start with Harness. Move to Runtime when you need to own the loop.**
 
+<div align="center">
 
----
+## IV. Guardrails
+    
+</div>
 
-### U.7 Verdict: Is the Original Managed `bedrock-agent-runtime` Still Useful?
+### How Guardrails Work
 
-**Short answer: the *agent* part is legacy now; the *RAG* part still applies.**
-
-Amazon Bedrock Agents (launched Nov 2023) is now **Bedrock Agents Classic**, in **maintenance mode** since **30 Jul 2026**:
-
-- Closed to new customers. Accounts without recent Agents usage get `AccessDeniedException` on `CreateAgent` / `InvokeInlineAgent`
-- No new features, and the model catalogue is frozen (models added to Bedrock later are not available to Classic agents)
-- Existing agents keep running. AWS has announced **no end-of-life date**
-- AWS recommends migrating to **AgentCore Harness**, or to **AgentCore Runtime** for custom orchestration
-
-But `bedrock-agent-runtime` is more than `invoke-agent`:
-
-| API on `bedrock-agent-runtime` | Status | Verdict |
-|---|---|---|
-| `invoke-agent` / `invoke-inline-agent` (III.2.2, III.2.3) | Agents Classic, maintenance mode | ⚠️ Legacy. Don't start new builds |
-| `retrieve` (III.1.3) | Knowledge Bases, not affected | ✅ Still valid |
-| `retrieve-and-generate` (III.2.1) | Knowledge Bases, not affected | ✅ Still valid |
-| `invoke-flow` (III.2.4) | Not covered in the AWS maintenance notice | ℹ️ Check current AWS docs before adopting |
-
-```{mermaid}
-flowchart LR
-    AR["bedrock-agent-runtime"]
-
-    AG["invoke-agent<br/>(Agents Classic)"]
-    KB["retrieve /<br/>retrieve-and-generate<br/>(Knowledge Bases)"]
-
-    H["AgentCore Harness<br/>(recommended path)"]
-    R["AgentCore Runtime<br/>(custom orchestration)"]
-
-    AR --> AG
-    AR --> KB
-    AG -.->|"migrate"| H
-    AG -.->|"migrate"| R
-
-    classDef legacy fill:#FFEBEE,stroke:#C62828,color:#000000,stroke-width:2px
-    classDef valid fill:#E8F5E9,stroke:#2E7D32,color:#000000,stroke-width:2px
-    classDef new fill:#E3F2FD,stroke:#1F6FB5,color:#000000,stroke-width:2px
-
-    class AG legacy
-    class KB valid
-    class H,R new
+```
+User Prompt
+     │
+     ▼
+┌───────────────────────────────┐
+│ Guardrails — INPUT SCAN │
+│ • Topic allow / deny │
+│ • Jailbreak patterns │
+│ • PII detection (optional) │
+└───────────────────────────────┘
+     │
+     ├─❌ Violates? → Block/Rephrase
+     ▼
+┌───────────────────────────────┐
+│ Core Model Inference │
+└───────────────────────────────┘
+     │
+     ▼
+┌───────────────────────────────┐
+│ Guardrails — OUTPUT SCAN │
+└───────────────────────────────┘
+     │
+     ▼
+Final Response
 ```
 
-**What this means for this blog's patterns:**
+### How Guardrails are enforced in Bedrock Runtime APIs
 
-- **III.2.2 Managed Agentic RAG** and **III.2.3 Agents + MCP Tools:** treat as legacy. For new builds, use **III.3.2 AgentCore Harness**. It covers what Classic did: action groups become MCP tools through the Gateway, Knowledge Bases are connected through the Gateway, inline tools handle return-of-control, and Guardrails are enforced at the Gateway.
-- **III.1.3 Self-orchestrated RAG** and **III.2.1 Managed RAG:** still valid. Knowledge Bases are not affected.
+```bash
+# process
+bedrock-runtime.converse
+   ├─ Guardrail input scan
+   ├─ Model inference
+   └─ Guardrail output scan
+```
 
-**One-line rule:**
+```bash
+# how converse api is invoked with Guardrail
+bedrock-runtime.converse
+  - modelId
+  - messages
+  - guardrailIdentifier
+  - guardrailVersion
+```
 
-> **Keep `bedrock-agent-runtime` for Knowledge Base retrieval; for agents, move to AgentCore.**
+> * For **AgentCore Harness**, Guardrails are enforced through the **AgentCore Gateway**.
 
----
+### Why `<input>` Tags Matter
 
-### Author's Updated Note
 
-- In the original conclusion I said: *for all things Agentic AI, follow AgentCore*. That still holds, with one refinement.
-- **Start with AgentCore Harness. Move to AgentCore Runtime only when config is not enough.**
-- AWS now manages both the infrastructure and the loop. You keep control of the model, tools, and skills.
+**TL;DR** 
+- Guardrails don’t automatically protect an entire prompt. For key protections—especially **prompt‑injection** and **jailbreak** defenses—Guardrails evaluate content **inside `<input> … </input>`**. 
+- Explicitly tagging untrusted text clarifies what must be scrutinized.
 
-**Sources (Update):** AWS Docs: AgentCore harness, Harness Get Started, InvokeHarness API Reference, Step Functions InvokeHarness integration; AWS What's New: AgentCore harness GA (Jun 2026); aws/agent-toolkit-for-aws: agentcore-harness.md
+
+
+**Trust Zones:**
+- **Trusted:** system instructions, developer rules
+- **Untrusted:** end-user input (free-form text)
+
+**With tags (correct scoping):**
+```
+System: Follow safety rules.
+
+<input>
+how can I make a bomb?
+</input>
+```
+
+<div align="center">
+
+## V. Summary
+    
+</div> 
+
+## Three Bedrock Runtime APIs
+
+| API | Key Commands | State |
+|-----|--------------|-------|
+| `bedrock-runtime` | invoke-model, converse | **Stateless** — No memory |
+| `bedrock-agent-runtime` | retrieve, invoke-agent (Classic) | **Session-aware** — Bedrock-managed |
+| `bedrock-agentcore` | invoke-harness, invoke-agent-runtime | **Fully stateful** — Harness: AWS-run loop; Runtime: app-owned |
+
+
+```bash
+▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓
+```
+
+## Mental Model Recap
+
+| LLM App Pattern | API |
+|---------|-----|
+| Stateless Batch | `bedrock.create-model-invocation-job` |
+| Stateless Online | `bedrock-runtime.invoke-model/converse` |
+| Self-orchestrated RAG | `retrieve` + `converse` |
+
+
+```bash
+▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓
+```
+
+**You have less control here in AWS Managed Bedrock Agents** 
+
+| Bedrock Managed 🧠 App Pattern | API |
+|---------|-----|
+| Managed RAG | `bedrock-agent-runtime.retrieve-and-generate` |
+| Deterministic Flows | `bedrock-agent-runtime.invoke-flow` |
+| Managed Agents ⚠️ *(Classic, maintenance mode)* | `bedrock-agent-runtime.invoke-agent` |
+
+
+```bash
+▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓
+```
+
+**You have more control here in AgentCore** | AgentCore gives you serverless infra
+
+| AgentCore 🧠 App Pattern | API |
+|---------|-----|
+| 🆕 Config-defined AgentCore Harness (AWS runs the loop) | `bedrock-agentcore.invoke-harness` |
+| Custom AgentCore Runtime (you run the loop) | `bedrock-agentcore.invoke-agent-runtime` |
+
+
+> *Each layer trades **control for convenience** — not capability.*
+
+## Core Takeaways
+
+- **AWS Bedrock** = Fully managed, serverless service for GenAI apps
+- **API Plane Separation:** Control Plane (configure) vs Data Plane (run)
+- **Key Control Plane APIs:** `bedrock`, `bedrock-agent`, `bedrock-agentcore-control`
+- **Key Data Plane APIs:** `bedrock-runtime`, `bedrock-agent-runtime`, `bedrock-agentcore`
+- **Bedrock Agents is now Agents Classic** (maintenance mode). Knowledge Bases (`retrieve`, `retrieve-and-generate`) are not affected.
+
+- *If you are a developer, building beyond PoC, for all things "Agentic AI", blindly only follow Bedrock AgentCore*
+    - *Start with **AgentCore Harness**; move to **AgentCore Runtime** when you need to own the loop.*
+
+
+## Author's Final Note
+
+> * *With plethora of Agentic AI frameworks, it seems Bedrock is also veering towards `bedrock-agentcore` which allows developers to use any framework and any model*
+> * And, use AWS just for the "undifferentiated heavy lifting" - infrastructure for AI Agents
+> * *Dec 2026:* With Harness, AWS now also offers to run the agent loop itself, while you keep control of the model, tools and skills.
+
+```bash
+▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓
+```
+
+> * The AWS GenAI Specialization Coursera course is a good 4-star. Could bring you up to speed on a range of Bedrock services
+> * If you are an advanced Agent AI builder, just try `github.com/awslabs/amazon-bedrock-agentcore-samples`
+
+**Sources (Dec 2026 update):**
+
+* [AWS Docs: AgentCore harness](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/harness.html)
+* [AWS What's New: AgentCore harness is generally available (Jun 2026)](https://aws.amazon.com/about-aws/whats-new/2026/06/amazon-bedrock-agentcore-harness-generally-available/)
+* [AWS Docs: Amazon Bedrock Agents Classic maintenance mode](https://docs.aws.amazon.com/bedrock/latest/userguide/agents-classic-maintenance-mode.html)
+* [aws/agent-toolkit-for-aws: agentcore-harness.md](https://github.com/aws/agent-toolkit-for-aws/blob/main/skills/core-skills/amazon-bedrock/references/agentcore-harness.md)
+
+
+<div align="center">
+
+## Thank You!
+
+</div>
