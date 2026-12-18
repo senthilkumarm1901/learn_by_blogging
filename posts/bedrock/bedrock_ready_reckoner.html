@@ -209,6 +209,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 
 
+<blockquote class="blockquote">
+<p>🆕 <strong>Updated in Dec 2026:</strong> Added <strong>AgentCore Harness</strong> (GA Jun 2026) across the blog, and marked <strong>Bedrock Agents</strong> (now <em>Agents Classic</em>) as being in <strong>maintenance mode</strong> (since 30 Jul 2026).</p>
+</blockquote>
 <section id="key-sections-of-this-blog" class="level3">
 <h3 class="anchored" data-anchor-id="key-sections-of-this-blog">Key Sections of this Blog</h3>
 <ul>
@@ -264,7 +267,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
         direction TB
         RT["bedrock-runtime"]
         AR["bedrock-agent-runtime"]
-        AC["bedrock-agentcore"]
+        AC["bedrock-agentcore&lt;br/&gt;(Harness / Runtime)"]
     end
 
     subgraph EXT[" "]
@@ -276,13 +279,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
     %% App patterns: Client → Backend
     CLIENT -.-&gt;|"App Pattern 1: LLM for inference"| BACKEND
-    CLIENT -.-&gt;|"App Pattern 2: AWS-Managed Agentic Brain"| BACKEND
-    CLIENT -.-&gt;|"App Pattern 3: Custom Agentic Brain"| BACKEND
+    CLIENT -.-&gt;|"App Pattern 2: AWS-Managed Agentic Brain&lt;br/&gt;(Agents Classic)"| BACKEND
+    CLIENT -.-&gt;|"App Pattern 3: AgentCore&lt;br/&gt;(Harness or Custom Brain)"| BACKEND
 
     %% Backend → Data Plane APIs
     BACKEND -.-&gt;|"InvokeModel"| RT
-    BACKEND -.-&gt;|"InvokeAgent"| AR
-    BACKEND -.-&gt;|"AgentCore API"| AC
+    BACKEND -.-&gt;|"InvokeAgent / Retrieve"| AR
+    BACKEND -.-&gt;|"InvokeHarness /&lt;br/&gt;InvokeAgentRuntime"| AC
 
     %% Control Plane → Data Plane
     BR -.-&gt;|"configures"| RT
@@ -293,7 +296,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     %% Data Plane → Foundation Models
     RT -.-&gt;|"Prompt → Completion"| FM
     AR -.-&gt;|"Bedrock Agent reasoning + inference"| FM
-    AC -.-&gt;|"Custom agent reasoning + inference"| FM
+    AC -.-&gt;|"Harness or custom agent&lt;br/&gt;reasoning + inference"| FM
 
     %% Retrieval and tools
     AR --&gt;|"retrieval"| KB
@@ -351,9 +354,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 <pre class="mermaid mermaid-js">flowchart LR
     %% ====== CLIENT ======
-    App["Client App / UI&lt;br&gt;(Web, API, Chatbot)"]
+    App["&lt;b&gt;Client App / UI&lt;/b&gt;&lt;br/&gt;&lt;br/&gt;(Web, API, Chatbot)"]
 
-    AppBackend["App Backend / Orchestration&lt;br&gt;(Auth, routing, state, policies)&lt;br&gt;&lt;i&gt;Application-managed&lt;/i&gt;"]
+    AppBackend["&lt;b&gt;App Backend / Orchestration&lt;/b&gt;&lt;br/&gt;&lt;br/&gt;(Auth, routing, state, policies)&lt;br/&gt;&lt;i&gt;Application-managed&lt;/i&gt;"]
 
     App --&gt; AppBackend
 
@@ -361,41 +364,63 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     subgraph CP["Control Plane (Configure &amp; Deploy)"]
         direction TB
 
-        CP1[bedrock&lt;br&gt;&lt;br&gt;• Models&lt;br&gt;&lt;br&gt;• Fine-tuning&lt;br&gt;&lt;br&gt;• Batch jobs&lt;br&gt;&lt;br&gt;• Provisioned Throughput&lt;br&gt;&lt;i&gt;Bedrock-managed&lt;/i&gt;]
+        CP1["&lt;b&gt;bedrock&lt;/b&gt;&lt;br/&gt;&lt;br/&gt;• Models&lt;br/&gt;• Fine-tuning&lt;br/&gt;• Batch jobs&lt;br/&gt;• Provisioned Throughput&lt;br/&gt;&lt;i&gt;Bedrock-managed&lt;/i&gt;"]
 
-        CP2[bedrock-agent&lt;br&gt;&lt;br&gt;• Agents&lt;br&gt;&lt;br&gt;• Knowledge Bases&lt;br&gt;&lt;br&gt;• Prompts&lt;br&gt;&lt;br&gt;• Flows&lt;br&gt;&lt;i&gt;Bedrock-managed&lt;/i&gt;]
+        CP2["&lt;b&gt;bedrock-agent&lt;/b&gt;&lt;br/&gt;&lt;br/&gt;• Agents (Classic)&lt;br/&gt;• Knowledge Bases&lt;br/&gt;• Prompts&lt;br/&gt;• Flows&lt;br/&gt;&lt;i&gt;Bedrock-managed&lt;/i&gt;"]
 
-        CP3[bedrock-agentcore-control&lt;br&gt;&lt;br&gt;• Agent runtimes&lt;br&gt;&lt;br&gt;• Memory strategies&lt;br&gt;&lt;br&gt;• Gateways &amp; tools&lt;br&gt;&lt;i&gt;Bedrock-managed&lt;/i&gt;]
+        CP3["&lt;b&gt;bedrock-agentcore-control&lt;/b&gt;&lt;br/&gt;&lt;br/&gt;• Harnesses 🆕&lt;br/&gt;• Agent runtimes&lt;br/&gt;• Memory strategies&lt;br/&gt;• Gateways &amp; tools&lt;br/&gt;&lt;i&gt;Bedrock-managed&lt;/i&gt;"]
     end
 
     %% ====== DATA PLANE ======
     subgraph DP["Data Plane (Runtime Execution)"]
         direction TB
 
-        DP1[bedrock-runtime&lt;br&gt;&lt;br&gt;• InvokeModel / Converse&lt;br&gt;&lt;br&gt;• Streaming / Async&lt;br&gt;&lt;i&gt;Stateless inference&lt;/i&gt;]
+        DP1["&lt;b&gt;bedrock-runtime&lt;/b&gt;&lt;br/&gt;&lt;br/&gt;• InvokeModel / Converse&lt;br/&gt;• Streaming / Async&lt;br/&gt;&lt;i&gt;Stateless inference&lt;/i&gt;"]
 
-        DP2[bedrock-agent-runtime&lt;br&gt;&lt;br&gt;&lt;br&gt;• invoke-agent&lt;br&gt;&lt;br&gt;• retrieve / RAG&lt;br&gt;&lt;br&gt;• invoke-flow&lt;br&gt;&lt;i&gt;Managed agent execution&lt;/i&gt;]
+        DP2["&lt;b&gt;bedrock-agent-runtime&lt;/b&gt;&lt;br/&gt;&lt;br/&gt;• invoke-agent (Classic)&lt;br/&gt;• retrieve / RAG&lt;br/&gt;• invoke-flow&lt;br/&gt;&lt;i&gt;Managed agent execution&lt;/i&gt;"]
 
-        DP3[bedrock-agentcore&lt;br&gt;&lt;br&gt;• Agent sessions&lt;br&gt;&lt;br&gt;• Long &amp; short-term memory I/O&lt;br&gt;&lt;br&gt;• Tool / browser / code exec&lt;br&gt;&lt;i&gt;Stateful agent runtime&lt;/i&gt;]
+        DP3["&lt;b&gt;bedrock-agentcore&lt;/b&gt;&lt;br/&gt;&lt;br/&gt;• InvokeHarness 🆕&lt;br/&gt;• Agent sessions&lt;br/&gt;• Long &amp; short-term memory I/O&lt;br/&gt;• Tool / browser / code exec&lt;br/&gt;&lt;i&gt;Stateful agent runtime&lt;/i&gt;"]
     end
 
     %% ====== MODELS ======
-    Models["Foundation Models&lt;br&gt;(Claude, Titan, Nova, etc.)"]
+    Models["&lt;b&gt;Foundation Models&lt;/b&gt;&lt;br/&gt;&lt;br/&gt;(Claude, Titan, Nova, etc.)"]
 
     %% ====== FLOWS ======
-    AppBackend --&gt;|"Direct model calls&lt;br&gt;(app-managed prompting)"| DP1
-    AppBackend --&gt;|"Agent chat / RAG&lt;br&gt;(Bedrock-managed agents)"| DP2
-    AppBackend --&gt;|"Custom agent runtime&lt;br&gt;(state + memory)"| DP3
+    AppBackend --&gt;|"Direct model calls&lt;br/&gt;(app-managed prompting)"| DP1
+    AppBackend --&gt;|"Agent chat / RAG&lt;br/&gt;(Bedrock-managed agents)"| DP2
+    AppBackend --&gt;|"Harness or custom agent runtime&lt;br/&gt;(state + memory)"| DP3
 
     %% Control → Data relationships
-    CP1 -. configures models &amp; capacity .-&gt; DP1
-    CP2 -. deploys agents &amp; flows .-&gt; DP2
-    CP3 -. provisions runtimes, memory &amp; tools .-&gt; DP3
+    CP1 -.-&gt;|"configures models &amp; capacity"| DP1
+    CP2 -.-&gt;|"deploys agents &amp; flows"| DP2
+    CP3 -.-&gt;|"provisions harnesses, runtimes,&lt;br/&gt;memory &amp; tools"| DP3
 
     %% Runtime → Models
-    DP1 --&gt;|Tokens in / tokens out| Models
-    DP2 --&gt;|Agent-planned inference| Models
-    DP3 --&gt;|Tool-augmented inference| Models
+    DP1 --&gt;|"Tokens in / tokens out"| Models
+    DP2 --&gt;|"Agent-planned inference"| Models
+    DP3 --&gt;|"Tool-augmented inference"| Models
+
+    %% ====== NODE COLORS ======
+    classDef app fill:#E3F2FD,stroke:#1F6FB5,color:#0D2A4A,stroke-width:2px
+    classDef control fill:#FFF3E0,stroke:#E07B1F,color:#4A2600,stroke-width:1.5px
+    classDef data fill:#E8F5E9,stroke:#2E7D32,color:#123D16,stroke-width:1.5px
+    classDef model fill:#F3E5F5,stroke:#7B2CBF,color:#3A0F5E,stroke-width:2px
+
+    class App,AppBackend app
+    class CP1,CP2,CP3 control
+    class DP1,DP2,DP3 data
+    class Models model
+
+    %% ====== SUBGRAPH COLORS ======
+    style CP fill:#FFFBF5,stroke:#E07B1F,stroke-width:2px,color:#4A2600
+    style DP fill:#F7FCF7,stroke:#2E7D32,stroke-width:2px,color:#123D16
+
+    %% ====== EDGE COLORS (indexes follow edge order) ======
+    linkStyle 0 stroke:#555555,stroke-width:1.5px
+    linkStyle 1,7 stroke:#1F6FB5,stroke-width:2px
+    linkStyle 2,8 stroke:#2E7D32,stroke-width:2px
+    linkStyle 3,9 stroke:#7B2CBF,stroke-width:2px
+    linkStyle 4,5,6 stroke:#E07B1F,stroke-width:1.5px,stroke-dasharray:5 5
 </pre>
 </div>
 <p></p></figure><p></p>
@@ -404,8 +429,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </section>
 <hr>
-<section id="the-three-main-bedrock-architecture-patterns" class="level3" data-align="center">
-<h3 class="anchored" data-anchor-id="the-three-main-bedrock-architecture-patterns">The Three Main Bedrock Architecture Patterns</h3>
+<section id="the-main-bedrock-architecture-patterns" class="level3" data-align="center">
+<h3 class="anchored" data-anchor-id="the-main-bedrock-architecture-patterns">The Main Bedrock Architecture Patterns</h3>
 <div class="cell" data-layout-align="default">
 <div class="cell-output-display">
 <div>
@@ -422,53 +447,62 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
         direction TB
         RT["bedrock-runtime"]
         AR["bedrock-agent-runtime"]
-        AC["bedrock-agentcore"]
+        AH["bedrock-agentcore&lt;br/&gt;(Harness)"]
+        AC["bedrock-agentcore&lt;br/&gt;(Runtime)"]
     end
 
     subgraph OUT[" "]
         direction TB
         O1["InvokeModel / Converse&lt;br/&gt;Stateless model inference"]
-        O2["invoke-agent&lt;br/&gt;retrieve-and-generate&lt;br/&gt;Managed RAG &amp; agents"]
-        O3["invoke-agentcore-session&lt;br/&gt;Custom agent execution&lt;br/&gt;(LangGraph / custom loop)"]
+        O2["retrieve-and-generate / invoke-flow&lt;br/&gt;invoke-agent (Classic, maintenance mode)&lt;br/&gt;Managed RAG &amp; agents"]
+        O3["InvokeHarness&lt;br/&gt;Config-defined agent&lt;br/&gt;(AWS runs the loop)"]
+        O4["invoke-agent-runtime&lt;br/&gt;Custom agent execution&lt;br/&gt;(LangGraph / custom loop)"]
     end
 
-    %% Visible edges (indexes 0–7)
+    %% Visible edges (indexes 0–9)
     START -.-&gt; Q1
     Q1 -.-&gt;|"No&lt;br/&gt;Simple LLM inference"| RT
     Q1 -.-&gt;|"Yes&lt;br/&gt;Agents / RAG / workflows"| Q2
-    Q2 -.-&gt;|"AWS manages&lt;br/&gt;agent orchestration"| AR
-    Q2 -.-&gt;|"Custom agent&lt;br/&gt;orchestration"| AC
+    Q2 -.-&gt;|"AWS manages&lt;br/&gt;(Managed RAG / Flows /&lt;br/&gt;Agents Classic)"| AR
+    Q2 -.-&gt;|"AWS runs the loop&lt;br/&gt;on AgentCore (config)"| AH
+    Q2 -.-&gt;|"You own the loop&lt;br/&gt;(code)"| AC
     RT -.-&gt; O1
     AR -.-&gt; O2
-    AC -.-&gt; O3
+    AH -.-&gt; O3
+    AC -.-&gt; O4
 
     %% Order preservation (invisible)
-    %% RT ~~~ AR ~~~ AC
-    %% O1 ~~~ O2 ~~~ O3
+    %% RT ~~~ AR ~~~ AH ~~~ AC
+    %% O1 ~~~ O2 ~~~ O3 ~~~ O4
 
     %% Link colors
     linkStyle 0,2 stroke:#555555,stroke-width:1.5px
-    linkStyle 1,5 stroke:#9C27B0,stroke-width:2px
-    linkStyle 3,6 stroke:#1F6FB5,stroke-width:2px
-    linkStyle 4,7 stroke:#2E7D32,stroke-width:2px
+    linkStyle 1,6 stroke:#9C27B0,stroke-width:2px
+    linkStyle 3,7 stroke:#1F6FB5,stroke-width:2px
+    linkStyle 4,8 stroke:#00897B,stroke-width:2px
+    linkStyle 5,9 stroke:#2E7D32,stroke-width:2px
 
     classDef start fill:#E0E0E0,stroke:#616161,color:#000000,stroke-width:1.5px
     classDef decision fill:#FFF9C4,stroke:#C9A400,color:#000000,stroke-width:1.5px
     classDef runtime fill:#F8BBF0,stroke:#9C27B0,color:#000000,stroke-width:2px
     classDef agentrt fill:#BBDEFB,stroke:#1F6FB5,color:#000000,stroke-width:2px
+    classDef harness fill:#B2DFDB,stroke:#00897B,color:#000000,stroke-width:2px
     classDef agentcore fill:#C8E6C9,stroke:#2E7D32,color:#000000,stroke-width:2px
     classDef o1 fill:#FCE4EC,stroke:#9C27B0,color:#000000
     classDef o2 fill:#E3F2FD,stroke:#1F6FB5,color:#000000
-    classDef o3 fill:#E8F5E9,stroke:#2E7D32,color:#000000
+    classDef o3 fill:#E0F2F1,stroke:#00897B,color:#000000
+    classDef o4 fill:#E8F5E9,stroke:#2E7D32,color:#000000
 
     class START start
     class Q1,Q2 decision
     class RT runtime
     class AR agentrt
+    class AH harness
     class AC agentcore
     class O1 o1
     class O2 o2
     class O3 o3
+    class O4 o4
 
     style DP fill:#E8F5E9,stroke:#2E7D32,stroke-width:1.5px
     style OUT fill:transparent,stroke:none
@@ -494,11 +528,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div>
 
 <pre class="mermaid mermaid-js">flowchart TB
-    ROOT["Which Architecture?&lt;br/&gt;3 Divisions, 8 Patterns"]
+    ROOT["Which Architecture?&lt;br/&gt;3 Divisions, 9 Patterns"]
 
     D1["Division 1: LLM App Patterns&lt;br/&gt;Direct Model Calls"]
-    D2["Division 2: Managed Agentic&lt;br/&gt;Bedrock Agents"]
-    D3["Division 3: Custom Agentic&lt;br/&gt;AgentCore Runtime"]
+    D2["Division 2: Managed Agentic&lt;br/&gt;Bedrock Agents (Classic)"]
+    D3["Division 3: AgentCore Agentic&lt;br/&gt;Harness or Runtime"]
 
     P11["III.1.1 Stateless Batch&lt;br/&gt;create-model-invocation-job"]
     P12["III.1.2 Stateless Online&lt;br/&gt;invoke-model / converse"]
@@ -509,7 +543,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     P23["III.2.3 Agents + MCP Tools&lt;br/&gt;invoke-agent + MCP Bridge"]
     P24["III.2.4 Bedrock Flows&lt;br/&gt;invoke-flow"]
 
-    P31["III.3.1 AgentCore&lt;br/&gt;invoke-agent-runtime"]
+    P31["III.3.1 AgentCore Runtime&lt;br/&gt;invoke-agent-runtime&lt;br/&gt;(your code, your loop)"]
+    P32["🆕 III.3.2 AgentCore Harness&lt;br/&gt;invoke-harness&lt;br/&gt;(your config, AWS loop)"]
 
     ROOT --&gt; D1
     ROOT --&gt; D2
@@ -525,12 +560,23 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     D2 --&gt;|"Pattern 2.4"| P24
 
     D3 --&gt;|"Pattern 3.1"| P31
+    D3 --&gt;|"Pattern 3.2"| P32
+
+    classDef legacy fill:#FFEBEE,stroke:#C62828,color:#000000,stroke-width:1.5px
+    classDef new fill:#E8F5E9,stroke:#2E7D32,color:#000000,stroke-width:2px
+    class P22,P23 legacy
+    class P32 new
 </pre>
 </div>
 <p></p></figure><p></p>
 </div>
 </div>
 </div>
+<blockquote class="blockquote">
+<ul>
+<li>🔴 Red: built on Bedrock Agents Classic (maintenance mode) | 🟢 Green: A 2026 update from AWS</li>
+</ul>
+</blockquote>
 <hr>
 </section>
 <section id="in-a-hurry-what-i-will-be-covering-here" class="level3">
@@ -544,8 +590,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>Three common Bedrock architecture patterns:</p>
 <ol type="1">
 <li>LLM App → Direct model invocation</li>
-<li>Managed Agentic App → Bedrock Agents</li>
-<li>Custom Agentic App → AgentCore runtime</li>
+<li>Managed Agentic App → Bedrock Agents (now <em>Agents Classic</em>, in maintenance mode)</li>
+<li>AgentCore Agentic App →
+<ul>
+<li><strong>AgentCore Harness</strong> (you declare config, AWS runs the loop) 🆕</li>
+<li><strong>AgentCore Runtime</strong> (you write the loop)</li>
+</ul></li>
 </ol>
 <hr>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span>
@@ -563,8 +613,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li><strong>Foundation Models</strong> (claude, titan, etc.,)</li>
 <li><strong>Agent Frameworks</strong>
 <ul>
-<li><code>bedrock-agent</code> - an opinionated framework from AWS for Agent Orchestration (AWS owns the orchestration)</li>
-<li><code>bedrock-agentcore</code>, etc., - a modular frameowkr where you own the orchestration</li>
+<li><code>bedrock-agent</code> - an opinionated framework from AWS for Agent Orchestration (AWS owns the orchestration). <em>Now Agents Classic, in maintenance mode.</em></li>
+<li><code>bedrock-agentcore</code> - a modular framework for agent infrastructure, with two ways to build:
+<ul>
+<li><strong>Harness</strong>: you declare the agent in config; AWS runs the orchestration loop 🆕</li>
+<li><strong>Runtime</strong>: you own the orchestration, in any framework</li>
+</ul></li>
 </ul></li>
 <li><strong>Safety Controls</strong></li>
 </ul>
@@ -656,15 +710,15 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     subgraph CP["Control Plane"]
         direction TB
         BR["&lt;b&gt;bedrock&lt;/b&gt;&lt;br/&gt;model management, setup,&lt;br/&gt;configuration"]
-        BA["&lt;b&gt;bedrock-agent&lt;/b&gt;&lt;br/&gt;manage agents, KBs,&lt;br/&gt;prompt templates &amp; flows"]
-        BACC["&lt;b&gt;bedrock-agentcore-control&lt;/b&gt;&lt;br/&gt;manage AgentCore resources&lt;br/&gt;(runtime, memory, identity,&lt;br/&gt;gateway, tools)"]
+        BA["&lt;b&gt;bedrock-agent&lt;/b&gt;&lt;br/&gt;manage agents (Classic), KBs,&lt;br/&gt;prompt templates &amp; flows"]
+        BACC["&lt;b&gt;bedrock-agentcore-control&lt;/b&gt;&lt;br/&gt;manage AgentCore resources&lt;br/&gt;(harness, runtime, memory,&lt;br/&gt;identity, gateway, tools)"]
     end
 
     subgraph DP["Data Plane"]
         direction TB
         RT["&lt;b&gt;bedrock-runtime&lt;/b&gt;&lt;br/&gt;high-throughput&lt;br/&gt;inference calls"]
         AR["&lt;b&gt;bedrock-agent-runtime&lt;/b&gt;&lt;br/&gt;invoke agents, query KBs,&lt;br/&gt;invoke flows"]
-        AC["&lt;b&gt;bedrock-agentcore&lt;/b&gt;&lt;br/&gt;invoke-agent-runtime,&lt;br/&gt;start code/browser session"]
+        AC["&lt;b&gt;bedrock-agentcore&lt;/b&gt;&lt;br/&gt;invoke-harness, invoke-agent-runtime,&lt;br/&gt;start code/browser session"]
     end
 
     BR --&gt; RT
@@ -721,29 +775,29 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td>3</td>
 <td><code>bedrock-agent</code></td>
 <td>Control plane</td>
-<td>Manage agents, KBs, prompt templates &amp; flows</td>
+<td>Manage agents (Classic), KBs, prompt templates &amp; flows</td>
 <td><strong>Platform / ML teams</strong> designing managed agent &amp; RAG architectures</td>
 </tr>
 <tr class="even">
 <td>4</td>
 <td><code>bedrock-agent-runtime</code></td>
 <td>Data plane</td>
-<td>Invoke agents, query KBs, invoke flows</td>
+<td>Invoke agents (Classic), query KBs, invoke flows</td>
 <td><strong>App developers</strong> consuming <em>managed</em> agents, RAG, and flows at runtime</td>
 </tr>
 <tr class="odd">
 <td>5</td>
 <td><code>bedrock-agentcore-control</code></td>
 <td>Control plane</td>
-<td>Manage AgentCore resources (Runtime, Memory, Identity, Gateway, Tools)</td>
-<td><strong>Advanced platform / agent teams</strong> provisioning custom agent runtimes</td>
+<td>Manage AgentCore resources (Harness, Runtime, Memory, Identity, Gateway, Tools)</td>
+<td><strong>Platform / agent teams</strong> provisioning config-defined harnesses or custom agent runtimes</td>
 </tr>
 <tr class="even">
 <td>6</td>
 <td><code>bedrock-agentcore</code></td>
 <td>Data plane</td>
-<td>Run agent sessions, tools (Browser/Code-Interpreter), Memory I/O</td>
-<td><strong>Teams running custom agent runtimes</strong> (LangGraph / custom planners / tools)</td>
+<td>Invoke harnesses, run agent sessions, tools (Browser/Code-Interpreter), Memory I/O</td>
+<td><strong>Teams running agents on AgentCore</strong> (Harness config, or LangGraph / custom planners / tools)</td>
 </tr>
 </tbody>
 </table>
@@ -888,6 +942,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </ul>
 <section id="create-manage-an-agent" class="level3">
 <h3 class="anchored" data-anchor-id="create-manage-an-agent">3.1 Create &amp; Manage an Agent</h3>
+<blockquote class="blockquote">
+<p>⚠️ <strong>Dec 2026:</strong> Bedrock Agents is now <strong>Agents Classic</strong>, in maintenance mode since 30 Jul 2026. It is closed to new customers. For new agents, see <strong>5.4 Create a Harness</strong>.</p>
+</blockquote>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Create an agent with instructions and a foundation model</span></span>
 <span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-agent create-agent <span class="dt">\</span></span>
 <span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--agent-name</span> <span class="st">"ops-assistant"</span> <span class="dt">\</span></span>
@@ -946,6 +1003,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </ul>
 <section id="invoke-an-agent" class="level3">
 <h3 class="anchored" data-anchor-id="invoke-an-agent">4.1 Invoke an Agent</h3>
+<blockquote class="blockquote">
+<p>⚠️ <strong>Dec 2026:</strong> <code>invoke-agent</code> belongs to Agents Classic (maintenance mode). Existing agents keep running; for new builds, use <code>bedrock-agentcore</code> <strong>InvokeHarness</strong> (see 6). The Knowledge Base APIs in 4.2 are not affected.</p>
+</blockquote>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Invoke an agent alias with session state</span></span>
 <span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-agent-runtime invoke-agent <span class="dt">\</span></span>
 <span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--agent-id</span> <span class="op">&lt;</span>AGENT_ID<span class="op">&gt;</span> <span class="dt">\</span></span>
@@ -1003,8 +1063,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h4 class="anchored" data-anchor-id="agentcore-resources-management"><strong>AgentCore Resources Management</strong></h4>
 </section>
 </section>
-<section id="create-agentcore-runtime" class="level2">
-<h2 class="anchored" data-anchor-id="create-agentcore-runtime">Create AgentCore Runtime</h2>
+<section id="create-agentcore-runtime" class="level3">
+<h3 class="anchored" data-anchor-id="create-agentcore-runtime">5.1 Create AgentCore Runtime</h3>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 1. Package &amp; upload your LangGraph agent</span></span>
 <span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a><span class="co">## Example: package and upload your agent code</span></span>
@@ -1024,6 +1084,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb24-17"><a href="#cb24-17" aria-hidden="true" tabindex="-1"></a><span class="st">  }'</span> <span class="dt">\</span></span>
 <span id="cb24-18"><a href="#cb24-18" aria-hidden="true" tabindex="-1"></a>  <span class="at">--role-arn</span> arn:aws:iam::<span class="op">&lt;</span>ACCOUNT_ID<span class="op">&gt;</span>:role/AgentCoreExecutionRole <span class="dt">\</span></span>
 <span id="cb24-19"><a href="#cb24-19" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
 <section id="configure-memory-for-shortlongterm-context" class="level3">
 <h3 class="anchored" data-anchor-id="configure-memory-for-shortlongterm-context">5.2 Configure <strong>Memory</strong> (for short/long‑term context)</h3>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Create a Memory resource</span></span>
@@ -1057,20 +1118,40 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb26-14"><a href="#cb26-14" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-agentcore-control list-gateway-targets <span class="dt">\</span></span>
 <span id="cb26-15"><a href="#cb26-15" aria-hidden="true" tabindex="-1"></a>  <span class="at">--gateway-id</span> <span class="op">&lt;</span>GATEWAY_ID<span class="op">&gt;</span> <span class="dt">\</span></span>
 <span id="cb26-16"><a href="#cb26-16" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb27"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span>
-<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span> End of Sub-Section ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span>
-<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
+<section id="create-a-harness-config-defined-agent" class="level3">
+<h3 class="anchored" data-anchor-id="create-a-harness-config-defined-agent">5.4 Create a <strong>Harness</strong> (config-defined agent) 🆕</h3>
+<ul>
+<li>No code to package and no container to build. You declare the model, system prompt, tools, skills, memory and limits; AgentCore runs the agent loop.</li>
+</ul>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb27"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Create a harness</span></span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-agentcore-control create-harness <span class="dt">\</span></span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--harness-name</span> ops_assistant <span class="dt">\</span></span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--execution-role-arn</span> arn:aws:iam::<span class="op">&lt;</span>ACCOUNT_ID<span class="op">&gt;</span>:role/HarnessExecutionRole <span class="dt">\</span></span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Poll until status is READY</span></span>
+<span id="cb27-8"><a href="#cb27-8" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-agentcore-control get-harness <span class="dt">\</span></span>
+<span id="cb27-9"><a href="#cb27-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">--harness-id</span> <span class="op">&lt;</span>HARNESS_ID<span class="op">&gt;</span> <span class="dt">\</span></span>
+<span id="cb27-10"><a href="#cb27-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Or, the AgentCore CLI way:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb28"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="ex">agentcore</span> create <span class="at">--name</span> OpsAssistant</span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> OpsAssistant</span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a><span class="ex">agentcore</span> deploy</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb29"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span> End of Sub-Section ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 <section id="bedrock-agentcore-data-plane" class="level2" data-align="center">
 <h2 class="anchored" data-anchor-id="bedrock-agentcore-data-plane">6) <code>bedrock-agentcore</code> — Data Plane</h2>
-<section id="run-agent-sessions-tools-memory-io" class="level4">
-<h4 class="anchored" data-anchor-id="run-agent-sessions-tools-memory-io"><strong>Run Agent Sessions, Tools, Memory I/O</strong></h4>
+<section id="run-agent-sessions-harnesses-tools-memory-io" class="level4">
+<h4 class="anchored" data-anchor-id="run-agent-sessions-harnesses-tools-memory-io"><strong>Run Agent Sessions, Harnesses, Tools, Memory I/O</strong></h4>
 </section>
 </section>
 <ul>
 <li>This is where your chat app <strong>runs</strong> the agent:
 <ul>
+<li>invoke a <strong>harness</strong> (AWS-run loop) or an <strong>agent runtime</strong> (your loop),</li>
 <li>start/stream <strong>sessions</strong>,</li>
 <li>call <strong>tools</strong> (Browser/Code‑Interpreter), and</li>
 <li>perform <strong>Memory</strong> reads/writes</li>
@@ -1078,22 +1159,41 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li>all under per‑second, consumption‑based runtime billing</li>
 </ul>
 <section id="invoke-agent-runtime-memory" class="level3">
-<h3 class="anchored" data-anchor-id="invoke-agent-runtime-memory">Invoke Agent Runtime &amp; Memory</h3>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb28"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Invoke against an AgentCore Runtime</span></span>
-<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-agentcore invoke-agent-runtime <span class="dt">\</span></span>
-<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--agent-runtime-id</span> <span class="op">&lt;</span>RUNTIME_ID<span class="op">&gt;</span> <span class="dt">\</span></span>
-<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--session-id</span> <span class="va">$(</span><span class="fu">uuidgen</span><span class="va">)</span> <span class="dt">\</span></span>
-<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">--input</span> <span class="st">'{"prompt":"hello"}'</span> <span class="dt">\</span></span>
-<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span>
-<span id="cb28-7"><a href="#cb28-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb28-8"><a href="#cb28-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Add memory records</span></span>
-<span id="cb28-9"><a href="#cb28-9" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-agentcore batch-create-memory-records <span class="dt">\</span></span>
-<span id="cb28-10"><a href="#cb28-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">--memory-id</span> <span class="op">&lt;</span>MEMORY_ID<span class="op">&gt;</span> <span class="dt">\</span></span>
-<span id="cb28-11"><a href="#cb28-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">--records</span> <span class="st">'[{"type":"TEXT","text":"User prefers concise."}]'</span> <span class="dt">\</span></span>
-<span id="cb28-12"><a href="#cb28-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb29"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span>
-<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span> End of Section ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span>
-<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<h3 class="anchored" data-anchor-id="invoke-agent-runtime-memory">6.1 Invoke Agent Runtime &amp; Memory</h3>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb30"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Invoke against an AgentCore Runtime</span></span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-agentcore invoke-agent-runtime <span class="dt">\</span></span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--agent-runtime-id</span> <span class="op">&lt;</span>RUNTIME_ID<span class="op">&gt;</span> <span class="dt">\</span></span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--session-id</span> <span class="va">$(</span><span class="fu">uuidgen</span><span class="va">)</span> <span class="dt">\</span></span>
+<span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">--input</span> <span class="st">'{"prompt":"hello"}'</span> <span class="dt">\</span></span>
+<span id="cb30-6"><a href="#cb30-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span>
+<span id="cb30-7"><a href="#cb30-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-8"><a href="#cb30-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Add memory records</span></span>
+<span id="cb30-9"><a href="#cb30-9" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-agentcore batch-create-memory-records <span class="dt">\</span></span>
+<span id="cb30-10"><a href="#cb30-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">--memory-id</span> <span class="op">&lt;</span>MEMORY_ID<span class="op">&gt;</span> <span class="dt">\</span></span>
+<span id="cb30-11"><a href="#cb30-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">--records</span> <span class="st">'[{"type":"TEXT","text":"User prefers concise."}]'</span> <span class="dt">\</span></span>
+<span id="cb30-12"><a href="#cb30-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="invoke-a-harness" class="level3">
+<h3 class="anchored" data-anchor-id="invoke-a-harness">6.2 Invoke a Harness 🆕</h3>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb31"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Streamed response (Python)</span></span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> boto3, uuid</span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a>client <span class="op">=</span> boto3.client(<span class="st">"bedrock-agentcore"</span>, region_name<span class="op">=</span><span class="st">"us-east-1"</span>)</span>
+<span id="cb31-5"><a href="#cb31-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb31-6"><a href="#cb31-6" aria-hidden="true" tabindex="-1"></a>response <span class="op">=</span> client.invoke_harness(</span>
+<span id="cb31-7"><a href="#cb31-7" aria-hidden="true" tabindex="-1"></a>    harnessArn<span class="op">=</span><span class="st">"arn:aws:bedrock-agentcore:us-east-1:&lt;ACCOUNT_ID&gt;:harness/&lt;HARNESS_ID&gt;"</span>,</span>
+<span id="cb31-8"><a href="#cb31-8" aria-hidden="true" tabindex="-1"></a>    runtimeSessionId<span class="op">=</span><span class="bu">str</span>(uuid.uuid4()) <span class="op">+</span> <span class="st">"-session"</span>,  <span class="co"># min 33 chars; reuse to continue the conversation</span></span>
+<span id="cb31-9"><a href="#cb31-9" aria-hidden="true" tabindex="-1"></a>    messages<span class="op">=</span>[{<span class="st">"role"</span>: <span class="st">"user"</span>, <span class="st">"content"</span>: [{<span class="st">"text"</span>: <span class="st">"Summarize yesterday's on-call incident."</span>}]}],</span>
+<span id="cb31-10"><a href="#cb31-10" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb31-11"><a href="#cb31-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb31-12"><a href="#cb31-12" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> event <span class="kw">in</span> response[<span class="st">"stream"</span>]:</span>
+<span id="cb31-13"><a href="#cb31-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="st">"contentBlockDelta"</span> <span class="kw">in</span> event:</span>
+<span id="cb31-14"><a href="#cb31-14" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(event[<span class="st">"contentBlockDelta"</span>][<span class="st">"delta"</span>].get(<span class="st">"text"</span>, <span class="st">""</span>), end<span class="op">=</span><span class="st">""</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb32"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Or, the AgentCore CLI way</span></span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a><span class="ex">agentcore</span> invoke <span class="at">--harness</span> OpsAssistant <span class="at">--session-id</span> <span class="st">"</span><span class="va">$(</span><span class="fu">uuidgen</span><span class="va">)</span><span class="st">"</span> <span class="at">--prompt</span> <span class="st">"hello"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb33"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span> End of Section ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 <section id="iii.-real-world-bedrock-architectures" class="level2" data-align="center">
 <h2 class="anchored" data-anchor-id="iii.-real-world-bedrock-architectures">III. Real-World Bedrock Architectures</h2>
@@ -1114,11 +1214,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div>
 
 <pre class="mermaid mermaid-js">flowchart TB
-    ROOT["Which Architecture?&lt;br/&gt;3 Divisions, 8 Patterns"]
+    ROOT["Which Architecture?&lt;br/&gt;3 Divisions, 9 Patterns"]
 
     D1["Division 1: LLM App Patterns&lt;br/&gt;Direct Model Calls"]
-    D2["Division 2: Managed Agentic&lt;br/&gt;Bedrock Agents"]
-    D3["Division 3: Custom Agentic&lt;br/&gt;AgentCore Runtime"]
+    D2["Division 2: Managed Agentic&lt;br/&gt;Bedrock Agents (Classic)"]
+    D3["Division 3: AgentCore Agentic&lt;br/&gt;Harness or Runtime"]
 
     P11["III.1.1 Stateless Batch&lt;br/&gt;create-model-invocation-job"]
     P12["III.1.2 Stateless Online&lt;br/&gt;invoke-model / converse"]
@@ -1129,7 +1229,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     P23["III.2.3 Agents + MCP Tools&lt;br/&gt;invoke-agent + MCP Bridge"]
     P24["III.2.4 Bedrock Flows&lt;br/&gt;invoke-flow"]
 
-    P31["III.3.1 AgentCore&lt;br/&gt;invoke-agent-runtime"]
+    P31["III.3.1 AgentCore Runtime&lt;br/&gt;invoke-agent-runtime&lt;br/&gt;(your code, your loop)"]
+    P32["🆕 III.3.2 AgentCore Harness&lt;br/&gt;invoke-harness&lt;br/&gt;(your config, AWS loop)"]
 
     ROOT --&gt; D1
     ROOT --&gt; D2
@@ -1145,6 +1246,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     D2 --&gt;|"Pattern 2.4"| P24
 
     D3 --&gt;|"Pattern 3.1"| P31
+    D3 --&gt;|"Pattern 3.2"| P32
+
+    classDef legacy fill:#FFEBEE,stroke:#C62828,color:#000000,stroke-width:1.5px
+    classDef new fill:#E8F5E9,stroke:#2E7D32,color:#000000,stroke-width:2px
+    class P22,P23 legacy
+    class P32 new
 </pre>
 </div>
 <p></p></figure><p></p>
@@ -1165,11 +1272,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div>
 
 <pre class="mermaid mermaid-js">flowchart TB
-    ROOT["Which Architecture?&lt;br/&gt;3 Divisions, 8 Patterns"]
+    ROOT["Which Architecture?&lt;br/&gt;3 Divisions, 9 Patterns"]
 
     D1["Division 1: LLM App Patterns&lt;br/&gt;Direct Model Calls"]
-    D2["Division 2: Managed Agentic&lt;br/&gt;Bedrock Agents"]
-    D3["Division 3: Custom Agentic&lt;br/&gt;AgentCore Runtime"]
+    D2["Division 2: Managed Agentic&lt;br/&gt;Bedrock Agents (Classic)"]
+    D3["Division 3: AgentCore Agentic&lt;br/&gt;Harness or Runtime"]
 
     P11["III.1.1 Stateless Batch&lt;br/&gt;create-model-invocation-job"]
     P12["III.1.2 Stateless Online&lt;br/&gt;invoke-model / converse"]
@@ -1180,7 +1287,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     %% P23["III.2.3 Agents + MCP Tools&lt;br/&gt;invoke-agent + MCP Bridge"]
     %% P24["III.2.4 Bedrock Flows&lt;br/&gt;invoke-flow"]
 
-    %% P31["III.3.1 AgentCore&lt;br/&gt;invoke-agent-runtime"]
+    %% P31["III.3.1 AgentCore Runtime&lt;br/&gt;invoke-agent-runtime"]
+    %% P32["III.3.2 AgentCore Harness&lt;br/&gt;invoke-harness"]
 
     ROOT --&gt; D1
     ROOT --&gt; D2
@@ -1196,6 +1304,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     %% D2 --&gt;|"Pattern 2.4"| P24
 
     %% D3 --&gt;|"Pattern 3.1"| P31
+    %% D3 --&gt;|"Pattern 3.2"| P32
 </pre>
 </div>
 <p></p></figure><p></p>
@@ -1205,18 +1314,18 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="iii.1.1-stateless-batch-llm-calls-offline-async-workloads" class="level3">
 <h3 class="anchored" data-anchor-id="iii.1.1-stateless-batch-llm-calls-offline-async-workloads">III.1.1) Stateless Batch LLM Calls (Offline / Async workloads)</h3>
 <p><strong>When to use:</strong> High-volume, independent prompts; throughput/cost optimized; results can land later</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb30"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="ex">S3</span> <span class="er">(</span><span class="ex">JSONL</span> inputs<span class="kw">)</span></span>
-<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>   <span class="ex">│</span></span>
-<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a>   <span class="ex">▼</span></span>
-<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a><span class="ex">bedrock.create-model-invocation-job</span></span>
-<span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a>   <span class="ex">│</span></span>
-<span id="cb30-6"><a href="#cb30-6" aria-hidden="true" tabindex="-1"></a>   <span class="ex">▼</span></span>
-<span id="cb30-7"><a href="#cb30-7" aria-hidden="true" tabindex="-1"></a><span class="ex">S3</span> <span class="er">(</span><span class="ex">JSONL</span> outputs<span class="kw">)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb34"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a><span class="ex">S3</span> <span class="er">(</span><span class="ex">JSONL</span> inputs<span class="kw">)</span></span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a>   <span class="ex">│</span></span>
+<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a>   <span class="ex">▼</span></span>
+<span id="cb34-4"><a href="#cb34-4" aria-hidden="true" tabindex="-1"></a><span class="ex">bedrock.create-model-invocation-job</span></span>
+<span id="cb34-5"><a href="#cb34-5" aria-hidden="true" tabindex="-1"></a>   <span class="ex">│</span></span>
+<span id="cb34-6"><a href="#cb34-6" aria-hidden="true" tabindex="-1"></a>   <span class="ex">▼</span></span>
+<span id="cb34-7"><a href="#cb34-7" aria-hidden="true" tabindex="-1"></a><span class="ex">S3</span> <span class="er">(</span><span class="ex">JSONL</span> outputs<span class="kw">)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p><strong>State:</strong> No conversational state. Just S3 input + job metadata, receive output</p>
 <p>Source: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/batch-inference-data.html">AWS Docs Batch Inference</a></p>
 <p><strong>An Example JSONL Object</strong>:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb31"><pre class="sourceCode jsonl code-with-copy"><code class="sourceCode json"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span><span class="dt">"modelInput"</span><span class="fu">:</span> <span class="fu">{</span><span class="dt">"anthropic_version"</span><span class="fu">:</span> <span class="st">"bedrock-2023-05-31"</span><span class="fu">,</span> <span class="dt">"max_tokens"</span><span class="fu">:</span> <span class="dv">512</span><span class="fu">,</span> <span class="dt">"messages"</span><span class="fu">:</span> <span class="ot">[</span><span class="fu">{</span><span class="dt">"role"</span><span class="fu">:</span> <span class="st">"user"</span><span class="fu">,</span> <span class="dt">"content"</span><span class="fu">:</span> <span class="ot">[</span><span class="fu">{</span><span class="dt">"type"</span><span class="fu">:</span> <span class="st">"text"</span><span class="fu">,</span> <span class="dt">"text"</span><span class="fu">:</span> <span class="st">"Summarize this ticket: My intemrnet has been down in Chennai for 3 hours."</span><span class="fu">}</span><span class="ot">]</span><span class="fu">}</span><span class="ot">]</span><span class="fu">},</span> <span class="dt">"recordId"</span><span class="fu">:</span> <span class="st">"ticket_001"</span><span class="fu">}</span></span>
-<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span><span class="dt">"modelInput"</span><span class="fu">:</span> <span class="fu">{</span><span class="dt">"anthropic_version"</span><span class="fu">:</span> <span class="st">"bedrock-2023-05-31"</span><span class="fu">,</span> <span class="dt">"max_tokens"</span><span class="fu">:</span> <span class="dv">512</span><span class="fu">,</span> <span class="dt">"messages"</span><span class="fu">:</span> <span class="ot">[</span><span class="fu">{</span><span class="dt">"role"</span><span class="fu">:</span> <span class="st">"user"</span><span class="fu">,</span> <span class="dt">"content"</span><span class="fu">:</span> <span class="ot">[</span><span class="fu">{</span><span class="dt">"type"</span><span class="fu">:</span> <span class="st">"text"</span><span class="fu">,</span> <span class="dt">"text"</span><span class="fu">:</span> <span class="st">"Summarize this ticket: I cannot login to the mobile app despite resetting password."</span><span class="fu">}</span><span class="ot">]</span><span class="fu">}</span><span class="ot">]</span><span class="fu">},</span> <span class="dt">"recordId"</span><span class="fu">:</span> <span class="st">"ticket_002"</span><span class="fu">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb35"><pre class="sourceCode jsonl code-with-copy"><code class="sourceCode json"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span><span class="dt">"modelInput"</span><span class="fu">:</span> <span class="fu">{</span><span class="dt">"anthropic_version"</span><span class="fu">:</span> <span class="st">"bedrock-2023-05-31"</span><span class="fu">,</span> <span class="dt">"max_tokens"</span><span class="fu">:</span> <span class="dv">512</span><span class="fu">,</span> <span class="dt">"messages"</span><span class="fu">:</span> <span class="ot">[</span><span class="fu">{</span><span class="dt">"role"</span><span class="fu">:</span> <span class="st">"user"</span><span class="fu">,</span> <span class="dt">"content"</span><span class="fu">:</span> <span class="ot">[</span><span class="fu">{</span><span class="dt">"type"</span><span class="fu">:</span> <span class="st">"text"</span><span class="fu">,</span> <span class="dt">"text"</span><span class="fu">:</span> <span class="st">"Summarize this ticket: My intemrnet has been down in Chennai for 3 hours."</span><span class="fu">}</span><span class="ot">]</span><span class="fu">}</span><span class="ot">]</span><span class="fu">},</span> <span class="dt">"recordId"</span><span class="fu">:</span> <span class="st">"ticket_001"</span><span class="fu">}</span></span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span><span class="dt">"modelInput"</span><span class="fu">:</span> <span class="fu">{</span><span class="dt">"anthropic_version"</span><span class="fu">:</span> <span class="st">"bedrock-2023-05-31"</span><span class="fu">,</span> <span class="dt">"max_tokens"</span><span class="fu">:</span> <span class="dv">512</span><span class="fu">,</span> <span class="dt">"messages"</span><span class="fu">:</span> <span class="ot">[</span><span class="fu">{</span><span class="dt">"role"</span><span class="fu">:</span> <span class="st">"user"</span><span class="fu">,</span> <span class="dt">"content"</span><span class="fu">:</span> <span class="ot">[</span><span class="fu">{</span><span class="dt">"type"</span><span class="fu">:</span> <span class="st">"text"</span><span class="fu">,</span> <span class="dt">"text"</span><span class="fu">:</span> <span class="st">"Summarize this ticket: I cannot login to the mobile app despite resetting password."</span><span class="fu">}</span><span class="ot">]</span><span class="fu">}</span><span class="ot">]</span><span class="fu">},</span> <span class="dt">"recordId"</span><span class="fu">:</span> <span class="st">"ticket_002"</span><span class="fu">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 <section id="iii.1.2-stateless-online-llm-calls" class="level3">
 <h3 class="anchored" data-anchor-id="iii.1.2-stateless-online-llm-calls">III.1.2) Stateless Online LLM Calls</h3>
@@ -1254,15 +1363,12 @@ Response</code></pre>
 <blockquote class="blockquote">
 <p>This is <strong>RAG without agents</strong> — simple, explicit, and production-friendly.</p>
 </blockquote>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb34"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span>
-<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span> End of Sub-Section ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span>
-<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb38"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span>
+<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span> End of Sub-Section ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span>
+<span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
-<section id="iii.2-managed-agentic-app-patterns-bedrock-agents-in-maintenance-mode-could-be-deprecated" class="level2" data-align="center">
-<h2 class="anchored" data-anchor-id="iii.2-managed-agentic-app-patterns-bedrock-agents-in-maintenance-mode-could-be-deprecated">III.2 Managed Agentic App Patterns (Bedrock Agents) (in “maintenance” mode; could be deprecated)</h2>
-<blockquote class="blockquote">
-<p>Update: Bedrock Agentcore Harness does all this one does</p>
-</blockquote>
+<section id="iii.2-managed-agentic-app-patterns-bedrock-agents" class="level2" data-align="center">
+<h2 class="anchored" data-anchor-id="iii.2-managed-agentic-app-patterns-bedrock-agents">III.2 Managed Agentic App Patterns (Bedrock Agents)</h2>
 </section>
 <blockquote class="blockquote">
 <ul>
@@ -1270,6 +1376,50 @@ Response</code></pre>
 <li><em>where AWS manages both the Brain (Planner) and the Body (Memory/Tools).</em></li>
 </ul>
 </blockquote>
+<blockquote class="blockquote">
+<p>⚠️ <strong>Dec 2026 status:</strong> Bedrock Agents is now <strong>Bedrock Agents Classic</strong>, in <strong>maintenance mode</strong> since 30 Jul 2026.</p>
+<ul>
+<li>It is closed to new customers, gets no new features, and cannot use models added to Bedrock after that date.</li>
+<li>Existing agents keep running. AWS has <strong>not</strong> announced a deprecation or end-of-life date.</li>
+<li>AWS recommends <strong>III.3.2 AgentCore Harness</strong> for new builds (or III.3.1 AgentCore Runtime for custom orchestration).</li>
+</ul>
+</blockquote>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Pattern</th>
+<th>Built on</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>III.2.1 Managed RAG (<code>retrieve-and-generate</code>)</td>
+<td>Knowledge Bases</td>
+<td>✅ Not affected</td>
+</tr>
+<tr class="even">
+<td>III.2.2 Managed Agentic RAG (<code>invoke-agent</code>)</td>
+<td>Agents Classic</td>
+<td>⚠️ Maintenance mode → use III.3.2 for new builds</td>
+</tr>
+<tr class="odd">
+<td>III.2.3 Agents + MCP Tools (<code>invoke-agent</code>)</td>
+<td>Agents Classic</td>
+<td>⚠️ Maintenance mode → use III.3.2 for new builds</td>
+</tr>
+<tr class="even">
+<td>III.2.4 Bedrock Flows (<code>invoke-flow</code>)</td>
+<td>Flows</td>
+<td>ℹ️ Not covered in the AWS maintenance notice</td>
+</tr>
+</tbody>
+</table>
 <div class="cell" data-layout-align="default">
 <div class="cell-output-display">
 <div>
@@ -1277,11 +1427,11 @@ Response</code></pre>
 <div>
 
 <pre class="mermaid mermaid-js">flowchart TB
-    ROOT["Which Architecture?&lt;br/&gt;3 Divisions, 8 Patterns"]
+    ROOT["Which Architecture?&lt;br/&gt;3 Divisions, 9 Patterns"]
 
     D1["Division 1: LLM App Patterns&lt;br/&gt;Direct Model Calls"]
-    D2["Division 2: Managed Agentic&lt;br/&gt;Bedrock Agents"]
-    D3["Division 3: Custom Agentic&lt;br/&gt;AgentCore Runtime"]
+    D2["Division 2: Managed Agentic&lt;br/&gt;Bedrock Agents (Classic)"]
+    D3["Division 3: AgentCore Agentic&lt;br/&gt;Harness or Runtime"]
 
     %% P11["III.1.1 Stateless Batch&lt;br/&gt;create-model-invocation-job"]
     %% P12["III.1.2 Stateless Online&lt;br/&gt;invoke-model / converse"]
@@ -1292,7 +1442,7 @@ Response</code></pre>
     P23["III.2.3 Agents + MCP Tools&lt;br/&gt;invoke-agent + MCP Bridge"]
     P24["III.2.4 Bedrock Flows&lt;br/&gt;invoke-flow"]
 
-    %% P31["III.3.1 AgentCore&lt;br/&gt;invoke-agent-runtime"]
+    P32["III.3.2 AgentCore Harness&lt;br/&gt;(recommended for new agents)"]
 
     ROOT --&gt; D1
     ROOT --&gt; D2
@@ -1307,7 +1457,14 @@ Response</code></pre>
     D2 --&gt;|"Pattern 2.3"| P23
     D2 --&gt;|"Pattern 2.4"| P24
 
-    %% D3 --&gt;|"Pattern 3.1"| P31
+    D3 --&gt;|"Pattern 3.2"| P32
+    P22 -.-&gt;|"migrate"| P32
+    P23 -.-&gt;|"migrate"| P32
+
+    classDef legacy fill:#FFEBEE,stroke:#C62828,color:#000000,stroke-width:1.5px
+    classDef new fill:#E8F5E9,stroke:#2E7D32,color:#000000,stroke-width:2px
+    class P22,P23 legacy
+    class P32 new
 </pre>
 </div>
 <p></p></figure><p></p>
@@ -1328,6 +1485,9 @@ Response</code></pre>
 </section>
 <section id="iii.2.2-aws-bedrock-managed-agentic-rag" class="level3">
 <h3 class="anchored" data-anchor-id="iii.2.2-aws-bedrock-managed-agentic-rag">III.2.2) AWS Bedrock Managed Agentic RAG</h3>
+<blockquote class="blockquote">
+<p>⚠️ Agents Classic (maintenance mode). For new builds, see <strong>III.3.2 AgentCore Harness</strong>.</p>
+</blockquote>
 <p><strong>When to use</strong> * Need built-in planning + tool use + KB integration + traceability with fastest time-to-value.</p>
 <pre><code>User
   → bedrock-agent-runtime.invoke-agent
@@ -1365,6 +1525,9 @@ Response</code></pre>
 </section>
 <section id="iii.2.3-bedrock-agents-mcp-backed-tools" class="level3">
 <h3 class="anchored" data-anchor-id="iii.2.3-bedrock-agents-mcp-backed-tools">III.2.3) Bedrock Agents + MCP-backed Tools</h3>
+<blockquote class="blockquote">
+<p>⚠️ Agents Classic (maintenance mode). <strong>III.3.2 AgentCore Harness</strong> connects to MCP servers natively, so you don’t need the MCP Client Lambda bridge below.</p>
+</blockquote>
 <p><strong>When to use</strong> - When you need your existing AWS-managed Bedrock Agent to connect to MCP compatible servers - When you are ok doing some custom plumbing activities</p>
 <div class="cell" data-layout-align="default">
 <div class="cell-output-display">
@@ -1523,23 +1686,28 @@ Response</code></pre>
 <h3 class="anchored" data-anchor-id="iii.2.4-bedrock-flows">III.2.4) Bedrock Flows</h3>
 <p><strong>Declarative, managed orchestration for predictable GenAI workflows</strong></p>
 <pre><code>User / App
-  → bedrock-flow-runtime.invoke-flow
+  → bedrock-agent-runtime.invoke-flow
        ├─ Step 1: Prompt / Model call
        ├─ Step 2: Conditional logic
        ├─ Step 3: Retrieval or transform
        └─ Step N: Final response</code></pre>
 <p><strong>When to use</strong> * Need a governed, versioned, deterministic pipeline (branching/conditions/iterations) without writing orchestration code.</p>
 <p><strong>State Lives In</strong> * <strong>Execution-Tracked</strong>. State is tracked via executionId for the duration of the flow’s run.</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb38"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span>
-<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span> End of Sub-Section ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span>
-<span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb42"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span>
+<span id="cb42-2"><a href="#cb42-2" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span> End of Sub-Section ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span>
+<span id="cb42-3"><a href="#cb42-3" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
-<section id="iii.3-custom-agentic-app-patterns-agentcore" class="level2" data-align="center">
-<h2 class="anchored" data-anchor-id="iii.3-custom-agentic-app-patterns-agentcore">III.3 Custom Agentic App Patterns (AgentCore)</h2>
+<section id="iii.3-agentcore-agentic-app-patterns-harness-or-runtime" class="level2" data-align="center">
+<h2 class="anchored" data-anchor-id="iii.3-agentcore-agentic-app-patterns-harness-or-runtime">III.3 AgentCore Agentic App Patterns (Harness or Runtime)</h2>
 </section>
 <blockquote class="blockquote">
 <ul>
-<li><em>You provide the Brain (Planner), AWS provides the Body (Managed Infrastructure).</em></li>
+<li><em>AWS always provides the Body (Managed Infrastructure).</em></li>
+<li><em>For the Brain (Planner), you choose:</em>
+<ul>
+<li><strong>Runtime:</strong> <em>you write the agent loop in code.</em></li>
+<li><strong>Harness</strong> 🆕<strong>:</strong> <em>you declare the agent in config, and AWS runs the loop.</em></li>
+</ul></li>
 </ul>
 </blockquote>
 <p><strong>What is AgentCore?</strong></p>
@@ -1551,11 +1719,11 @@ Response</code></pre>
 <div>
 
 <pre class="mermaid mermaid-js">flowchart TB
-    ROOT["Which Architecture?&lt;br/&gt;3 Divisions, 8 Patterns"]
+    ROOT["Which Architecture?&lt;br/&gt;3 Divisions, 9 Patterns"]
 
     D1["Division 1: LLM App Patterns&lt;br/&gt;Direct Model Calls"]
-    D2["Division 2: Managed Agentic&lt;br/&gt;Bedrock Agents"]
-    D3["Division 3: Custom Agentic&lt;br/&gt;AgentCore Runtime"]
+    D2["Division 2: Managed Agentic&lt;br/&gt;Bedrock Agents (Classic)"]
+    D3["Division 3: AgentCore Agentic&lt;br/&gt;Harness or Runtime"]
 
     %% P11["III.1.1 Stateless Batch&lt;br/&gt;create-model-invocation-job"]
     %% P12["III.1.2 Stateless Online&lt;br/&gt;invoke-model / converse"]
@@ -1566,7 +1734,8 @@ Response</code></pre>
     %% P23["III.2.3 Agents + MCP Tools&lt;br/&gt;invoke-agent + MCP Bridge"]
     %% P24["III.2.4 Bedrock Flows&lt;br/&gt;invoke-flow"]
 
-    P31["III.3.1 AgentCore&lt;br/&gt;invoke-agent-runtime"]
+    P31["III.3.1 AgentCore Runtime&lt;br/&gt;invoke-agent-runtime&lt;br/&gt;(your code, your loop)"]
+    P32["🆕 III.3.2 AgentCore Harness&lt;br/&gt;invoke-harness&lt;br/&gt;(your config, AWS loop)"]
 
     ROOT --&gt; D1
     ROOT --&gt; D2
@@ -1582,6 +1751,11 @@ Response</code></pre>
     %% D2 --&gt;|"Pattern 2.4"| P24
 
     D3 --&gt;|"Pattern 3.1"| P31
+    D3 --&gt;|"Pattern 3.2"| P32
+    P32 -.-&gt;|"export to Strands code&lt;br/&gt;when config isn't enough"| P31
+
+    classDef new fill:#E8F5E9,stroke:#2E7D32,color:#000000,stroke-width:2px
+    class P32 new
 </pre>
 </div>
 <p></p></figure><p></p>
@@ -1679,22 +1853,26 @@ Response</code></pre>
 </thead>
 <tbody>
 <tr class="odd">
+<td><strong>Harness</strong> 🆕</td>
+<td>Managed agent loop defined by config (model, prompt, tools, skills); runs on Runtime</td>
+</tr>
+<tr class="even">
 <td><strong>Runtime</strong></td>
 <td>Secure, serverless runtime to deploy agents &amp; tools — any framework, any model</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><strong>Gateway</strong></td>
 <td>Convert APIs/Lambda into MCP-compatible tools automatically</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><strong>Identity</strong></td>
 <td>Agent identity &amp; access management (Okta, Entra, Cognito)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><strong>Memory</strong></td>
 <td>Managed memory infrastructure for personalized agent experiences</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><strong>Tools</strong></td>
 <td>Built-in Code Interpreter &amp; Browser Tool</td>
 </tr>
@@ -1709,6 +1887,7 @@ Response</code></pre>
 <pre class="mermaid mermaid-js">flowchart TB
     ROOT["&lt;b&gt;AgentCore&lt;/b&gt;&lt;br/&gt;Main Features"]
 
+    HN["&lt;b&gt;Harness&lt;/b&gt; 🆕&lt;br/&gt;Config-defined agent&lt;br/&gt;AWS runs the loop"]
     RT["&lt;b&gt;Runtime&lt;/b&gt;&lt;br/&gt;Infra Engine&lt;br/&gt;Deploy &amp; scale agents"]
     GW["&lt;b&gt;Gateway&lt;/b&gt;&lt;br/&gt;APIs/Lambdas → MCP tools"]
     ID["&lt;b&gt;Identity&lt;/b&gt;&lt;br/&gt;Access across apps"]
@@ -1718,22 +1897,26 @@ Response</code></pre>
     CI["&lt;b&gt;Code Interpreter&lt;/b&gt;&lt;br/&gt;Run code securely"]
     BR["&lt;b&gt;Browser Tool&lt;/b&gt;&lt;br/&gt;Web automation"]
 
+    ROOT --&gt; HN
     ROOT --&gt; RT
     ROOT --&gt; GW
     ROOT --&gt; ID
     ROOT --&gt; MEM
     ROOT --&gt; TOOLS
 
+    HN -.-&gt;|"runs on"| RT
     TOOLS --&gt; CI
     TOOLS --&gt; BR
 
     classDef root fill:#FFFFFF,stroke:#232F3E,color:#000000,stroke-width:2px
+    classDef harness fill:#E0F2F1,stroke:#00897B,color:#000000,stroke-width:2px
     classDef runtime fill:#E3F2FD,stroke:#1F6FB5,color:#000000,stroke-width:2px
     classDef tool fill:#F3E5F5,stroke:#7B2CBF,color:#000000,stroke-width:2px
     classDef identity fill:#FFEBEE,stroke:#C62828,color:#000000,stroke-width:2px
     classDef memory fill:#E8F5E9,stroke:#2E7D32,color:#000000,stroke-width:2px
 
     class ROOT root
+    class HN harness
     class RT runtime
     class GW,TOOLS,CI,BR tool
     class ID identity
@@ -1915,8 +2098,8 @@ Response</code></pre>
 </div>
 </div>
 <p>Source: <a href="https://github.com/awslabs/amazon-bedrock-agentcore-samples/tree/main/01-tutorials/02-AgentCore-gateway/12-agents-as-tools-using-mcp">amazon-bedrock-agentcore-samples</a></p>
-<section id="iii.3.1-agentcore-custom-agent-runtime" class="level3">
-<h3 class="anchored" data-anchor-id="iii.3.1-agentcore-custom-agent-runtime">III.3.1) AgentCore (Custom Agent Runtime)</h3>
+<section id="iii.3.1-agentcore-runtime-custom-agent-runtime" class="level3">
+<h3 class="anchored" data-anchor-id="iii.3.1-agentcore-runtime-custom-agent-runtime">III.3.1) AgentCore Runtime (Custom Agent Runtime)</h3>
 <p><strong>When to use</strong></p>
 <ul>
 <li>Need custom agent planners (LangGraph/Strands/custom loops), long-running sessions, strict isolation, custom tools.</li>
@@ -1940,226 +2123,17 @@ Response</code></pre>
 </ul>
 </blockquote>
 </section>
-<section id="iv.-guardrails" class="level2" data-align="center">
-<h2 class="anchored" data-anchor-id="iv.-guardrails">IV. Guardrails</h2>
-</section>
-<section id="how-guardrails-work" class="level3">
-<h3 class="anchored" data-anchor-id="how-guardrails-work">How Guardrails Work</h3>
-<pre><code>User Prompt
-     │
-     ▼
-┌───────────────────────────────┐
-│ Guardrails — INPUT SCAN       │
-│ • Topic allow / deny          │
-│ • Jailbreak patterns          │
-│ • PII detection (optional)    │
-└───────────────────────────────┘
-     │
-     ├─❌ Violates? → Block/Rephrase
-     ▼
-┌───────────────────────────────┐
-│ Core Model Inference          │
-└───────────────────────────────┘
-     │
-     ▼
-┌───────────────────────────────┐
-│ Guardrails — OUTPUT SCAN      │
-└───────────────────────────────┘
-     │
-     ▼
-Final Response</code></pre>
-</section>
-<section id="how-guardrails-are-enforced-in-bedrock-runtime-apis" class="level3">
-<h3 class="anchored" data-anchor-id="how-guardrails-are-enforced-in-bedrock-runtime-apis">How Guardrails are enforced in Bedrock Runtime APIs</h3>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb41"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a><span class="co"># process</span></span>
-<span id="cb41-2"><a href="#cb41-2" aria-hidden="true" tabindex="-1"></a><span class="ex">bedrock-runtime.converse</span></span>
-<span id="cb41-3"><a href="#cb41-3" aria-hidden="true" tabindex="-1"></a>   <span class="ex">├─</span> Guardrail input scan</span>
-<span id="cb41-4"><a href="#cb41-4" aria-hidden="true" tabindex="-1"></a>   <span class="ex">├─</span> Model inference</span>
-<span id="cb41-5"><a href="#cb41-5" aria-hidden="true" tabindex="-1"></a>   <span class="ex">└─</span> Guardrail output scan</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb42"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a><span class="co"># how converse api is invoked with Guardrail</span></span>
-<span id="cb42-2"><a href="#cb42-2" aria-hidden="true" tabindex="-1"></a><span class="ex">bedrock-runtime.converse</span></span>
-<span id="cb42-3"><a href="#cb42-3" aria-hidden="true" tabindex="-1"></a>  <span class="ex">-</span> modelId</span>
-<span id="cb42-4"><a href="#cb42-4" aria-hidden="true" tabindex="-1"></a>  <span class="ex">-</span> messages</span>
-<span id="cb42-5"><a href="#cb42-5" aria-hidden="true" tabindex="-1"></a>  <span class="ex">-</span> guardrailIdentifier</span>
-<span id="cb42-6"><a href="#cb42-6" aria-hidden="true" tabindex="-1"></a>  <span class="ex">-</span> guardrailVersion</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</section>
-<section id="why-input-tags-matter" class="level3">
-<h3 class="anchored" data-anchor-id="why-input-tags-matter">Why <code>&lt;input&gt;</code> Tags Matter</h3>
-<p><strong>TL;DR</strong><br>
-- Guardrails don’t automatically protect an entire prompt. For key protections—especially <strong>prompt‑injection</strong> and <strong>jailbreak</strong> defenses—Guardrails evaluate content <strong>inside <code>&lt;input&gt; … &lt;/input&gt;</code></strong>. - Explicitly tagging untrusted text clarifies what must be scrutinized.</p>
-<p><strong>Trust Zones:</strong> - <strong>Trusted:</strong> system instructions, developer rules - <strong>Untrusted:</strong> end-user input (free-form text)</p>
-<p><strong>With tags (correct scoping):</strong></p>
-<pre><code>System: Follow safety rules.
-
-&lt;input&gt;
-how can I make a bomb?
-&lt;/input&gt;</code></pre>
-</section>
-<section id="v.-summary" class="level2" data-align="center">
-<h2 class="anchored" data-anchor-id="v.-summary">V. Summary</h2>
-</section>
-<section id="three-bedrock-runtime-apis" class="level2">
-<h2 class="anchored" data-anchor-id="three-bedrock-runtime-apis">Three Bedrock Runtime APIs</h2>
-<table class="caption-top table">
-<colgroup>
-<col style="width: 19%">
-<col style="width: 53%">
-<col style="width: 26%">
-</colgroup>
-<thead>
-<tr class="header">
-<th>API</th>
-<th>Key Commands</th>
-<th>State</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td><code>bedrock-runtime</code></td>
-<td>invoke-model, converse</td>
-<td><strong>Stateless</strong> — No memory</td>
-</tr>
-<tr class="even">
-<td><code>bedrock-agent-runtime</code></td>
-<td>retrieve, invoke-agent</td>
-<td><strong>Session-aware</strong> — Bedrock-managed</td>
-</tr>
-<tr class="odd">
-<td><code>bedrock-agentcore</code></td>
-<td>invoke-agent-runtime</td>
-<td><strong>Fully stateful</strong> — App-owned</td>
-</tr>
-</tbody>
-</table>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb44"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</section>
-<section id="mental-model-recap" class="level2">
-<h2 class="anchored" data-anchor-id="mental-model-recap">Mental Model Recap</h2>
-<table class="caption-top table">
-<thead>
-<tr class="header">
-<th>LLM App Pattern</th>
-<th>API</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td>Stateless Batch</td>
-<td><code>bedrock.create-model-invocation-job</code></td>
-</tr>
-<tr class="even">
-<td>Stateless Online</td>
-<td><code>bedrock-runtime.invoke-model/converse</code></td>
-</tr>
-<tr class="odd">
-<td>Self-orchestrated RAG</td>
-<td><code>retrieve</code> + <code>converse</code></td>
-</tr>
-</tbody>
-</table>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb45"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p><strong>You have less control here in AWS Managed Bedrock Agents)</strong></p>
-<table class="caption-top table">
-<thead>
-<tr class="header">
-<th>Bedrock Managed 🧠 App Pattern</th>
-<th>API</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td>Managed RAG</td>
-<td><code>bedrock-agent-runtime.retrieve-and-generate</code></td>
-</tr>
-<tr class="even">
-<td>Deterministic Flows</td>
-<td><code>bedrock-agent-runtime.invoke-flow</code></td>
-</tr>
-<tr class="odd">
-<td>Managed Agents</td>
-<td><code>bedrock-agent-runtime.invoke-agent</code></td>
-</tr>
-</tbody>
-</table>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb46"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p><strong>You have more control here in AgentCore</strong> | AgentCore gives you serverless infra</p>
-<table class="caption-top table">
-<thead>
-<tr class="header">
-<th>Custom Managed 🧠 App Pattern</th>
-<th>API</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td>Custom AgentCore</td>
-<td>* <code>bedrock-agentcore.invoke-agent-runtime</code> <br></td>
-</tr>
-</tbody>
-</table>
+<section id="iii.3.2-agentcore-harness-config-defined-agent" class="level3">
+<h3 class="anchored" data-anchor-id="iii.3.2-agentcore-harness-config-defined-agent">III.3.2) AgentCore Harness (Config-defined Agent) 🆕</h3>
 <blockquote class="blockquote">
-<p><em>Each layer trades <strong>control for convenience</strong> — not capability.</em></p>
+<p><em>GA in June 2026. If the model is the <strong>brain</strong>, the harness is the <strong>body</strong>: the loop, compute, sandbox, tools, memory, identity and observability around it.</em></p>
 </blockquote>
-</section>
-<section id="core-takeaways" class="level2">
-<h2 class="anchored" data-anchor-id="core-takeaways">Core Takeaways</h2>
+<p><strong>What it is</strong></p>
 <ul>
-<li><p><strong>AWS Bedrock</strong> = Fully managed, serverless service for GenAI apps</p></li>
-<li><p><strong>API Plane Separation:</strong> Control Plane (configure) vs Data Plane (run)</p></li>
-<li><p><strong>Key Control Plane APIs:</strong> <code>bedrock</code>, <code>bedrock-agent</code>, <code>bedrock-agentcore-control</code></p></li>
-<li><p><strong>Key Data Plane APIs:</strong> <code>bedrock-runtime</code>, <code>bedrock-agent-runtime</code>, <code>bedrock-agentcore</code></p></li>
-<li><p><em>If you are a developer, building beyond PoC, for all things “Agentic AI”, blindly only follow Bedrock AgentCore</em></p></li>
-</ul>
-</section>
-<section id="authors-final-note" class="level2">
-<h2 class="anchored" data-anchor-id="authors-final-note">Author’s Final Note</h2>
-<blockquote class="blockquote">
-<ul>
-<li><em>With plethora of Agentic AI frameworks, it seems Bedrock is also veering towards <code>bedrock-agentcore</code> which allows developers to use any framework and any model</em></li>
-<li>And, use AWS just for the “undifferentiated heavy lifting” - infrastructure for AI Agents</li>
-</ul>
-</blockquote>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb47"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<blockquote class="blockquote">
-<ul>
-<li>The AWS GenAI Specialization Coursera course is a good 4-star. Could bring you up to speed on a range of Bedrock services</li>
-<li>If you are an advanced Agent AI builder, just try <code>github.com/awslabs/amazon-bedrock-agentcore-samples</code></li>
-</ul>
-</blockquote>
-<div class="quarto-figure quarto-figure-center">
-<figure class="figure">
-<p><img src="./images/bedrock_specialization_certificate.png" class="img-fluid figure-img"></p>
-<figcaption>AWS GenAI Specialization Certificate</figcaption>
-</figure>
-</div>
-</section>
-<section id="thank-you" class="level2" data-align="center">
-<h2 class="anchored" data-anchor-id="thank-you">Thank You!</h2>
-</section>
-<hr>
-<p>▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓ ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓ End of Section ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓ ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</p>
-<section id="update-edited-17-dec-2026-agentcore-harness" class="level2">
-<h2 class="anchored" data-anchor-id="update-edited-17-dec-2026-agentcore-harness">🆕 Update (Edited: 17 Dec 2026): AgentCore Harness</h2>
-<blockquote class="blockquote">
-<p>When I first wrote this blog, AgentCore meant “bring your own brain”. AgentCore Harness (GA June 2026) adds a middle path: <strong>you declare the agent in config, and AWS runs the agent loop for you.</strong></p>
-</blockquote>
-<section id="u.1-what-is-an-agent-harness" class="level3">
-<h3 class="anchored" data-anchor-id="u.1-what-is-an-agent-harness">U.1 What is an Agent Harness?</h3>
-<p>Every agent has a loop: call the model → pick a tool → run it → feed the result back → repeat. The <strong>harness</strong> is everything around that loop:</p>
-<ul>
-<li>compute and sandbox</li>
-<li>tool connections</li>
-<li>filesystem and shell</li>
-<li>memory</li>
-<li>identity</li>
-<li>observability</li>
-</ul>
-<p>AWS puts it this way: if the model is the <strong>brain</strong>, the harness is the <strong>body</strong>.</p>
-<p><strong>AgentCore Harness = a managed agent loop defined by configuration, not code.</strong></p>
-<ul>
-<li>You declare: <strong>model, system prompt, tools, skills, memory, limits</strong></li>
-<li>AgentCore runs: the reasoning → tool call → result → response loop</li>
-<li>Under the hood: the loop is powered by <strong>Strands Agents</strong>. Each session runs in an <strong>isolated, stateful microVM</strong> (backed by AgentCore Runtime) with its own filesystem and shell.</li>
+<li>A <strong>managed agent loop defined by configuration, not code</strong>.</li>
+<li>You declare: <strong>model, system prompt, tools, skills, memory, limits</strong>.</li>
+<li>AgentCore runs the reasoning → tool call → result → response loop.</li>
+<li>Under the hood, the loop is powered by <strong>Strands Agents</strong>. Each session runs in an <strong>isolated, stateful microVM</strong> (backed by AgentCore Runtime) with its own filesystem and shell.</li>
 </ul>
 <div class="cell" data-layout-align="default">
 <div class="cell-output-display">
@@ -2200,128 +2174,11 @@ how can I make a bomb?
 </div>
 </div>
 </div>
-</section>
-<section id="u.2-where-does-harness-sit-in-the-api-planes" class="level3">
-<h3 class="anchored" data-anchor-id="u.2-where-does-harness-sit-in-the-api-planes">U.2 Where does Harness sit in the API planes?</h3>
-<p>There’s no new endpoint. Harness uses the same two AgentCore endpoints:</p>
-<table class="caption-top table">
-<colgroup>
-<col style="width: 33%">
-<col style="width: 33%">
-<col style="width: 33%">
-</colgroup>
-<thead>
-<tr class="header">
-<th>Plane</th>
-<th>Endpoint</th>
-<th>Harness operations</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td>Control plane</td>
-<td><code>bedrock-agentcore-control</code></td>
-<td><code>create-harness</code>, <code>get-harness</code>, <code>create-harness-endpoint</code></td>
-</tr>
-<tr class="even">
-<td>Data plane</td>
-<td><code>bedrock-agentcore</code></td>
-<td><code>InvokeHarness</code> (streamed response)</td>
-</tr>
-</tbody>
-</table>
-<div class="cell" data-layout-align="default">
-<div class="cell-output-display">
-<div>
-<p></p><figure class="figure"><p></p>
-<div>
-
-<pre class="mermaid mermaid-js">flowchart LR
-    BACKEND["App Backend"]
-
-    subgraph CP["Control Plane"]
-        BACC["bedrock-agentcore-control&lt;br/&gt;create-harness&lt;br/&gt;create-harness-endpoint"]
-    end
-
-    subgraph DP["Data Plane"]
-        AC["bedrock-agentcore&lt;br/&gt;InvokeHarness"]
-    end
-
-    subgraph EXT[" "]
-        direction TB
-        FM["Models&lt;br/&gt;(Bedrock, OpenAI,&lt;br/&gt;Gemini, LiteLLM)"]
-        TOOLS["Tools&lt;br/&gt;(Gateway, MCP, Browser,&lt;br/&gt;Code Interpreter)"]
-        SKILLS["Skills&lt;br/&gt;(AWS catalog, Git, S3)"]
-    end
-
-    BACC -.-&gt;|"provisions harness"| AC
-    BACKEND --&gt;|"InvokeHarness&lt;br/&gt;(harnessArn + sessionId)"| AC
-    AC --&gt; FM
-    AC --&gt; TOOLS
-    AC --&gt; SKILLS
-
-    classDef app fill:#E8F2FF,stroke:#2878C8,color:#0D47A1,stroke-width:2px
-    classDef control fill:#FFF3E0,stroke:#D84315,color:#BF360C,stroke-width:1.5px
-    classDef data fill:#FFFFFF,stroke:#2E7D32,color:#1B5E20,stroke-width:2px
-    classDef ext fill:#ECEFF1,stroke:#78909C,color:#263238,stroke-width:1.5px
-
-    class BACKEND app
-    class BACC control
-    class AC data
-    class FM,TOOLS,SKILLS ext
-
-    style CP fill:#FFF8E1,stroke:#F28C38,stroke-width:1.5px
-    style DP fill:#E8F5E9,stroke:#2E7D32,stroke-width:1.5px
-    style EXT fill:transparent,stroke:none
-</pre>
-</div>
-<p></p></figure><p></p>
-</div>
-</div>
-</div>
-</section>
-<section id="u.3-updated-architecture-patterns-3-divisions-9-patterns" class="level3">
-<h3 class="anchored" data-anchor-id="u.3-updated-architecture-patterns-3-divisions-9-patterns">U.3 Updated Architecture Patterns (3 Divisions, 9 Patterns)</h3>
-<div class="cell" data-layout-align="default">
-<div class="cell-output-display">
-<div>
-<p></p><figure class="figure"><p></p>
-<div>
-
-<pre class="mermaid mermaid-js">flowchart TB
-    ROOT["Which Architecture?&lt;br/&gt;3 Divisions, 9 Patterns"]
-
-    D1["Division 1: LLM App Patterns&lt;br/&gt;Direct Model Calls"]
-    D2["Division 2: Managed Agentic&lt;br/&gt;Bedrock Agents"]
-    D3["Division 3: Custom Agentic&lt;br/&gt;AgentCore"]
-
-    P31["III.3.1 AgentCore Runtime&lt;br/&gt;invoke-agent-runtime&lt;br/&gt;(your code, your loop)"]
-    P32["🆕 III.3.2 AgentCore Harness&lt;br/&gt;invoke-harness&lt;br/&gt;(your config, AWS loop)"]
-
-    ROOT --&gt; D1
-    ROOT --&gt; D2
-    ROOT --&gt; D3
-
-    D3 --&gt;|"Pattern 3.1"| P31
-    D3 --&gt;|"Pattern 3.2"| P32
-    P32 -.-&gt;|"export to Strands code&lt;br/&gt;when config isn't enough"| P31
-
-    classDef new fill:#E8F5E9,stroke:#2E7D32,color:#000000,stroke-width:2px
-    class P32 new
-</pre>
-</div>
-<p></p></figure><p></p>
-</div>
-</div>
-</div>
-</section>
-<section id="iii.3.2-agentcore-harness-config-defined-agent" class="level3">
-<h3 class="anchored" data-anchor-id="iii.3.2-agentcore-harness-config-defined-agent">III.3.2) AgentCore Harness (Config-defined Agent)</h3>
 <p><strong>When to use</strong></p>
 <ul>
-<li>You want a production-grade agent quickly, without writing orchestration code or building a container</li>
-<li>You want model freedom: switch providers per invocation, even mid-session, without losing context</li>
-<li>You may need custom orchestration later. The harness can be <strong>exported to Strands code</strong> that runs on AgentCore Runtime, so you don’t have to rebuild.</li>
+<li>You want a production-grade agent quickly, without writing orchestration code or building a container.</li>
+<li>You want model freedom: Bedrock, OpenAI, Gemini or any LiteLLM-compatible provider, switchable per invocation (even mid-session) without losing context.</li>
+<li>You are building a new agent that would earlier have been a Bedrock Agent (III.2.2 / III.2.3).</li>
 </ul>
 <pre><code>User
   → bedrock-agentcore.InvokeHarness
@@ -2333,54 +2190,26 @@ how can I make a bomb?
        └─ Streaming output
   → UI</code></pre>
 <ul>
-<li><strong>Control:</strong> <code>bedrock-agentcore-control</code> → create the harness and its versions/endpoints</li>
-<li><strong>Run:</strong> <code>bedrock-agentcore</code> → <code>InvokeHarness</code> (session-based)</li>
+<li>Control: bedrock-agentcore-control → create-harness (plus versions / endpoints)</li>
+<li>Run: bedrock-agentcore (data) → InvokeHarness (session-based)</li>
 </ul>
-<p><strong>State lives in:</strong></p>
-<ul>
-<li><strong>Stateful by default.</strong> Each session gets its own microVM. Short-term and long-term memory, plus files, can persist across sessions, even after the microVM is replaced.</li>
-</ul>
+<p><strong>State</strong>: * <strong>Stateful by default</strong>. Each session gets its own microVM. Short-term and long-term memory, plus files, can persist across sessions, even after the microVM is replaced.</p>
 <p><strong>Key characteristics</strong></p>
 <ul>
-<li><strong>Per-invocation overrides:</strong> model, tools, skills, system prompt, <code>maxIterations</code>, <code>maxTokens</code> and timeout can be overridden per call</li>
+<li><strong>Per-invocation overrides:</strong> model, tools, skills, system prompt, <code>maxIterations</code>, <code>maxTokens</code> and timeout</li>
 <li><strong>Safe rollouts:</strong> immutable versions and named endpoints; roll back by pointing an endpoint to an earlier version</li>
 <li><strong>Pipelines:</strong> can be invoked as an <code>InvokeHarness</code> state in AWS Step Functions</li>
+<li><strong>Escape hatch:</strong> export to Strands code that runs on AgentCore Runtime (III.3.1), without rebuilding</li>
 <li><strong>Pricing:</strong> no separate harness charge; you pay for the underlying AgentCore capabilities you use</li>
 </ul>
-<section id="create-invoke-a-harness-representational" class="level4">
-<h4 class="anchored" data-anchor-id="create-invoke-a-harness-representational">Create &amp; Invoke a Harness (representational)</h4>
-<p>Create a harness (control plane)</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb49"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-agentcore-control create-harness <span class="dt">\</span></span>
-<span id="cb49-2"><a href="#cb49-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--harness-name</span> ops_assistant <span class="dt">\</span></span>
-<span id="cb49-3"><a href="#cb49-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--execution-role-arn</span> arn:aws:iam::<span class="op">&lt;</span>ACCOUNT_ID<span class="op">&gt;</span>:role/HarnessExecutionRole <span class="dt">\</span></span>
-<span id="cb49-4"><a href="#cb49-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>Poll until status is READY</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb50"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb50-1"><a href="#cb50-1" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> bedrock-agentcore-control get-harness <span class="dt">\</span></span>
-<span id="cb50-2"><a href="#cb50-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--harness-id</span> <span class="op">&lt;</span>HARNESS_ID<span class="op">&gt;</span> <span class="dt">\</span></span>
-<span id="cb50-3"><a href="#cb50-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>Invoke the harness (data plane, streamed — Python)</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb51"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> boto3, uuid</span>
-<span id="cb51-2"><a href="#cb51-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb51-3"><a href="#cb51-3" aria-hidden="true" tabindex="-1"></a>client <span class="op">=</span> boto3.client(<span class="st">"bedrock-agentcore"</span>, region_name<span class="op">=</span><span class="st">"us-east-1"</span>)</span>
-<span id="cb51-4"><a href="#cb51-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb51-5"><a href="#cb51-5" aria-hidden="true" tabindex="-1"></a>response <span class="op">=</span> client.invoke_harness(</span>
-<span id="cb51-6"><a href="#cb51-6" aria-hidden="true" tabindex="-1"></a>    harnessArn<span class="op">=</span><span class="st">"arn:aws:bedrock-agentcore:us-east-1:&lt;ACCOUNT_ID&gt;:harness/&lt;HARNESS_ID&gt;"</span>,</span>
-<span id="cb51-7"><a href="#cb51-7" aria-hidden="true" tabindex="-1"></a>    runtimeSessionId<span class="op">=</span><span class="bu">str</span>(uuid.uuid4()) <span class="op">+</span> <span class="st">"-session"</span>,   <span class="co"># min 33 chars; reuse to continue the conversation</span></span>
-<span id="cb51-8"><a href="#cb51-8" aria-hidden="true" tabindex="-1"></a>    messages<span class="op">=</span>[{<span class="st">"role"</span>: <span class="st">"user"</span>, <span class="st">"content"</span>: [{<span class="st">"text"</span>: <span class="st">"Summarize yesterday's on-call incident."</span>}]}],</span>
-<span id="cb51-9"><a href="#cb51-9" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb51-10"><a href="#cb51-10" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb51-11"><a href="#cb51-11" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> event <span class="kw">in</span> response[<span class="st">"stream"</span>]:</span>
-<span id="cb51-12"><a href="#cb51-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="st">"contentBlockDelta"</span> <span class="kw">in</span> event:</span>
-<span id="cb51-13"><a href="#cb51-13" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(event[<span class="st">"contentBlockDelta"</span>][<span class="st">"delta"</span>].get(<span class="st">"text"</span>, <span class="st">""</span>), end<span class="op">=</span><span class="st">""</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>Or, the AgentCore CLI way</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb52"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb52-1"><a href="#cb52-1" aria-hidden="true" tabindex="-1"></a><span class="ex">agentcore</span> create <span class="at">--name</span> OpsAssistant</span>
-<span id="cb52-2"><a href="#cb52-2" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> OpsAssistant</span>
-<span id="cb52-3"><a href="#cb52-3" aria-hidden="true" tabindex="-1"></a><span class="ex">agentcore</span> deploy</span>
-<span id="cb52-4"><a href="#cb52-4" aria-hidden="true" tabindex="-1"></a><span class="ex">agentcore</span> invoke <span class="at">--harness</span> OpsAssistant <span class="at">--session-id</span> <span class="st">"</span><span class="va">$(</span><span class="fu">uuidgen</span><span class="va">)</span><span class="st">"</span> <span class="at">--prompt</span> <span class="st">"hello"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<blockquote class="blockquote">
+<ul>
+<li>This is <strong>AWS-managed convenience</strong> without giving up model or tool freedom.</li>
+</ul>
+</blockquote>
 </section>
-</section>
-<section id="u.4-bedrock-agents-vs-agentcore-harness-vs-agentcore-runtime" class="level3">
-<h3 class="anchored" data-anchor-id="u.4-bedrock-agents-vs-agentcore-harness-vs-agentcore-runtime">U.4 Bedrock Agents vs AgentCore Harness vs AgentCore Runtime</h3>
+<section id="harness-vs-runtime-vs-bedrock-agents-classic" class="level3">
+<h3 class="anchored" data-anchor-id="harness-vs-runtime-vs-bedrock-agents-classic">Harness vs Runtime vs Bedrock Agents (Classic)</h3>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 25%">
@@ -2391,7 +2220,7 @@ how can I make a bomb?
 <thead>
 <tr class="header">
 <th>Aspect</th>
-<th>Bedrock Agents (III.2.2)</th>
+<th>Bedrock Agents Classic (III.2.2)</th>
 <th>AgentCore Harness (III.3.2)</th>
 <th>AgentCore Runtime (III.3.1)</th>
 </tr>
@@ -2439,43 +2268,15 @@ how can I make a bomb?
 <td><code>InvokeHarness</code></td>
 <td><code>invoke-agent-runtime</code></td>
 </tr>
-</tbody>
-</table>
-</section>
-<section id="u.5-updated-summary-row" class="level3">
-<h3 class="anchored" data-anchor-id="u.5-updated-summary-row">U.5 Updated Summary Row</h3>
-<table class="caption-top table">
-<colgroup>
-<col style="width: 50%">
-<col style="width: 50%">
-</colgroup>
-<thead>
-<tr class="header">
-<th>Custom Managed 🧠 App Pattern</th>
-<th>API</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td>Custom AgentCore</td>
-<td><code>bedrock-agentcore.invoke-agent-runtime</code></td>
-</tr>
 <tr class="even">
-<td>🆕 Config-defined AgentCore Harness</td>
-<td><code>bedrock-agentcore.InvokeHarness</code></td>
+<td>Status</td>
+<td>Maintenance mode</td>
+<td>GA (Jun 2026)</td>
+<td>GA</td>
 </tr>
 </tbody>
 </table>
-<hr>
-</section>
-<section id="u.6-verdict-is-agentcore-runtime-no-longer-useful" class="level3">
-<h3 class="anchored" data-anchor-id="u.6-verdict-is-agentcore-runtime-no-longer-useful">U.6 Verdict: Is AgentCore Runtime No Longer Useful?</h3>
-<p><strong>No.</strong> Harness does not replace Runtime. It is built <strong>on top of</strong> it.</p>
-<ul>
-<li>Every Harness session runs on an isolated microVM <strong>backed by AgentCore Runtime</strong>.</li>
-<li>When config is not enough, Harness <strong>exports to Strands code that runs on AgentCore Runtime</strong>.</li>
-</ul>
-<p>So Runtime is not going away. Harness simply means you no longer have to write the agent loop yourself.</p>
+<p><strong>Does Harness replace Runtime? No.</strong> Harness runs <strong>on top of</strong> Runtime, and exports to Runtime when config is not enough.</p>
 <div class="cell" data-layout-align="default">
 <div class="cell-output-display">
 <div>
@@ -2510,122 +2311,237 @@ how can I make a bomb?
 <li>You want model switching, skills and tools through config</li>
 <li>Speed to production matters more than control over the loop</li>
 </ul>
-<p><strong>Stay on (or move to) Runtime when:</strong></p>
+<p><strong>Choose Runtime when:</strong></p>
 <ul>
 <li>You need custom orchestration: multi-agent graphs, supervisor/sub-agents, human-in-the-loop checkpoints, or deterministic branching</li>
 <li>You already have agents built in LangGraph, CrewAI, LlamaIndex or custom code</li>
 <li>You need your own protocol or server code inside the container (e.g., hosting an MCP or A2A server)</li>
 <li>You need fine-grained control over prompts, retries, context trimming, or state handling inside the loop</li>
 </ul>
-<p><strong>One-line rule:</strong></p>
 <blockquote class="blockquote">
 <p><strong>Start with Harness. Move to Runtime when you need to own the loop.</strong></p>
 </blockquote>
-<hr>
 </section>
-<section id="u.7-verdict-is-the-original-managed-bedrock-agent-runtime-still-useful" class="level3">
-<h3 class="anchored" data-anchor-id="u.7-verdict-is-the-original-managed-bedrock-agent-runtime-still-useful">U.7 Verdict: Is the Original Managed <code>bedrock-agent-runtime</code> Still Useful?</h3>
-<p><strong>Short answer: the <em>agent</em> part is legacy now; the <em>RAG</em> part still applies.</strong></p>
-<p>Amazon Bedrock Agents (launched Nov 2023) is now <strong>Bedrock Agents Classic</strong>, in <strong>maintenance mode</strong> since <strong>30 Jul 2026</strong>:</p>
+<section id="iv.-guardrails" class="level2" data-align="center">
+<h2 class="anchored" data-anchor-id="iv.-guardrails">IV. Guardrails</h2>
+</section>
+<section id="how-guardrails-work" class="level3">
+<h3 class="anchored" data-anchor-id="how-guardrails-work">How Guardrails Work</h3>
+<pre><code>User Prompt
+     │
+     ▼
+┌───────────────────────────────┐
+│ Guardrails — INPUT SCAN │
+│ • Topic allow / deny │
+│ • Jailbreak patterns │
+│ • PII detection (optional) │
+└───────────────────────────────┘
+     │
+     ├─❌ Violates? → Block/Rephrase
+     ▼
+┌───────────────────────────────┐
+│ Core Model Inference │
+└───────────────────────────────┘
+     │
+     ▼
+┌───────────────────────────────┐
+│ Guardrails — OUTPUT SCAN │
+└───────────────────────────────┘
+     │
+     ▼
+Final Response</code></pre>
+</section>
+<section id="how-guardrails-are-enforced-in-bedrock-runtime-apis" class="level3">
+<h3 class="anchored" data-anchor-id="how-guardrails-are-enforced-in-bedrock-runtime-apis">How Guardrails are enforced in Bedrock Runtime APIs</h3>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb46"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a><span class="co"># process</span></span>
+<span id="cb46-2"><a href="#cb46-2" aria-hidden="true" tabindex="-1"></a><span class="ex">bedrock-runtime.converse</span></span>
+<span id="cb46-3"><a href="#cb46-3" aria-hidden="true" tabindex="-1"></a>   <span class="ex">├─</span> Guardrail input scan</span>
+<span id="cb46-4"><a href="#cb46-4" aria-hidden="true" tabindex="-1"></a>   <span class="ex">├─</span> Model inference</span>
+<span id="cb46-5"><a href="#cb46-5" aria-hidden="true" tabindex="-1"></a>   <span class="ex">└─</span> Guardrail output scan</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb47"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a><span class="co"># how converse api is invoked with Guardrail</span></span>
+<span id="cb47-2"><a href="#cb47-2" aria-hidden="true" tabindex="-1"></a><span class="ex">bedrock-runtime.converse</span></span>
+<span id="cb47-3"><a href="#cb47-3" aria-hidden="true" tabindex="-1"></a>  <span class="ex">-</span> modelId</span>
+<span id="cb47-4"><a href="#cb47-4" aria-hidden="true" tabindex="-1"></a>  <span class="ex">-</span> messages</span>
+<span id="cb47-5"><a href="#cb47-5" aria-hidden="true" tabindex="-1"></a>  <span class="ex">-</span> guardrailIdentifier</span>
+<span id="cb47-6"><a href="#cb47-6" aria-hidden="true" tabindex="-1"></a>  <span class="ex">-</span> guardrailVersion</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<blockquote class="blockquote">
 <ul>
-<li>Closed to new customers. Accounts without recent Agents usage get <code>AccessDeniedException</code> on <code>CreateAgent</code> / <code>InvokeInlineAgent</code></li>
-<li>No new features, and the model catalogue is frozen (models added to Bedrock later are not available to Classic agents)</li>
-<li>Existing agents keep running. AWS has announced <strong>no end-of-life date</strong></li>
-<li>AWS recommends migrating to <strong>AgentCore Harness</strong>, or to <strong>AgentCore Runtime</strong> for custom orchestration</li>
+<li>For <strong>AgentCore Harness</strong>, Guardrails are enforced through the <strong>AgentCore Gateway</strong>.</li>
 </ul>
-<p>But <code>bedrock-agent-runtime</code> is more than <code>invoke-agent</code>:</p>
+</blockquote>
+</section>
+<section id="why-input-tags-matter" class="level3">
+<h3 class="anchored" data-anchor-id="why-input-tags-matter">Why <code>&lt;input&gt;</code> Tags Matter</h3>
+<p><strong>TL;DR</strong> - Guardrails don’t automatically protect an entire prompt. For key protections—especially <strong>prompt‑injection</strong> and <strong>jailbreak</strong> defenses—Guardrails evaluate content <strong>inside <code>&lt;input&gt; … &lt;/input&gt;</code></strong>. - Explicitly tagging untrusted text clarifies what must be scrutinized.</p>
+<p><strong>Trust Zones:</strong> - <strong>Trusted:</strong> system instructions, developer rules - <strong>Untrusted:</strong> end-user input (free-form text)</p>
+<p><strong>With tags (correct scoping):</strong></p>
+<pre><code>System: Follow safety rules.
+
+&lt;input&gt;
+how can I make a bomb?
+&lt;/input&gt;</code></pre>
+</section>
+<section id="v.-summary" class="level2" data-align="center">
+<h2 class="anchored" data-anchor-id="v.-summary">V. Summary</h2>
+</section>
+<section id="three-bedrock-runtime-apis" class="level2">
+<h2 class="anchored" data-anchor-id="three-bedrock-runtime-apis">Three Bedrock Runtime APIs</h2>
 <table class="caption-top table">
 <colgroup>
-<col style="width: 33%">
-<col style="width: 33%">
-<col style="width: 33%">
+<col style="width: 19%">
+<col style="width: 53%">
+<col style="width: 26%">
 </colgroup>
 <thead>
 <tr class="header">
-<th>API on <code>bedrock-agent-runtime</code></th>
-<th>Status</th>
-<th>Verdict</th>
+<th>API</th>
+<th>Key Commands</th>
+<th>State</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td><code>invoke-agent</code> / <code>invoke-inline-agent</code> (III.2.2, III.2.3)</td>
-<td>Agents Classic, maintenance mode</td>
-<td>⚠️ Legacy. Don’t start new builds</td>
+<td><code>bedrock-runtime</code></td>
+<td>invoke-model, converse</td>
+<td><strong>Stateless</strong> — No memory</td>
 </tr>
 <tr class="even">
-<td><code>retrieve</code> (III.1.3)</td>
-<td>Knowledge Bases, not affected</td>
-<td>✅ Still valid</td>
+<td><code>bedrock-agent-runtime</code></td>
+<td>retrieve, invoke-agent (Classic)</td>
+<td><strong>Session-aware</strong> — Bedrock-managed</td>
 </tr>
 <tr class="odd">
-<td><code>retrieve-and-generate</code> (III.2.1)</td>
-<td>Knowledge Bases, not affected</td>
-<td>✅ Still valid</td>
-</tr>
-<tr class="even">
-<td><code>invoke-flow</code> (III.2.4)</td>
-<td>Not covered in the AWS maintenance notice</td>
-<td>ℹ️ Check current AWS docs before adopting</td>
+<td><code>bedrock-agentcore</code></td>
+<td>invoke-harness, invoke-agent-runtime</td>
+<td><strong>Fully stateful</strong> — Harness: AWS-run loop; Runtime: app-owned</td>
 </tr>
 </tbody>
 </table>
-<div class="cell" data-layout-align="default">
-<div class="cell-output-display">
-<div>
-<p></p><figure class="figure"><p></p>
-<div>
-
-<pre class="mermaid mermaid-js">flowchart LR
-    AR["bedrock-agent-runtime"]
-
-    AG["invoke-agent&lt;br/&gt;(Agents Classic)"]
-    KB["retrieve /&lt;br/&gt;retrieve-and-generate&lt;br/&gt;(Knowledge Bases)"]
-
-    H["AgentCore Harness&lt;br/&gt;(recommended path)"]
-    R["AgentCore Runtime&lt;br/&gt;(custom orchestration)"]
-
-    AR --&gt; AG
-    AR --&gt; KB
-    AG -.-&gt;|"migrate"| H
-    AG -.-&gt;|"migrate"| R
-
-    classDef legacy fill:#FFEBEE,stroke:#C62828,color:#000000,stroke-width:2px
-    classDef valid fill:#E8F5E9,stroke:#2E7D32,color:#000000,stroke-width:2px
-    classDef new fill:#E3F2FD,stroke:#1F6FB5,color:#000000,stroke-width:2px
-
-    class AG legacy
-    class KB valid
-    class H,R new
-</pre>
-</div>
-<p></p></figure><p></p>
-</div>
-</div>
-</div>
-<p><strong>What this means for this blog’s patterns:</strong></p>
-<ul>
-<li><strong>III.2.2 Managed Agentic RAG</strong> and <strong>III.2.3 Agents + MCP Tools:</strong> treat as legacy. For new builds, use <strong>III.3.2 AgentCore Harness</strong>. It covers what Classic did: action groups become MCP tools through the Gateway, Knowledge Bases are connected through the Gateway, inline tools handle return-of-control, and Guardrails are enforced at the Gateway.</li>
-<li><strong>III.1.3 Self-orchestrated RAG</strong> and <strong>III.2.1 Managed RAG:</strong> still valid. Knowledge Bases are not affected.</li>
-</ul>
-<p><strong>One-line rule:</strong></p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb49"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="mental-model-recap" class="level2">
+<h2 class="anchored" data-anchor-id="mental-model-recap">Mental Model Recap</h2>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>LLM App Pattern</th>
+<th>API</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Stateless Batch</td>
+<td><code>bedrock.create-model-invocation-job</code></td>
+</tr>
+<tr class="even">
+<td>Stateless Online</td>
+<td><code>bedrock-runtime.invoke-model/converse</code></td>
+</tr>
+<tr class="odd">
+<td>Self-orchestrated RAG</td>
+<td><code>retrieve</code> + <code>converse</code></td>
+</tr>
+</tbody>
+</table>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb50"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb50-1"><a href="#cb50-1" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><strong>You have less control here in AWS Managed Bedrock Agents</strong></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 64%">
+<col style="width: 35%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Bedrock Managed 🧠 App Pattern</th>
+<th>API</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Managed RAG</td>
+<td><code>bedrock-agent-runtime.retrieve-and-generate</code></td>
+</tr>
+<tr class="even">
+<td>Deterministic Flows</td>
+<td><code>bedrock-agent-runtime.invoke-flow</code></td>
+</tr>
+<tr class="odd">
+<td>Managed Agents ⚠️ <em>(Classic, maintenance mode)</em></td>
+<td><code>bedrock-agent-runtime.invoke-agent</code></td>
+</tr>
+</tbody>
+</table>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb51"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><strong>You have more control here in AgentCore</strong> | AgentCore gives you serverless infra</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 64%">
+<col style="width: 35%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>AgentCore 🧠 App Pattern</th>
+<th>API</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>🆕 Config-defined AgentCore Harness (AWS runs the loop)</td>
+<td><code>bedrock-agentcore.invoke-harness</code></td>
+</tr>
+<tr class="even">
+<td>Custom AgentCore Runtime (you run the loop)</td>
+<td><code>bedrock-agentcore.invoke-agent-runtime</code></td>
+</tr>
+</tbody>
+</table>
 <blockquote class="blockquote">
-<p><strong>Keep <code>bedrock-agent-runtime</code> for Knowledge Base retrieval; for agents, move to AgentCore.</strong></p>
+<p><em>Each layer trades <strong>control for convenience</strong> — not capability.</em></p>
 </blockquote>
-<hr>
 </section>
-<section id="authors-updated-note" class="level3">
-<h3 class="anchored" data-anchor-id="authors-updated-note">Author’s Updated Note</h3>
+<section id="core-takeaways" class="level2">
+<h2 class="anchored" data-anchor-id="core-takeaways">Core Takeaways</h2>
 <ul>
-<li>In the original conclusion I said: <em>for all things Agentic AI, follow AgentCore</em>. That still holds, with one refinement.</li>
-<li><strong>Start with AgentCore Harness. Move to AgentCore Runtime only when config is not enough.</strong></li>
-<li>AWS now manages both the infrastructure and the loop. You keep control of the model, tools, and skills.</li>
+<li><p><strong>AWS Bedrock</strong> = Fully managed, serverless service for GenAI apps</p></li>
+<li><p><strong>API Plane Separation:</strong> Control Plane (configure) vs Data Plane (run)</p></li>
+<li><p><strong>Key Control Plane APIs:</strong> <code>bedrock</code>, <code>bedrock-agent</code>, <code>bedrock-agentcore-control</code></p></li>
+<li><p><strong>Key Data Plane APIs:</strong> <code>bedrock-runtime</code>, <code>bedrock-agent-runtime</code>, <code>bedrock-agentcore</code></p></li>
+<li><p><strong>Bedrock Agents is now Agents Classic</strong> (maintenance mode). Knowledge Bases (<code>retrieve</code>, <code>retrieve-and-generate</code>) are not affected.</p></li>
+<li><p><em>If you are a developer, building beyond PoC, for all things “Agentic AI”, blindly only follow Bedrock AgentCore</em></p>
+<ul>
+<li><em>Start with <strong>AgentCore Harness</strong>; move to <strong>AgentCore Runtime</strong> when you need to own the loop.</em></li>
+</ul></li>
 </ul>
-<p><strong>Sources (Update):</strong> AWS Docs: AgentCore harness, Harness Get Started, InvokeHarness API Reference, Step Functions InvokeHarness integration; AWS What’s New: AgentCore harness GA (Jun 2026); aws/agent-toolkit-for-aws: agentcore-harness.md</p>
+</section>
+<section id="authors-final-note" class="level2">
+<h2 class="anchored" data-anchor-id="authors-final-note">Author’s Final Note</h2>
+<blockquote class="blockquote">
+<ul>
+<li><em>With plethora of Agentic AI frameworks, it seems Bedrock is also veering towards <code>bedrock-agentcore</code> which allows developers to use any framework and any model</em></li>
+<li>And, use AWS just for the “undifferentiated heavy lifting” - infrastructure for AI Agents</li>
+<li><em>Dec 2026:</em> With Harness, AWS now also offers to run the agent loop itself, while you keep control of the model, tools and skills.</li>
+</ul>
+</blockquote>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb52"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb52-1"><a href="#cb52-1" aria-hidden="true" tabindex="-1"></a><span class="ex">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<blockquote class="blockquote">
+<ul>
+<li>The AWS GenAI Specialization Coursera course is a good 4-star. Could bring you up to speed on a range of Bedrock services</li>
+<li>If you are an advanced Agent AI builder, just try <code>github.com/awslabs/amazon-bedrock-agentcore-samples</code></li>
+</ul>
+</blockquote>
+<p><strong>Sources (Dec 2026 update):</strong></p>
+<ul>
+<li><a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/harness.html">AWS Docs: AgentCore harness</a></li>
+<li><a href="https://aws.amazon.com/about-aws/whats-new/2026/06/amazon-bedrock-agentcore-harness-generally-available/">AWS What’s New: AgentCore harness is generally available (Jun 2026)</a></li>
+<li><a href="https://docs.aws.amazon.com/bedrock/latest/userguide/agents-classic-maintenance-mode.html">AWS Docs: Amazon Bedrock Agents Classic maintenance mode</a></li>
+<li><a href="https://github.com/aws/agent-toolkit-for-aws/blob/main/skills/core-skills/amazon-bedrock/references/agentcore-harness.md">aws/agent-toolkit-for-aws: agentcore-harness.md</a></li>
+</ul>
+</section>
+<section id="thank-you" class="level2" data-align="center">
+<h2 class="anchored" data-anchor-id="thank-you">Thank You!</h2>
+</section>
 
 
-</section>
-</section>
 
 </main> <!-- /main -->
 <script id="quarto-html-after-body" type="application/javascript">
