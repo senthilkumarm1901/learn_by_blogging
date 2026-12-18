@@ -1,0 +1,1272 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>1. Introduction to AWS – [Foundational Questions. Visual Answers. Mastering AWS Fundamentals.](https://senthilkumarm1901.github.io/learn_by_blogging/aws_cloud_technical_essentials/01-introduction.html)</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./02-security.html" rel="next">
+<link href="./index.html" rel="prev">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-cfcc0d7e74dc97994d387c7817feb724.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<meta name="mermaid-theme" content="neutral">
+<script src="site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+
+
+<link rel="stylesheet" href="book.css">
+</head>
+
+<body class="nav-sidebar floating fullcontent quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav" aria-label="Toolbar">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./01-introduction.html"><span class="chapter-title">1. Introduction to AWS</span></a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="Site">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./"></a><a href="https://senthilkumarm1901.github.io/learn_by_blogging/aws_cloud_technical_essentials/01-introduction.html">Foundational Questions. Visual Answers. Mastering AWS Fundamentals.</a> 
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Foundational Questions. Visual Answers. Mastering AWS Fundamentals</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./01-introduction.html" class="sidebar-item-text sidebar-link active"><span class="chapter-title">1. Introduction to AWS</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./02-security.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">02. Security</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./03-compute.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">03. Compute</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./04-networking.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">04. Networking</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./05-storage.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">05. Storage</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./06-databases.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">06. Databases</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./07-monitoring.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">07. Monitoring</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./08-optimization.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">08. Optimization</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./09-references-disclosure.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">09.Disclosure</span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title"><span class="chapter-title">1. Introduction to AWS</span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p>👈 <strong>Back to:</strong> <a href="https://senthilkumarm1901.github.io/learn_by_blogging/blog.html">📝 Blog</a> | <a href="https://www.linkedin.com/in/senthilkumarm1901">💼 LinkedIn</a> | <a href="https://medium.com/@senthilkumar.m1901">✍️ Medium</a></p>
+<hr>
+<section id="what-is-aws-cloud" class="level2">
+<h2 class="anchored" data-anchor-id="what-is-aws-cloud">1. What is AWS Cloud</h2>
+<blockquote class="blockquote">
+<ul>
+<li>Opinionated Definition: AWS is a Cloud IaaS that does Undifferentiated heavy Lifting</li>
+</ul>
+</blockquote>
+<blockquote class="blockquote">
+<ul>
+<li><p>Cloud = rent, don’t own.</p></li>
+<li><p>IaaS = servers, storage, and networking — on demand.</p></li>
+<li><p>Undifferentiated heavy lifting = everything you shouldn’t be spending time on.</p></li>
+</ul>
+</blockquote>
+</section>
+<section id="introduction-to-the-critical-elements-of-aws" class="level2">
+<h2 class="anchored" data-anchor-id="introduction-to-the-critical-elements-of-aws">1.1 Introduction to the Critical Elements of AWS</h2>
+<ul>
+<li><p><strong>Regions → AZs → Data Centers</strong></p>
+<ul>
+<li>One can deploy AWS services in different AWS Regions</li>
+<li>AWS Regions consist of <strong>Availability Zones (AZs)</strong>.</li>
+<li>AZs consist of <strong>one or more physical data centers</strong>.</li>
+</ul></li>
+<li><p><strong>Root account first steps (non‑negotiable)</strong></p>
+<ol type="1">
+<li>Enable <strong>MFA</strong> on the root user immediately</li>
+<li>Create an <strong>IAM Administrator role</strong>
+<ul>
+<li>Full service creation permissions</li>
+<li>No account‑level or billing changes</li>
+</ul></li>
+<li>Lock away root credentials</li>
+</ol></li>
+<li><p><strong>IAM policies cannot restrict the root user</strong></p>
+<ul>
+<li>Root user always has unrestricted access, regardless of IAM policies.</li>
+</ul></li>
+<li><p><strong>Shared Responsibility Model</strong></p>
+<ul>
+<li>AWS = <strong>security <em>of</em> the cloud</strong></li>
+<li>Customer = <strong>security <em>in</em> the cloud</strong></li>
+</ul></li>
+<li><p><strong>Every activity in AWS is an API call</strong></p>
+<ul>
+<li>Console clicks, CLI commands, SDK calls → all become <strong>authenticated &amp; authorized AWS API requests</strong>.</li>
+</ul></li>
+</ul>
+<hr>
+</section>
+<section id="choose-the-right-aws-region" class="level2">
+<h2 class="anchored" data-anchor-id="choose-the-right-aws-region">1.2 Choose the Right AWS Region</h2>
+<p><strong>Essential takeaway:</strong><br>
+Choose Region in this order:</p>
+<ol type="1">
+<li><strong>Compliance / data residency</strong></li>
+<li><strong>Latency</strong></li>
+<li><strong>Service availability</strong></li>
+<li><strong>Cost</strong></li>
+<li><strong>Availability &amp; DR needs</strong></li>
+</ol>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+  A((Start:&lt;br&gt;AWS Region&lt;br&gt;Selection))
+
+  %% Parallel decision branches
+  A --&gt; B{"Compliance /&lt;br&gt;Data Residency?"}
+  A --&gt; C{"Latency-sensitive&lt;br&gt;workload?"}
+  A --&gt; D{"Required AWS&lt;br&gt;services and features&lt;br&gt;available?"}
+  A --&gt; E{"Cost a&lt;br&gt;key driver?"}
+  A --&gt; F{"Availability /&lt;br&gt;Disaster Recovery&lt;br&gt;(DR) needs?"}
+
+  %% Compliance
+  B --&gt;|Yes| B1["Restrict to Regions&lt;br&gt;that satisfy&lt;br&gt;regulatory and&lt;br&gt;residency needs"]
+  B --&gt;|No| G
+
+  %% Latency
+  C --&gt;|Yes| C1["Prefer Regions&lt;br&gt;closest to users /&lt;br&gt;systems"]
+  C --&gt;|No| G
+
+  %% Services
+  D --&gt;|No| D1["Adjust shortlist&lt;br&gt;based on AWS&lt;br&gt;Regional Services&lt;br&gt;availability"]
+  D --&gt;|Yes| G
+
+  %% Cost
+  E --&gt;|Yes| E1["Compare Regions&lt;br&gt;using AWS Pricing&lt;br&gt;Calculator"]
+  E --&gt;|No| G
+
+  %% Availability / DR
+  F --&gt;|Single Region OK| F1["Design Multi-AZ&lt;br&gt;within one Region"]
+  F --&gt;|Needs regional DR /&lt;br&gt;global users| F2["Design Multi-Region:&lt;br&gt;active / active&lt;br&gt;or&lt;br&gt;active / passive"]
+
+  %% Convergence
+  B1 --&gt; G
+  C1 --&gt; G
+  D1 --&gt; G
+  E1 --&gt; G
+  F1 --&gt; G
+  F2 --&gt; G
+
+  G((End:&lt;br&gt;Finalize Region&lt;br&gt;choice))
+
+  %% Notes
+  D1 -.-&gt; N1["Note:&lt;br&gt;New services and features&lt;br&gt;roll out gradually&lt;br&gt;and may not exist in&lt;br&gt;all Regions"]
+  E1 -.-&gt; N2["Note:&lt;br&gt;Pricing differs by Region&lt;br&gt;due to local costs&lt;br&gt;(power, land,&lt;br&gt;taxes)"]
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<hr>
+</section>
+<section id="availability-zones" class="level2">
+<h2 class="anchored" data-anchor-id="availability-zones">1.3 Availability Zones</h2>
+<ul>
+<li>Each <strong>Region contains multiple AZs</strong></li>
+<li>Each <strong>AZ = one or more data centers</strong></li>
+<li>Data centers are:
+<ul>
+<li>Physically separate</li>
+<li>Redundantly powered and networked</li>
+</ul></li>
+<li>AZs are connected by <strong>low‑latency, high‑bandwidth links</strong></li>
+<li>AZ names:
+<ul>
+<li><code>&lt;region&gt;&lt;letter&gt;</code> (example: <code>us-east-1a</code>)</li>
+<li>Letter mappings differ per account</li>
+</ul></li>
+<li>Resource location example:
+<ul>
+<li><code>us-east-1c</code> → AZ “c” inside <code>us-east-1</code></li>
+</ul></li>
+</ul>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TB
+  R["AWS Region&lt;br/&gt;(e.g., ap-south-1)"]
+
+  R --&gt; AZ1[Availability Zone A]
+  R --&gt; AZ2[Availability Zone B]
+  R --&gt; AZ3[Availability Zone C]
+
+  AZ1 --&gt; DC1A[Data Center A1]
+  AZ1 --&gt; DC1B[Data Center A2]
+
+  AZ2 --&gt; DC2A[Data Center B1]
+  AZ2 --&gt; DC2B[Data Center B2]
+
+  AZ3 --&gt; DC3A[Data Center C1]
+
+  %% Notes
+  DC1A -.-&gt; N1[Independent power, cooling &amp; security]
+  AZ1 -.-&gt; N2[AZs are physically separated\nand fault isolated]
+  R -.-&gt; N3[Region provides data residency\nand compliance boundary]
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<hr>
+</section>
+<section id="scope-of-aws-services" class="level2">
+<h2 class="anchored" data-anchor-id="scope-of-aws-services">1.4 Scope of AWS Services</h2>
+<blockquote class="blockquote">
+<p>❓ Who is responsible for availability and durability—You or AWS?</p>
+</blockquote>
+<p><strong>Scope summary:</strong></p>
+<ul>
+<li><p><strong>Global services</strong></p>
+<ul>
+<li>Single logical control plane across AWS</li>
+<li>Example: IAM, Route 53, CloudFront</li>
+</ul></li>
+<li><p><strong>Regional services</strong></p>
+<ul>
+<li>Live within a Region, usually span multiple AZs</li>
+<li>Example: S3, DynamoDB, VPC, RDS Multi‑AZ</li>
+</ul></li>
+<li><p><strong>Zonal services</strong></p>
+<ul>
+<li>Bound to a single AZ</li>
+<li>Example: EC2, EBS, RDS Single‑AZ</li>
+</ul></li>
+</ul>
+<p><strong>Availability &amp; durability:</strong></p>
+<ul>
+<li>Some services are <strong>AWS‑managed</strong></li>
+<li>Others require <strong>customer‑designed HA/DR</strong></li>
+</ul>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+  A[AWS Services: Scope&lt;br&gt;&amp; Responsibility]
+  %% Scope buckets
+  %% =========================
+  G[Global Scope&lt;br/&gt;One logical&lt;br&gt;control plane across AWS]
+  R["Regional Scope&lt;br&gt;Resources live in a Region&lt;br&gt;May span multiple AZs"]
+  Z["Zonal /&lt;br&gt;AZ Scope&lt;br&gt;(tied to 1 Availability Zone)"]
+
+  %% =========================
+  %% GLOBAL
+  %% =========================
+  subgraph G1[Global Scope]
+    G --&gt; IAM["[AWS IAM]"]
+    G --&gt; R53["[Amazon Route 53]"]
+    G --&gt; CF["[Amazon CloudFront]"]
+  end
+
+  %% =========================
+  %% REGIONAL
+  %% =========================
+  subgraph R1[Regional Scope]
+    R --&gt; S3["[Amazon S3]"]
+    R --&gt; DDB["[Amazon DynamoDB]"]
+    R --&gt; RDSMA["[Amazon RDS&lt;br&gt;(Multi-AZ deployment)]"]
+    R --&gt; VPC["[Amazon VPC]"]
+    R --&gt; ALB["[ALB (cross-zone)]"]
+    INTER{{"AWS managed&lt;br&gt;but customer&lt;br&gt;designs HA&lt;br&gt;by creating subnets&lt;br&gt;across AZs"}}
+  end
+
+  %% =========================
+  %% ZONAL / AZ
+  %% =========================
+  subgraph Z1[Zonal / AZ Scope]
+    Z --&gt; EC2["[Amazon EC2 instance]"]
+    Z --&gt; EBS["[Amazon EBS volume]"]
+    Z --&gt; RDSSA["[Amazon RDS (Single-AZ)]"]
+  end
+
+  %% =========================
+  %% Responsibility overlay
+  %% =========================
+  A --&gt; H{Who provides&lt;br/&gt;Availability &amp; Durability?}
+
+  H --&gt;|Service-managed by AWS| AWSM[AWS manages&lt;br&gt;durability/availability&lt;br/&gt;based on the service design]
+  H --&gt;|Customer-designed| CUST["Customer must&lt;br&gt;architect HA/DR&lt;br/&gt;(multi-AZ,&lt;br&gt;backups, replication,&lt;br&gt;autoscaling)"]
+
+  AWSM -.-&gt; G
+  AWSM-.-&gt;R
+  CUST-.-&gt; INTER -.-&gt;VPC
+  INTER -.-&gt;ALB
+
+  CUST -.-&gt; Z
+  %% =========================
+  %% Subgraph styling (visibility)
+  %% =========================
+  style G1 fill:#e3f2fd,stroke:#1e88e5,stroke-width:2px
+  style R1 fill:#e8f5e9,stroke:#43a047,stroke-width:2px
+  style Z1 fill:#fff3e0,stroke:#fb8c00,stroke-width:2px
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<hr>
+</section>
+<section id="cost-vs-resiliency---2-sides-of-a-coin" class="level2">
+<h2 class="anchored" data-anchor-id="cost-vs-resiliency---2-sides-of-a-coin">1.5 Cost vs Resiliency - 2 Sides of a Coin</h2>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    A[Design Phase] --&gt; B[Implementation]
+    B --&gt; C{The Twin Metrics}
+    
+    C --&gt;|Reliability| D[Uptime/Latency]
+    C --&gt;|Economics| E[Unit Cost / Waste]
+    
+    D --&gt; F[Happy Users]
+    E --&gt; G[Sustainable Business]
+    
+    F &amp; G --&gt; H[Feedback to Engineers]
+    H --&gt; A
+
+    style C fill:#fff,stroke-dasharray: 5 5
+    %%style E fill:#ff9,stroke:#333
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<hr>
+<section id="a-how-to-maintain-resiliency" class="level3">
+<h3 class="anchored" data-anchor-id="a-how-to-maintain-resiliency">1.5A How to Maintain Resiliency</h3>
+<ul>
+<li>Prefer <strong>Region‑scoped managed services</strong></li>
+<li>Otherwise:
+<ul>
+<li>Deploy across <strong>multiple AZs</strong></li>
+<li>Minimum <strong>two AZs</strong></li>
+</ul></li>
+<li>AZ failure ≠ application outage when designed correctly</li>
+</ul>
+<hr>
+</section>
+<section id="b-cost-optimization-as-an-architectural-choice---a-mindset-view" class="level3">
+<h3 class="anchored" data-anchor-id="b-cost-optimization-as-an-architectural-choice---a-mindset-view">1.5B Cost Optimization as an Architectural Choice - A Mindset View</h3>
+<blockquote class="blockquote">
+<p><em>In the cloud, every architectural decision is a financial decision.</em> - So many wise folks!</p>
+</blockquote>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TD
+    Start((&lt;b&gt;The Design Choice:&lt;/b&gt;&lt;br/&gt;Architectural Decision)) 
+    
+    Start --&gt; Obs["&lt;b&gt;Visibility&lt;/b&gt;&lt;br/&gt;How will I tag and&lt;br/&gt;track this spend?"]
+    Start --&gt; Clean["&lt;b&gt;Waste Prevention&lt;/b&gt;&lt;br/&gt;How do I ensure this&lt;br/&gt;deletes itself when idle?"]
+    Start --&gt; Fit["&lt;b&gt;Right-Sizing&lt;/b&gt;&lt;br/&gt;What is the 'minimum'&lt;br/&gt;viable capacity?"]
+    Start --&gt; Buy["&lt;b&gt;Procurement&lt;/b&gt;&lt;br/&gt;Should I commit long-term&lt;br/&gt;or stay flexible?"]
+    Start --&gt; Modern["&lt;b&gt;Architecture&lt;/b&gt;&lt;br/&gt;Can I use Serverless/Managed Services&lt;br/&gt;to offload management?"]
+
+    %% Convergence into Value
+    Obs &amp; Clean &amp; Fit &amp; Buy &amp; Modern --&gt; Value((&lt;b&gt;Business Value&lt;/b&gt;&lt;br/&gt;Cost per Unit of Work))
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<hr>
+</section>
+</section>
+<section id="security-and-the-aws-shared-responsibility-model" class="level2">
+<h2 class="anchored" data-anchor-id="security-and-the-aws-shared-responsibility-model">1.6 Security and the AWS Shared Responsibility Model</h2>
+<section id="core-distinction" class="level3">
+<h3 class="anchored" data-anchor-id="core-distinction">Core distinction</h3>
+<ul>
+<li><p><strong>AWS responsibility (security of the cloud):</strong></p>
+<ul>
+<li>Physical data centers</li>
+<li>Hardware, networking</li>
+<li>Host OS and virtualization layer</li>
+</ul></li>
+<li><p><strong>Customer responsibility (security in the cloud):</strong></p>
+<ul>
+<li>IAM, access control</li>
+<li>Data protection &amp; encryption</li>
+<li>Network security (SGs, NACLs)</li>
+<li>Backups and recovery</li>
+</ul></li>
+</ul>
+<blockquote class="blockquote">
+<p>AWS manages the infrastructure.<br>
+You secure what you build on top of it.</p>
+</blockquote>
+<hr>
+</section>
+</section>
+<section id="protect-the-aws-root-user" class="level2">
+<h2 class="anchored" data-anchor-id="protect-the-aws-root-user">1.7 Protect the AWS Root User</h2>
+<section id="authentication-vs-authorization" class="level3">
+<h3 class="anchored" data-anchor-id="authentication-vs-authorization">Authentication vs Authorization</h3>
+<ul>
+<li><p><strong>Authentication:</strong><br>
+“Who are you?” (passwords, MFA, tokens)</p></li>
+<li><p><strong>Authorization:</strong><br>
+“What are you allowed to do?” (IAM policies)</p></li>
+</ul>
+<hr>
+</section>
+<section id="aws-root-user" class="level3">
+<h3 class="anchored" data-anchor-id="aws-root-user">AWS Root User</h3>
+<ul>
+<li>Created with the AWS account</li>
+<li>Has <strong>full, unrestricted access</strong></li>
+<li>Credentials:
+<ul>
+<li>Email + password (console)</li>
+<li>Access keys (programmatic)</li>
+</ul></li>
+</ul>
+<p><strong>Critical facts:</strong></p>
+<ul>
+<li>IAM policies <strong>cannot limit root</strong></li>
+<li>Root should never be used for daily work</li>
+</ul>
+<hr>
+</section>
+<section id="root-user-best-practices" class="level3">
+<h3 class="anchored" data-anchor-id="root-user-best-practices">Root User Best Practices</h3>
+<ul>
+<li>Enable <strong>MFA</strong></li>
+<li>Strong, unique password</li>
+<li><strong>Delete root access keys</strong> once other roles are created. Can be reactivated for account closure or other activities, when needed</li>
+<li>Use root <strong>only</strong> for:
+<ul>
+<li>Account setup</li>
+<li>Billing</li>
+<li>Rare account‑level tasks</li>
+</ul></li>
+</ul>
+<hr>
+</section>
+</section>
+<section id="every-aws-activity-is-an-api-call" class="level2">
+<h2 class="anchored" data-anchor-id="every-aws-activity-is-an-api-call">1.8 Every AWS Activity Is an API Call</h2>
+<blockquote class="blockquote">
+<p>❓ Isn’t every AWS action just a chain of API calls?</p>
+</blockquote>
+<section id="a.-how-does-iam-allow-you-to-reach-a-aws-service" class="level3">
+<h3 class="anchored" data-anchor-id="a.-how-does-iam-allow-you-to-reach-a-aws-service">A. How does IAM allow you to reach a AWS service?</h3>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+  U[You / App] --&gt; I{How do you&lt;br/&gt;interact with AWS?}
+
+  I --&gt; C["AWS Management Console&lt;br/&gt;(click, create, update)"]
+  I --&gt; L["AWS CLI&lt;br/&gt;(aws ec2..., aws s3...)"]
+  I --&gt; S["AWS SDKs&lt;br/&gt;(Boto3 / Java / JS / .NET)"]
+
+  C --&gt; RQ[Signed AWS API Request]
+  L --&gt; RQ
+  S --&gt; RQ
+
+  RQ --&gt; IAM{AuthN + AuthZ&lt;br/&gt;IAM policy evaluation}
+
+  IAM --&gt;|Allowed| API[AWS Service&lt;br/&gt;API Endpoint]
+  IAM --&gt;|Denied| DENY[AccessDenied]
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<ul>
+<li>Console, CLI, SDK → <strong>AWS API</strong></li>
+<li>API calls are:
+<ul>
+<li>Authenticated</li>
+<li>Authorized</li>
+<li>Evaluated by IAM</li>
+</ul></li>
+<li>Understanding this explains:
+<ul>
+<li>IAM behavior</li>
+<li>Auditing (CloudTrail)</li>
+<li>Automation (IaC, CI/CD)</li>
+<li>Security boundaries</li>
+</ul></li>
+</ul>
+<blockquote class="blockquote">
+<p><strong>By understanding APIs, IAM, Regions, AZs, and responsibility boundaries — one understands AWS.</strong></p>
+</blockquote>
+<hr>
+</section>
+<section id="b.-what-kind-of-work-does-the-aws-service-do-after-iam-allows-it" class="level3">
+<h3 class="anchored" data-anchor-id="b.-what-kind-of-work-does-the-aws-service-do-after-iam-allows-it">B. What kind of work does the AWS service do after IAM allows it?</h3>
+<ul>
+<li>Control Plane → provide the administrative APIs/ define what exists (CRUDL)</li>
+<li>Data Plane → provide the primary function of the service</li>
+</ul>
+<blockquote class="blockquote">
+<p>Source: <a href="https://docs.aws.amazon.com/whitepapers/latest/aws-fault-isolation-boundaries/control-planes-and-data-planes.html">Control Planes and Data Planes in AWS</a></p>
+</blockquote>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+  API[AWS Service API Endpoint]
+
+  API --&gt; CP[Control Plane APIs&lt;br/&gt;Create / Describe / Update&lt;br/&gt;Delete / List]
+  API --&gt; DP[Data Plane APIs&lt;br/&gt;Use the provisioned&lt;br/&gt;resource]
+
+  %% Examples: control plane
+  CP --&gt; EC2CP[EC2:&lt;br/&gt;RunInstances /&lt;br/&gt;DescribeInstances]
+  CP --&gt; S3CP[S3:&lt;br/&gt;CreateBucket]
+  CP --&gt; SQScp[SQS:&lt;br/&gt;CreateQueue /&lt;br/&gt;GetQueueAttributes]
+
+  %% Examples: data plane
+  DP --&gt; S3DP[S3:&lt;br/&gt;PutObject / GetObject]
+  DP --&gt; EBSDP[EBS:&lt;br/&gt;Read / Write&lt;br/&gt;volume blocks]
+  DP --&gt; R53DP[Route 53:&lt;br/&gt;Answer DNS queries&lt;br/&gt;+ Health checks]
+
+  %% Key takeaway
+  CP -.-&gt; NOTE1["AWS Control Plane&lt;br/&gt;= administrative APIs (CRUDL)&lt;br/&gt;e.g., launch EC2,&lt;br/&gt;create S3 bucket,&lt;br/&gt;describe SQS queue"]
+  DP -.-&gt; NOTE2["AWS Data Plane&lt;br/&gt;= primary service function&lt;br/&gt;e.g., put/get S3 objects,&lt;br/&gt;read/write EBS,&lt;br/&gt;Route 53 DNS answers"]
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</section>
+<section id="c.-control-plane-vs-data-plane---s3-as-example" class="level3">
+<h3 class="anchored" data-anchor-id="c.-control-plane-vs-data-plane---s3-as-example">C. Control Plane vs Data Plane - S3 as Example</h3>
+<p>S3 <strong>Control plane</strong> APIs (AWS CLI examples)</p>
+<p>✅ Create a bucket (control plane)</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> s3api create-bucket <span class="dt">\</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>&nbsp; <span class="at">--bucket</span> my-example-bucket-123 <span class="dt">\</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>&nbsp; <span class="at">--region</span> ap-south-1 <span class="dt">\</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>&nbsp; <span class="at">--create-bucket-configuration</span> LocationConstraint=ap-south-1</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>create-bucket</code> “Creates a new S3 bucket.”</p>
+<blockquote class="blockquote">
+<ul>
+<li>Rule of thumb: Anything <em>Bucket</em> (create bucket, put bucket encryption, put bucket policy, lifecycle, versioning…) is typically “control plane” style because you’re configuring the container and its behavior.</li>
+</ul>
+</blockquote>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> s3api delete-object <span class="dt">\</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--bucket</span> my-example-bucket-123 <span class="dt">\</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--key</span> docs/readme.txt</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<blockquote class="blockquote">
+<ul>
+<li>Rule of thumb: Anything <em>Object</em> (PutObject/GetObject/ListObjects/DeleteObject/HeadObject) is “data plane” because you’re interacting with the stored data.</li>
+</ul>
+</blockquote>
+
+
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+<nav class="page-navigation" aria-label="Page">
+  <div class="nav-page nav-page-previous">
+      <a href="./index.html" class="pagination-link" aria-label="Foundational Questions. Visual Answers. Mastering AWS Fundamentals">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-title">Foundational Questions. Visual Answers. Mastering AWS Fundamentals</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./02-security.html" class="pagination-link" aria-label="02. Security">
+        <span class="nav-page-text"><span class="chapter-title">02. Security</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>
