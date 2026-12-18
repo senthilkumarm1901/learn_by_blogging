@@ -47,7 +47,7 @@ Azure compute falls into **four categories** (one more than the AWS framing):
 
 **Azure: five seats, from most control to least**
 
-```mermaid
+```{mermaid}
 flowchart LR
   Q{What do you<br>want to manage?}
   Q -->|"OS + everything"| VM["Virtual Machines /<br>VM Scale Sets"]
@@ -65,7 +65,7 @@ flowchart LR
 
 **AWS contrast: three headline categories; the PaaS seat exists but is rarely the first stop**
 
-```mermaid
+```{mermaid}
 flowchart LR
   Q{What do you<br>want to manage?}
   Q -->|"OS + everything"| EC2["EC2 /<br>Auto Scaling Group"]
@@ -123,7 +123,7 @@ Chapter 1 made every resource a **📦 room**. Compute services differ in **how 
 
 **Azure: a VM is several separate resources (rooms) on the same resource group (floor)**
 
-```mermaid
+```{mermaid}
 flowchart LR
     IMG["Image<br>(Marketplace /<br>Compute Gallery)"] -->|"Create VM"| VM["Virtual Machine"]
     VM --- OSD[("OS Managed Disk")]
@@ -140,7 +140,7 @@ flowchart LR
 
 **AWS contrast: the root volume, primary network interface and auto-assigned IP feel like parts of the instance**
 
-```mermaid
+```{mermaid}
 flowchart LR
     subgraph INST["EC2 instance (one thing in the console)"]
         EC2["EC2 instance"]
@@ -184,7 +184,7 @@ flowchart LR
 
 **Azure: capture once into a gallery with versions, replicated to the Regions you pick**
 
-```mermaid
+```{mermaid}
 flowchart LR
     VM1["VM #1<br>(configured)"] -->|"Capture"| DEF["Image definition<br>(e.g., ubuntu-ml-base)"]
     DEF --> V1["Image version 1.0.0"]
@@ -200,7 +200,7 @@ flowchart LR
 
 **AWS contrast: a flat, Region-scoped AMI that you copy Region by Region**
 
-```mermaid
+```{mermaid}
 flowchart LR
     AMI1["AMI #1"] -->|"Launch"| EC1["EC2 instance #1<br>(configured)"]
     EC1 -->|"Create image<br>(source instance stays usable)"| AMI2["AMI #2<br>one Region, no versions"]
@@ -234,7 +234,7 @@ flowchart LR
 
 **Azure: VM families, by letter**
 
-```mermaid
+```{mermaid}
 flowchart TD
   VMF((Azure VM Families))
   E0(B-series<br>Burstable)
@@ -267,7 +267,7 @@ flowchart TD
 
 **AWS contrast: EC2 instance families, by letter**
 
-```mermaid
+```{mermaid}
 flowchart TD
   EC2((EC2 instance families))
   T("t: Burstable")
@@ -294,7 +294,7 @@ flowchart TD
 
 **Azure: the name tells you the vCPU count**
 
-```mermaid
+```{mermaid}
 flowchart LR
     N["Standard_D4s_v5"] --> F["D = family<br>(general purpose)"]
     N --> V["4 = vCPUs"]
@@ -307,7 +307,7 @@ flowchart LR
 
 **AWS contrast: the name tells you a size word; look up the vCPU count**
 
-```mermaid
+```{mermaid}
 flowchart LR
     N["c5.large"] --> F["c = family<br>(compute optimized)"]
     N --> G["5 = generation"]
@@ -372,7 +372,7 @@ flowchart LR
 
 **Azure: VMs on a bare-metal hypervisor, and an AKS node is itself one of those VMs**
 
-```mermaid
+```{mermaid}
 flowchart BT
 
     subgraph VMS["Azure Virtual Machines"]
@@ -455,7 +455,7 @@ flowchart BT
 
 **AWS contrast: the same two stacks, on Nitro and EC2**
 
-```mermaid
+```{mermaid}
 flowchart BT
     subgraph VMS["Amazon EC2"]
         direction BT
@@ -498,7 +498,7 @@ Azure container services — a **spectrum**, not a pair:
 
 **Azure: one engine (Kubernetes), three levels of exposure**
 
-```mermaid
+```{mermaid}
 flowchart LR
   ACI["Azure Container<br>Instances (ACI)<br>single container group,<br>no orchestrator"] --> ACA["Azure Container Apps (ACA)<br>serverless containers,<br>Kubernetes under the hood<br>(KEDA, Envoy, Dapr) - hidden"] --> AKS["Azure Kubernetes<br>Service (AKS)<br>full Kubernetes API"]
 
@@ -512,7 +512,7 @@ flowchart LR
 
 **AWS contrast: two different engines, and Fargate is a capacity choice under either**
 
-```mermaid
+```{mermaid}
 flowchart LR
     subgraph ENG["Orchestrator (pick one)"]
         direction LR
@@ -547,7 +547,7 @@ flowchart LR
 
 **Azure: containers grouped by app and revision; no hosts in sight**
 
-```mermaid
+```{mermaid}
 flowchart TB
     subgraph ENV["Container Apps Environment (≈ ECS Cluster)"]
         direction TB
@@ -593,7 +593,7 @@ flowchart TB
 
 **AWS contrast: ECS on EC2 groups containers by the instance they run on**
 
-```mermaid
+```{mermaid}
 flowchart TB
     subgraph ECS["Amazon ECS Cluster"]
         direction TB
@@ -616,7 +616,7 @@ flowchart TB
         EC2_1 ~~~ EC2_2
     end
 
-    FG["On Fargate, the EC2 boxes disappear:<br>each task runs on its own<br>AWS-managed capacity"]
+    FG["On Fargate,<br>the EC2 boxes disappear:<br>each task runs on its own<br>AWS-managed capacity"]
     ECS -.-> FG
 
     style ECS fill:#FFFFFF,stroke:#444,stroke-width:2px
@@ -688,7 +688,7 @@ az containerapp up \
 
 **Azure: kubelet + containerd do the agent's job on every AKS node**
 
-```mermaid
+```{mermaid}
 flowchart TB
     subgraph AKS["AKS Cluster"]
         direction TB
@@ -733,7 +733,7 @@ flowchart TB
 
 **AWS contrast: the ECS agent turns an EC2 instance into a container instance**
 
-```mermaid
+```{mermaid}
 flowchart TB
     subgraph ECS["Amazon ECS Cluster"]
         direction TB
@@ -800,7 +800,7 @@ flowchart TB
 
 **Azure (Azure CNI Overlay): pods get IPs from a private pod range; only the node uses a VNet IP**
 
-```mermaid
+```{mermaid}
 flowchart TB
     subgraph NODE["AKS Node (Azure VM in a node pool)"]
         direction TB
@@ -870,7 +870,7 @@ flowchart TB
 
 **AWS contrast (EKS, VPC CNI default): pods get real IPs from the node's VPC subnet**
 
-```mermaid
+```{mermaid}
 flowchart TB
     subgraph NODE["EKS Worker Node (EC2 instance)"]
         direction TB
@@ -971,7 +971,7 @@ def process(blob: func.InputStream, out: func.Out[bytes]):
 
 **Azure: one Function App holds many functions that share a plan, settings and identity**
 
-```mermaid
+```{mermaid}
 flowchart TB
     subgraph FA["Function App: fa-ingest (one deployable unit)"]
         direction LR
@@ -988,7 +988,7 @@ flowchart TB
 
 **AWS contrast: each Lambda function is its own unit, with its own role and settings**
 
-```mermaid
+```{mermaid}
 flowchart TB
     L1["Lambda: hello<br>own memory, timeout,<br>execution role"]
     L2["Lambda: process<br>own memory, timeout,<br>execution role"]
@@ -1006,7 +1006,7 @@ flowchart TB
 
 **Azure: bindings move the data; your code never calls the Storage SDK**
 
-```mermaid
+```{mermaid}
 flowchart LR
     UP["Blob uploaded to<br>uploads/"] -->|"Blob trigger"| FN["process()"]
     FN -->|"Blob output binding<br>(declared in a decorator)"| OUT["Blob written to<br>processed/"]
@@ -1017,7 +1017,7 @@ flowchart LR
 
 **AWS contrast: the event invokes Lambda; your code calls the SDK to write the result**
 
-```mermaid
+```{mermaid}
 flowchart LR
     UP["Object uploaded<br>to S3"] -->|"S3 event notification"| FN["handler()"]
     FN -->|"boto3 s3.put_object()<br>(allowed by the execution role)"| OUT["Object written<br>to S3"]
@@ -1073,7 +1073,7 @@ flowchart LR
 
 **Azure: one Function App on a Flex plan, scaled per group or per function**
 
-```mermaid
+```{mermaid}
 flowchart TB
     PLAN["Flex Consumption plan<br>(exactly one app)"] --> FA
     subgraph FA["Function App: fa-ingest (shared code, settings, managed identity)"]
@@ -1103,7 +1103,7 @@ flowchart TB
 
 **AWS contrast: every Lambda function already scales on its own; there is no plan to choose**
 
-```mermaid
+```{mermaid}
 flowchart TB
     subgraph ACC["AWS account, one Region: shared concurrency quota"]
         direction LR
