@@ -1,0 +1,2228 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Senthil Kumar">
+
+<title>1. Introduction to Azure (for an AWS mind) – [Azure for AWS Professionals](https://senthilkumarm1901.github.io/learn_by_blogging/azure_for_aws_professionals/01-introduction.html)</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./02-security.html" rel="next">
+<link href="./index.html" rel="prev">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-cfcc0d7e74dc97994d387c7817feb724.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script src="site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+
+
+<link rel="stylesheet" href="book.css">
+</head>
+
+<body class="nav-sidebar floating fullcontent quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav" aria-label="Toolbar">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./01-introduction.html"><span class="chapter-title">1. Introduction to Azure (for an AWS mind)</span></a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="Site">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./"></a><a href="https://senthilkumarm1901.github.io/learn_by_blogging/azure_for_aws_professionals/01-introduction.html">Azure for AWS Professionals</a> 
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">0. AWS → Azure: The Roadmap</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./01-introduction.html" class="sidebar-item-text sidebar-link active"><span class="chapter-title">1. Introduction to Azure (for an AWS mind)</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./02-security.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">02. Security in Azure (for an AWS mind)</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./03-compute.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">03. Compute in Azure (for an AWS mind)</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./04-networking.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">4. Networking</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./05-storage.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">5. Storage</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./06-databases.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">6. Databases</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./07-monitoring.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7. Monitoring</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./08-optimization.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">8. Optimization</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./09-references-disclosure.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">9. References and Disclosure</span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title"><span class="chapter-title">1. Introduction to Azure (for an AWS mind)</span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    <div>
+    <div class="quarto-title-meta-heading">Author</div>
+    <div class="quarto-title-meta-contents">
+             <p>Senthil Kumar </p>
+          </div>
+  </div>
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p>👈 <strong>Back to:</strong> <a href="https://senthilkumarm1901.github.io/learn_by_blogging/blog.html">📝 Blog</a> | <a href="https://www.linkedin.com/in/senthilkumarm1901">💼 LinkedIn</a> | <a href="https://medium.com/@senthilkumar.m1901">✍️ Medium</a></p>
+<hr>
+<section id="what-is-azure-cloud" class="level2">
+<h2 class="anchored" data-anchor-id="what-is-azure-cloud">1. What is Azure Cloud</h2>
+<blockquote class="blockquote">
+<ul>
+<li>Opinionated Definition: Azure is a Cloud IaaS + PaaS that does Undifferentiated heavy Lifting — and plugs straight into the identity your company already uses (Microsoft Entra ID).</li>
+</ul>
+</blockquote>
+<blockquote class="blockquote">
+<ul>
+<li><p>Cloud = rent, don’t own.</p></li>
+<li><p>IaaS = servers, storage, and networking — on demand.</p></li>
+<li><p>Undifferentiated heavy lifting = everything you shouldn’t be spending time on.</p></li>
+</ul>
+</blockquote>
+<blockquote class="blockquote">
+<p>🔁 <strong>AWS vs Azure nuance</strong></p>
+<ul>
+<li>AWS grew <strong>bottom-up</strong> from infrastructure primitives (S3, EC2). Azure grew <strong>top-down</strong> from the enterprise: identity (Active Directory → Entra ID), Windows/SQL Server licensing, and PaaS (App Service, Azure SQL).</li>
+<li>Practical effect: in Azure, <strong>identity and governance come first</strong>, and PaaS is often the <em>default</em> rather than the <em>upgrade</em>.</li>
+</ul>
+</blockquote>
+<hr>
+</section>
+<section id="introduction-to-the-critical-elements-of-azure" class="level2">
+<h2 class="anchored" data-anchor-id="introduction-to-the-critical-elements-of-azure">1.1 Introduction to the Critical Elements of Azure</h2>
+<ul>
+<li><p><strong>Geographies → Regions → AZs → Data Centers</strong></p>
+<ul>
+<li>A <strong>Geography</strong> (e.g., India) groups Regions for data-residency purposes</li>
+<li>Azure Regions (e.g., <code>centralindia</code>) — <em>many</em> (not all) have <strong>Availability Zones (AZs)</strong></li>
+<li>AZs consist of <strong>one or more physical data centers</strong></li>
+<li>Many Regions also have a <strong>paired Region</strong> in the same geography for platform-level DR</li>
+</ul></li>
+</ul>
+<p><strong>The resource hierarchy (no AWS 1:1)</strong></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TB
+  T["Microsoft Entra tenant&lt;br&gt;(identity boundary)"]
+  T --&gt; RMG["Root Management Group"]
+  RMG --&gt; MG1["Management Group&lt;br&gt;e.g., Prod"]
+  RMG --&gt; MG2["Management Group&lt;br&gt;e.g., Non-Prod"]
+  MG1 --&gt; S1["Subscription&lt;br&gt;(billing + quota + mgmt boundary)"]
+  MG2 --&gt; S2["Subscription"]
+  S1 --&gt; RG1["Resource Group&lt;br&gt;(lifecycle boundary)"]
+  S1 --&gt; RG2["Resource Group"]
+  RG1 --&gt; R1["VM"]
+  RG1 --&gt; R2["Storage account"]
+  RG2 --&gt; R3["Function App"]
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>AWS</th>
+<th>Azure</th>
+<th>Comment</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>AWS Organization</td>
+<td>Entra tenant + Root Management Group</td>
+<td>Tenant = identity; MG tree = governance</td>
+</tr>
+<tr class="even">
+<td>Organizational Unit (OU)</td>
+<td>Management Group</td>
+<td>Up to 6 levels deep (excluding root)</td>
+</tr>
+<tr class="odd">
+<td>AWS Account</td>
+<td><strong>Subscription</strong></td>
+<td>Billing, quota and management boundary</td>
+</tr>
+<tr class="even">
+<td><em>(no real equivalent)</em></td>
+<td><strong>Resource Group</strong></td>
+<td>Every resource <strong>must</strong> live in exactly one RG</td>
+</tr>
+<tr class="odd">
+<td>ARN</td>
+<td><strong>Resource ID</strong></td>
+<td><code>/subscriptions/{id}/resourceGroups/{rg}/providers/{namespace}/{type}/{name}</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><p><strong>“Root account” first steps (non‑negotiable)</strong> — Azure version</p>
+<ol type="1">
+<li><strong>There is no root user.</strong> The person who signs up becomes a <strong>Global Administrator</strong> of the Entra tenant and <strong>Owner</strong> of the first subscription.</li>
+<li>Create <strong>two emergency-access (“break-glass”) accounts</strong> — cloud-only, phishing-resistant MFA (passkey/FIDO2), monitored</li>
+<li>Give day-to-day admins <strong>eligible</strong> (not permanent) roles via <strong>Privileged Identity Management (PIM)</strong></li>
+<li>Assign permissions at <strong>Management Group / Subscription</strong> scope to <strong>groups</strong>, not individuals</li>
+</ol></li>
+<li><p><strong>Policies <em>can</em> restrict the most powerful identity</strong></p>
+<ul>
+<li>Unlike AWS root, a Global Administrator is still an Entra identity: <strong>Conditional Access, MFA, PIM and sign-in logs all apply</strong>.</li>
+</ul></li>
+<li><p><strong>Shared Responsibility Model</strong></p>
+<ul>
+<li>Microsoft = <strong>security <em>of</em> the cloud</strong></li>
+<li>Customer = <strong>security <em>in</em> the cloud</strong></li>
+<li>Identities, accounts, devices and data are <strong>always</strong> the customer’s — regardless of IaaS / PaaS / SaaS</li>
+</ul></li>
+<li><p><strong>Every activity in Azure is an API call — to one front door</strong></p>
+<ul>
+<li>Portal clicks, <code>az</code> CLI, PowerShell, SDKs, Bicep/ARM templates, Terraform → all become <strong>authenticated &amp; authorized calls to Azure Resource Manager (ARM)</strong>.</li>
+</ul></li>
+</ul>
+<blockquote class="blockquote">
+<p>🔁 <strong>AWS vs Azure nuance</strong></p>
+<ul>
+<li>In AWS, the <strong>account</strong> is the strongest isolation boundary (identity <em>and</em> resources). In Azure, those are split: <strong>identity lives in the tenant</strong>, <strong>resources live in subscriptions</strong>. One user identity can see many subscriptions.</li>
+<li>The <strong>Resource Group</strong> is the biggest “new” concept. Use it as <em>“things that are born, live and die together”</em>. Deleting an RG deletes everything inside it — a cost-hygiene superpower (and a footgun — protect it with <strong>resource locks</strong>).</li>
+</ul>
+</blockquote>
+<hr>
+<section id="a-the-building-analogy-tenant-subscription-resource-group" class="level3">
+<h3 class="anchored" data-anchor-id="a-the-building-analogy-tenant-subscription-resource-group">1.1A The Building Analogy: Tenant, Subscription, Resource Group</h3>
+<blockquote class="blockquote">
+<p>❓ What is an <strong>identity boundary</strong>, and how is Azure’s multi-subscription strategy different from AWS’s multi-account strategy?</p>
+</blockquote>
+<p><strong>Identity boundary, intuitively:</strong> it is the edge of <em>who can be named as a “who”</em>. Everyone inside it is a person or app that <strong>one directory</strong> knows about and can sign in.</p>
+<ul>
+<li>The <strong>Entra tenant</strong> is the <strong>badge office</strong>: it issues badges (sign-in identities and tokens) and keeps the list of people, groups and apps.</li>
+<li>A <strong>subscription</strong> is a <strong>building</strong>: it has its own bills, rooms (resources) and limits (quotas), but accepts badges (identities) from <strong>exactly one</strong> badge office (Entra tenant).</li>
+<li>A <strong>role assignment</strong> is a <strong>note on a door</strong>: “badge holder (identity) X may do Y (role) here (scope)”.</li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Analogy</th>
+<th>Azure</th>
+<th>AWS</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>🪪 Badge office</td>
+<td>Entra tenant</td>
+<td>IAM inside each account</td>
+</tr>
+<tr class="even">
+<td>🏙️ Estate / 🏘️ Campus</td>
+<td>Root / management groups</td>
+<td>Org root / OUs</td>
+</tr>
+<tr class="odd">
+<td>🏢 Building</td>
+<td>Subscription</td>
+<td>Account</td>
+</tr>
+<tr class="even">
+<td>🚪 Floor</td>
+<td>Resource group</td>
+<td><em>(none)</em></td>
+</tr>
+<tr class="odd">
+<td>📦 Room</td>
+<td>Resource (VM, storage account, database)</td>
+<td>Resource (EC2 instance, S3 bucket, RDS)</td>
+</tr>
+<tr class="even">
+<td>📝 Note on the door</td>
+<td>Role assignment</td>
+<td>IAM policy on a role</td>
+</tr>
+<tr class="odd">
+<td>📜 Rules</td>
+<td>Azure Policy</td>
+<td>SCP</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<section id="who-issues-the-badges-identities" class="level4">
+<h4 class="anchored" data-anchor-id="who-issues-the-badges-identities">1. Who issues the badges (identities)?</h4>
+<p><strong>Azure: one badge office (Entra tenant) serves every building (subscription)</strong></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TB
+    BO["🪪 Badge office&lt;br&gt;Entra tenant&lt;br&gt;knows every person and app"]
+    BO --&gt;|"badges accepted"| B1["🏢 Building&lt;br&gt;Subscription: dev"]
+    BO --&gt;|"badges accepted"| B2["🏢 Building&lt;br&gt;Subscription: test"]
+    BO --&gt;|"badges accepted"| B3["🏢 Building&lt;br&gt;Subscription: prod"]
+
+    classDef az fill:#E3F2FD,stroke:#1E88E5,stroke-width:2px
+    class BO,B1,B2,B3 az
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p><strong>AWS: every building (AWS account) runs its own badge office (IAM)</strong></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TB
+    subgraph A1["🏢 Account: dev"]
+        I1["🪪 Own badge office (IAM)"]
+    end
+    subgraph A2["🏢 Account: test"]
+        I2["🪪 Own badge office (IAM)"]
+    end
+    subgraph A3["🏢 Account: prod"]
+        I3["🪪 Own badge office (IAM)"]
+    end
+
+    classDef aws fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    class I1,I2,I3 aws
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<blockquote class="blockquote">
+<p>A new Azure subscription shares your existing people. A new AWS account starts with an empty badge office (IAM with no users or roles beyond the root user).</p>
+</blockquote>
+<hr>
+</section>
+<section id="one-person-many-buildings-subscriptions-accounts" class="level4">
+<h4 class="anchored" data-anchor-id="one-person-many-buildings-subscriptions-accounts">2. One person, many buildings (subscriptions / accounts)</h4>
+<p><strong>Azure: one badge (Entra identity), and a note on each door (role assignment)</strong></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    P["👩 Priya&lt;br&gt;one badge (Entra user)"]
+    P --&gt;|"note (role assignment):&lt;br&gt;Contributor"| B1["🏢 Building (Subscription): dev"]
+    P --&gt;|"note (role assignment):&lt;br&gt;Reader"| B2["🏢 Building (Subscription): prod"]
+    P -.-&gt;|"no note (role assignment)&lt;br&gt;= no entry"| B3["🏢 Building (Subscription): finance"]
+
+    classDef az fill:#E3F2FD,stroke:#1E88E5,stroke-width:2px
+    class P,B1,B2,B3 az
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p><strong>AWS: swap badges (credentials) at a central desk (IAM Identity Center) for each building (account)</strong></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    P["👩 Priya&lt;br&gt;corporate badge (IdP user)"] --&gt; IC["🛂 Central desk&lt;br&gt;(IAM Identity Center)"]
+    IC --&gt;|"temp badge&lt;br&gt;(STS credentials)"| T1["🎫 dev + permission set"]
+    IC --&gt;|"temp badge&lt;br&gt;(STS credentials)"| T2["🎫 prod + permission set"]
+    T1 --&gt; A1["🏢 Building (Account): dev"]
+    T2 --&gt; A2["🏢 Building (Account): prod"]
+
+    classDef aws fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    class P,IC,T1,T2,A1,A2 aws
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<blockquote class="blockquote">
+<p>In Azure you never switch buildings (subscriptions). The portal shows every building (subscription) where your badge (identity) has a note on the door (role assignment).</p>
+</blockquote>
+<hr>
+</section>
+<section id="campuses-management-groups-and-the-rules-policies-posted-on-them" class="level4">
+<h4 class="anchored" data-anchor-id="campuses-management-groups-and-the-rules-policies-posted-on-them">3. Campuses (management groups) and the rules (policies) posted on them</h4>
+<p><strong>Azure: rules (Azure Policy) posted on a campus (management group) apply to every building (subscription) on it, owners (Owner role) included</strong></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TB
+    ROOT["🏙️ Whole estate&lt;br&gt;(Tenant root management group)"]
+    ROOT --&gt; C1["🏘️ Campus (Management group): Workloads&lt;br&gt;📜 Building code (Azure Policy): small VM sizes only"]
+    ROOT --&gt; C2["🏘️ Campus (Management group): Platform"]
+    C1 --&gt; B1["🏢 Building (Subscription): dev"]
+    C1 --&gt; B2["🏢 Building (Subscription): prod"]
+    C2 --&gt; B3["🏢 Building (Subscription): connectivity"]
+
+    classDef az fill:#E3F2FD,stroke:#1E88E5,stroke-width:2px
+    class ROOT,C1,C2,B1,B2,B3 az
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p><strong>AWS: the same idea, but headquarters (the management account) is exempt</strong></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TB
+    ROOT["🏙️ Estate (Organization root)"]
+    ROOT --&gt; HQ["🏛️ HQ (Management account)&lt;br&gt;SCPs don't apply here"]
+    ROOT --&gt; OU["🏘️ Campus (OU): Workloads&lt;br&gt;📜 SCP: only t2.micro"]
+    OU --&gt; A1["🏢 Building (Account): dev"]
+    OU --&gt; A2["🏢 Building (Account): prod"]
+
+    classDef aws fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    class ROOT,HQ,OU,A1,A2 aws
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<blockquote class="blockquote">
+<p>An <strong>SCP restricts badges</strong> (IAM identities): it limits what people are allowed to do. <strong>Azure Policy is a building inspector</strong> (a resource-configuration check): it checks what gets built, whoever builds it.</p>
+</blockquote>
+<hr>
+</section>
+<section id="inside-a-building-subscription-account" class="level4">
+<h4 class="anchored" data-anchor-id="inside-a-building-subscription-account">4. Inside a building (subscription / account)</h4>
+<p><strong>Azure: buildings (subscriptions) have floors (resource groups), and every room (resource) sits on exactly one floor</strong></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TB
+    B["🏢 Building (Subscription): prod"]
+    B --&gt; F1["🚪 Floor (Resource group): rg-webapp&lt;br&gt;VM, NIC, disk"]
+    B --&gt; F2["🚪 Floor (Resource group): rg-data&lt;br&gt;SQL, storage"]
+    B --&gt; F3["🚪 Floor (Resource group): rg-network&lt;br&gt;VNet, firewall"]
+    F1 -.-&gt; X["🧹 Clear the floor =&lt;br&gt;delete the resource group&lt;br&gt;and every resource in it"]
+
+    classDef az fill:#E3F2FD,stroke:#1E88E5,stroke-width:2px
+    class B,F1,F2,F3,X az
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p><strong>AWS: an open-plan building (account) where you group things with sticky labels (tags)</strong></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TB
+    A["🏢 Building (Account): prod&lt;br&gt;open plan: no floors&lt;br&gt;(no resource groups)"]
+    A --&gt; I1["EC2 🏷️ app=web"]
+    A --&gt; I2["RDS 🏷️ app=data"]
+    A --&gt; I3["S3 🏷️ app=web"]
+    A -.-&gt; CF["📦 Closest thing:&lt;br&gt;CloudFormation stack, tag-based groups"]
+
+    classDef aws fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    class A,I1,I2,I3,CF aws
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<blockquote class="blockquote">
+<p>AWS also has a feature called “Resource Groups”, but it is only a saved tag search. Nothing actually lives inside it.</p>
+</blockquote>
+<hr>
+</section>
+<section id="visitors-external-users-from-another-company" class="level4">
+<h4 class="anchored" data-anchor-id="visitors-external-users-from-another-company">5. Visitors (external users) from another company</h4>
+<p><strong>Azure: your badge office (Entra tenant) issues a guest badge (B2B guest user), or a contractor firm gets delegated keys (Azure Lighthouse)</strong></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    V["👨‍🔧 Vendor engineer"] --&gt;|"invited"| G["🪪 Guest badge (B2B guest user)&lt;br&gt;from YOUR badge office (Entra tenant)"]
+    G --&gt;|"note (role assignment):&lt;br&gt;Reader"| B["🏢 Your building (Subscription)"]
+    VF["🏢 Vendor's own badge office&lt;br&gt;(their Entra tenant)"] -.-&gt;|"Lighthouse: delegated&lt;br&gt;access for their team"| B
+
+    classDef az fill:#E3F2FD,stroke:#1E88E5,stroke-width:2px
+    class V,G,B,VF az
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p><strong>AWS: your building (account) agrees to honour the other building’s badges (cross-account role trust)</strong></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    V["👨‍🔧 Vendor engineer&lt;br&gt;in vendor's account"] --&gt;|"AssumeRole"| R["🎫 Role in your account&lt;br&gt;trust policy names vendor account"]
+    R --&gt; B["🏢 Your building (Account)"]
+
+    classDef aws fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    class V,R,B aws
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<hr>
+</section>
+<section id="the-master-key-top-level-admin-access" class="level4">
+<h4 class="anchored" data-anchor-id="the-master-key-top-level-admin-access">6. The master key (top-level admin access)</h4>
+<p><strong>Azure: the head of the badge office (Global Administrator) can issue themselves a master key (User Access Administrator at root), but security rules (MFA, Conditional Access, PIM) still apply to them</strong></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    GA["👑 Head of badge office&lt;br&gt;(Global Administrator)"]
+    GA --&gt;|"flip 'elevate access'"| MK["🗝️ Master key to every building&lt;br&gt;(User Access Administrator at root)"]
+    SEC["🛡️ Security desk&lt;br&gt;(MFA, Conditional Access, PIM)"] -.-&gt;|"still checks them"| GA
+
+    classDef az fill:#E3F2FD,stroke:#1E88E5,stroke-width:2px
+    class GA,MK,SEC az
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p><strong>AWS: each building (account) comes with its own master key (root user) that the building’s own rules (IAM policies) can’t restrict</strong></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    subgraph A["🏢 Every building (Account)"]
+        ROOT["🗝️ Master key (Root user)&lt;br&gt;built into the building"]
+    end
+    IAM["📜 IAM policies"] -.-&gt;|"cannot restrict"| ROOT
+
+    classDef aws fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    class ROOT,IAM aws
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<blockquote class="blockquote">
+<p>SCPs <em>can</em> restrict the root user of a member account. They can’t restrict the root user of the management account.</p>
+</blockquote>
+<hr>
+</section>
+<section id="the-full-picture-estate-campus-building-floor-room-tenant-root-mg-management-group-subscription-resource-group-resource" class="level4">
+<h4 class="anchored" data-anchor-id="the-full-picture-estate-campus-building-floor-room-tenant-root-mg-management-group-subscription-resource-group-resource">7. The full picture: estate, campus, building, floor, room (tenant root MG, management group, subscription, resource group, resource)</h4>
+<p><strong>Azure: five levels, from estate (tenant root management group) down to room (resource)</strong></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TB
+    BO["🪪 Badge office&lt;br&gt;(Entra tenant)"] -.-&gt;|"badges trusted&lt;br&gt;everywhere below"| E
+    E["🏙️ Estate&lt;br&gt;(Tenant root management group)"]
+    E --&gt; C["🏘️ Campus&lt;br&gt;(Management group): Workloads"]
+    C --&gt; B["🏢 Building&lt;br&gt;(Subscription): prod"]
+    B --&gt; F1["🚪 Floor&lt;br&gt;(Resource group): rg-webapp"]
+    B --&gt; F2["🚪 Floor&lt;br&gt;(Resource group): rg-data"]
+    F1 --&gt; R1["📦 Room (Resource): VM"]
+    F1 --&gt; R2["📦 Room (Resource): App Service"]
+    F2 --&gt; R3["📦 Room (Resource): SQL database"]
+    F2 --&gt; R4["📦 Room (Resource): Storage account"]
+
+    classDef az fill:#E3F2FD,stroke:#1E88E5,stroke-width:2px
+    class BO,E,C,B,F1,F2,R1,R2,R3,R4 az
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p><strong>AWS: four levels, with rooms (resources) straight off the open floor (no resource groups)</strong></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TB
+    E["🏙️ Estate&lt;br&gt;(Organization root)"]
+    E --&gt; C["🏘️ Campus&lt;br&gt;(OU): Workloads"]
+    C --&gt; B["🏢 Building&lt;br&gt;(Account): prod&lt;br&gt;🪪 own badge office (IAM) inside"]
+    B --&gt; R1["📦 Room (Resource): EC2"]
+    B --&gt; R2["📦 Room (Resource): Lambda"]
+    B --&gt; R3["📦 Room (Resource): RDS"]
+    B --&gt; R4["📦 Room (Resource): S3 bucket"]
+
+    classDef aws fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    class E,C,B,R1,R2,R3,R4 aws
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<blockquote class="blockquote">
+<p>A door note (role assignment) can be posted at any level: campus (management group), building (subscription), floor (resource group) or a single room (resource). It covers everything below it, so a note on a floor (resource group) opens every room (resource) on that floor.</p>
+</blockquote>
+<hr>
+</section>
+<section id="common-misread-where-do-dev-test-prod-go" class="level4">
+<h4 class="anchored" data-anchor-id="common-misread-where-do-dev-test-prod-go">Common misread: where do Dev / Test / Prod go?</h4>
+<ul>
+<li>❌ “An Azure management group holds Dev, Test and Prod <strong>resource groups</strong>.”</li>
+<li>✅ An AWS OU holds Dev, Test and Prod <strong>accounts</strong> → an Azure management group holds Dev, Test and Prod <strong>subscriptions</strong>. Resource groups live <strong>inside</strong> a subscription; they can never sit directly under a management group.</li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Need</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Separate billing, quota or limits per customer, environment or team</td>
+<td><strong>Subscription</strong> (new building)</td>
+</tr>
+<tr class="even">
+<td>Different guardrails for Dev, QA and Prod</td>
+<td><strong>Management group</strong> (campus)</td>
+</tr>
+<tr class="odd">
+<td>Delete, tag or grant access to one workload as a unit</td>
+<td><strong>Resource group</strong> (floor)</td>
+</tr>
+<tr class="even">
+<td>Hard identity separation (separate legal entity, customer sign-in directory)</td>
+<td><strong>Separate Entra tenant</strong> (new badge office)</td>
+</tr>
+</tbody>
+</table>
+<blockquote class="blockquote">
+<p>🔁 <strong>AWS vs Azure nuance</strong></p>
+<ul>
+<li><strong>Azure has one badge office (Entra tenant) for the whole estate</strong> (every management group and subscription); buildings (subscriptions) only hold rooms (resources) and bills. <strong>In AWS, every building (account) is its own badge office (IAM)</strong>, and you connect them with desks (Identity Center) and trust agreements (cross-account roles).</li>
+<li>So a new <strong>subscription</strong> is cheap and shares your people, while a new <strong>tenant</strong> is the real “start from zero” move. Moving a subscription to another tenant is possible, but its role assignments don’t come with it.</li>
+<li>Quick test: <em>“Who exists?”</em> → the <strong>tenant</strong>. <em>“Who pays, and what are the limits?”</em> → the <strong>subscription</strong>.</li>
+</ul>
+</blockquote>
+<hr>
+</section>
+</section>
+</section>
+<section id="choose-the-right-azure-region" class="level2">
+<h2 class="anchored" data-anchor-id="choose-the-right-azure-region">1.2 Choose the Right Azure Region</h2>
+<p><strong>Essential takeaway:</strong> Choose Region in this order:</p>
+<ol type="1">
+<li><strong>Compliance / data residency</strong> (Geography)</li>
+<li><strong>Latency</strong></li>
+<li><strong>Service &amp; VM-size availability</strong> (and <strong>Availability Zone support</strong>)</li>
+<li><strong>Cost</strong></li>
+<li><strong>Availability &amp; DR needs</strong> (zones, <strong>paired region</strong>, multi-region)</li>
+</ol>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+  A((Start:&lt;br&gt;Azure Region&lt;br&gt;Selection))
+
+  A --&gt; B{"Compliance /&lt;br&gt;Data Residency?"}
+  A --&gt; C{"Latency-sensitive&lt;br&gt;workload?"}
+  A --&gt; D{"Required services,&lt;br&gt;VM sizes and AZs&lt;br&gt;available?"}
+  A --&gt; E{"Cost a&lt;br&gt;key driver?"}
+  A --&gt; F{"Availability /&lt;br&gt;Disaster Recovery&lt;br&gt;(DR) needs?"}
+
+  B --&gt;|Yes| B1["Restrict to Regions&lt;br&gt;in the right&lt;br&gt;Geography / sovereign cloud"]
+  B --&gt;|No| G
+
+  C --&gt;|Yes| C1["Prefer Regions&lt;br&gt;closest to users /&lt;br&gt;systems"]
+  C --&gt;|No| G
+
+  D --&gt;|No| D1["Adjust shortlist using&lt;br&gt;Products by Region and&lt;br&gt;subscription quota"]
+  D --&gt;|Yes| G
+
+  E --&gt;|Yes| E1["Compare Regions&lt;br&gt;using Azure Pricing&lt;br&gt;Calculator"]
+  E --&gt;|No| G
+
+  F --&gt;|Single Region OK| F1["Design zone-redundant&lt;br&gt;within one AZ-enabled Region"]
+  F --&gt;|Needs regional DR /&lt;br&gt;global users| F2["Design Multi-Region:&lt;br&gt;use paired Region or&lt;br&gt;a chosen secondary"]
+
+  B1 --&gt; G
+  C1 --&gt; G
+  D1 --&gt; G
+  E1 --&gt; G
+  F1 --&gt; G
+  F2 --&gt; G
+
+  G((End:&lt;br&gt;Finalize Region&lt;br&gt;choice))
+
+  D1 -.-&gt; N1["Note:&lt;br&gt;Not every Region has AZs;&lt;br&gt;capacity and quota for a&lt;br&gt;VM size are per subscription"]
+  F2 -.-&gt; N2["Note:&lt;br&gt;Paired Regions get&lt;br&gt;sequential platform updates&lt;br&gt;and prioritized recovery"]
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<blockquote class="blockquote">
+<p>🔁 <strong>AWS vs Azure nuance</strong></p>
+<ul>
+<li>Every <em>new</em> AWS Region launches with <strong>≥3 AZs</strong>. In Azure, <strong>AZ support is region-specific</strong> — check it before you commit (e.g., in India, confirm which Regions are AZ-enabled for your service).</li>
+<li><strong>Region pairs</strong> are an Azure-only concept: Microsoft staggers platform updates across a pair and some services (e.g., GRS storage) replicate to the pair automatically. Newer Regions may not have a pair at all — then you choose your own secondary.</li>
+<li><strong>Quota is per subscription, per Region, per VM family</strong> — a common “why can’t I deploy?” surprise for AWS folks.</li>
+</ul>
+</blockquote>
+<hr>
+</section>
+<section id="availability-zones" class="level2">
+<h2 class="anchored" data-anchor-id="availability-zones">1.3 Availability Zones</h2>
+<ul>
+<li>An <strong>AZ-enabled Region contains at least three AZs</strong></li>
+<li>Each <strong>AZ = one or more data centers</strong> with independent power, cooling and networking</li>
+<li>AZs are connected by <strong>low‑latency, high‑bandwidth links</strong></li>
+<li>AZ names:
+<ul>
+<li>Just numbers: <strong><code>1</code>, <code>2</code>, <code>3</code></strong> (not <code>centralindia-a</code>)</li>
+<li><strong>Logical-to-physical mapping differs per subscription</strong> (same idea as AWS per-account letter mapping)</li>
+</ul></li>
+<li>How a resource relates to zones — <strong>three flavours</strong>:
+<ul>
+<li><strong>Zonal</strong> — you pin it to zone <code>1</code>, <code>2</code> or <code>3</code> (e.g., a VM, a managed disk)</li>
+<li><strong>Zone-redundant</strong> — the platform spreads it across zones for you (e.g., ZRS storage, zone-redundant Azure SQL, Standard Load Balancer frontend)</li>
+<li><strong>Non-zonal / regional</strong> — no zone guarantee; it could land anywhere in the Region</li>
+</ul></li>
+</ul>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TB
+  GEO["Geography&lt;br/&gt;(e.g., India)"]
+  GEO --&gt; R["Azure Region&lt;br/&gt;(e.g., centralindia)"]
+  GEO -.-&gt; RP["Paired Region&lt;br/&gt;(platform DR partner)"]
+
+  R --&gt; AZ1[Availability Zone 1]
+  R --&gt; AZ2[Availability Zone 2]
+  R --&gt; AZ3[Availability Zone 3]
+
+  AZ1 --&gt; DC1A[Data Center]
+  AZ1 --&gt; DC1B[Data Center]
+  AZ2 --&gt; DC2A[Data Center]
+  AZ3 --&gt; DC3A[Data Center]
+
+  VNET["VNet + Subnets&lt;br/&gt;span ALL zones&lt;br/&gt;in the Region"] -.-&gt; AZ1
+  VNET -.-&gt; AZ2
+  VNET -.-&gt; AZ3
+
+  R -.-&gt; N3[Region provides data residency&lt;br/&gt;and compliance boundary]
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<blockquote class="blockquote">
+<p>🔁 <strong>AWS vs Azure nuance — the big one</strong></p>
+<ul>
+<li>In AWS, <strong>a subnet lives in exactly one AZ</strong>, so “multi-AZ” means “create subnets in multiple AZs”.</li>
+<li>In Azure, <strong>a VNet and its subnets span every zone in the Region</strong>. You get zone resilience by choosing <strong>zonal</strong> or <strong>zone-redundant</strong> <em>resources</em>, not by carving subnets per zone.</li>
+<li>Consequence: an Azure network diagram usually has <em>fewer</em> subnets — subnets are drawn by <strong>tier/function</strong> (web, app, data, private endpoints), not by AZ.</li>
+</ul>
+</blockquote>
+<hr>
+</section>
+<section id="scope-of-azure-services" class="level2">
+<h2 class="anchored" data-anchor-id="scope-of-azure-services">1.4 Scope of Azure Services</h2>
+<blockquote class="blockquote">
+<p>❓ Who is responsible for availability and durability — You or Microsoft?</p>
+</blockquote>
+<p><strong>Scope summary:</strong></p>
+<ul>
+<li><strong>Global (non-regional) services</strong>
+<ul>
+<li>Single logical control plane across Azure</li>
+<li>Example: Microsoft Entra ID, Azure DNS, Azure Front Door, Traffic Manager</li>
+</ul></li>
+<li><strong>Regional services</strong> — often <strong>zone-redundant</strong> by configuration
+<ul>
+<li>Example: Storage account (ZRS), Cosmos DB, VNet, Azure SQL Database (zone-redundant), App Service (zone-redundant plan)</li>
+</ul></li>
+<li><strong>Zonal services</strong>
+<ul>
+<li>Bound to a single AZ when you pin them</li>
+<li>Example: Virtual Machine, Managed Disk, Public IP (zonal)</li>
+</ul></li>
+</ul>
+<p><strong>Availability &amp; durability:</strong></p>
+<ul>
+<li>Some services are <strong>Microsoft-managed</strong> (you just pick the redundancy SKU: LRS / ZRS / GRS / GZRS)</li>
+<li>Others require <strong>customer-designed HA/DR</strong> (spread VMs across zones, add a load balancer, back up, replicate)</li>
+</ul>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+  A[Azure Services: Scope&lt;br&gt;&amp; Responsibility]
+
+  G[Global Scope&lt;br/&gt;One logical&lt;br&gt;control plane across Azure]
+  R["Regional Scope&lt;br&gt;Resource lives in a Region&lt;br&gt;Often zone-redundant by SKU"]
+  Z["Zonal Scope&lt;br&gt;(pinned to 1 Availability Zone)"]
+
+  subgraph G1[Global Scope]
+    G --&gt; ENTRA["[Microsoft Entra ID]"]
+    G --&gt; DNS["[Azure DNS]"]
+    G --&gt; AFD["[Azure Front Door]"]
+  end
+
+  subgraph R1[Regional Scope]
+    R --&gt; ST["[Storage account&lt;br&gt;(ZRS / GZRS)]"]
+    R --&gt; COS["[Azure Cosmos DB]"]
+    R --&gt; SQL["[Azure SQL Database&lt;br&gt;(zone-redundant)]"]
+    R --&gt; VNET["[Virtual Network]"]
+    R --&gt; LB["[Standard Load Balancer&lt;br&gt;(zone-redundant frontend)]"]
+    INTER{{"Platform spreads&lt;br&gt;across zones once you&lt;br&gt;pick a zone-redundant&lt;br&gt;SKU or option"}}
+  end
+
+  subgraph Z1[Zonal Scope]
+    Z --&gt; VM["[Virtual Machine]"]
+    Z --&gt; DISK["[Managed Disk]"]
+    Z --&gt; PIP["[Public IP (zonal)]"]
+  end
+
+  A --&gt; H{Who provides&lt;br/&gt;Availability &amp; Durability?}
+
+  H --&gt;|Service-managed by Microsoft| MSM[Microsoft manages&lt;br&gt;durability/availability&lt;br/&gt;based on the SKU you pick]
+  H --&gt;|Customer-designed| CUST["Customer must&lt;br&gt;architect HA/DR&lt;br/&gt;(multi-zone VMs, VMSS,&lt;br&gt;backups, replication)"]
+
+  MSM -.-&gt; G
+  MSM -.-&gt; R
+  CUST -.-&gt; INTER -.-&gt; SQL
+  INTER -.-&gt; ST
+  CUST -.-&gt; Z
+
+  style G1 fill:#e3f2fd,stroke:#1e88e5,stroke-width:2px
+  style R1 fill:#e8f5e9,stroke:#43a047,stroke-width:2px
+  style Z1 fill:#fff3e0,stroke:#fb8c00,stroke-width:2px
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<blockquote class="blockquote">
+<p>🔁 <strong>AWS vs Azure nuance</strong></p>
+<ul>
+<li>In Azure, <strong>zone resilience is frequently a SKU/checkbox</strong> (<code>Standard_ZRS</code>, “zone redundant: on”). In AWS it is more often a <strong>topology</strong> you build (subnets in N AZs + Multi-AZ flag).</li>
+<li>Watch for <strong>“regional but not zone-redundant”</strong> defaults (e.g., <code>Standard_LRS</code> storage) — the resource is regional, yet all copies sit in one data center. That’s a silent single point of failure an AWS mind may not expect.</li>
+</ul>
+</blockquote>
+<hr>
+</section>
+<section id="cost-vs-resiliency---2-sides-of-a-coin" class="level2">
+<h2 class="anchored" data-anchor-id="cost-vs-resiliency---2-sides-of-a-coin">1.5 Cost vs Resiliency - 2 Sides of a Coin</h2>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    A[Design Phase] --&gt; B[Implementation]
+    B --&gt; C{The Twin Metrics}
+
+    C --&gt;|Reliability| D[Uptime/Latency]
+    C --&gt;|Economics| E[Unit Cost / Waste]
+
+    D --&gt; F[Happy Users]
+    E --&gt; G[Sustainable Business]
+
+    F &amp; G --&gt; H[Feedback to Engineers]
+    H --&gt; A
+
+    style C fill:#fff,stroke-dasharray: 5 5
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p><em>(Identical across clouds — this is physics and economics, not vendor.)</em></p>
+<hr>
+<section id="a-how-to-maintain-resiliency" class="level3">
+<h3 class="anchored" data-anchor-id="a-how-to-maintain-resiliency">1.5A How to Maintain Resiliency</h3>
+<ul>
+<li>Prefer <strong>zone-redundant PaaS</strong> (Azure SQL, Storage ZRS, App Service / Functions / Container Apps with zone redundancy)</li>
+<li>Otherwise:
+<ul>
+<li>Deploy VMs across <strong>multiple AZs</strong> (VM Scale Sets spanning zones <code>1,2,3</code>)</li>
+<li>Minimum <strong>two AZs</strong>, ideally three</li>
+<li>Use <strong>Availability Sets</strong> only in Regions without AZs (protects against rack/host failures, not data-center loss)</li>
+</ul></li>
+<li>AZ failure ≠ application outage when designed correctly</li>
+</ul>
+<blockquote class="blockquote">
+<p>🔁 <strong>AWS vs Azure nuance</strong></p>
+<ul>
+<li><strong>Availability Sets</strong> (fault domains + update domains) have no exact AWS twin (closest: spread placement groups). They are a <em>within-data-center</em> construct — useful only when zones aren’t available.</li>
+</ul>
+</blockquote>
+<hr>
+</section>
+<section id="b-cost-optimization-as-an-architectural-choice---a-mindset-view" class="level3">
+<h3 class="anchored" data-anchor-id="b-cost-optimization-as-an-architectural-choice---a-mindset-view">1.5B Cost Optimization as an Architectural Choice - A Mindset View</h3>
+<blockquote class="blockquote">
+<p><em>In the cloud, every architectural decision is a financial decision.</em> - So many wise folks!</p>
+</blockquote>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TD
+    Start((&lt;b&gt;The Design Choice:&lt;/b&gt;&lt;br/&gt;Architectural Decision))
+
+    Start --&gt; Obs["&lt;b&gt;Visibility&lt;/b&gt;&lt;br/&gt;Tags + Cost Management&lt;br/&gt;scoped by MG / Subscription / RG"]
+    Start --&gt; Clean["&lt;b&gt;Waste Prevention&lt;/b&gt;&lt;br/&gt;RG-per-workload, VM auto-shutdown,&lt;br/&gt;delete the whole RG when done"]
+    Start --&gt; Fit["&lt;b&gt;Right-Sizing&lt;/b&gt;&lt;br/&gt;Azure Advisor recommendations,&lt;br/&gt;B-series for bursty workloads"]
+    Start --&gt; Buy["&lt;b&gt;Procurement&lt;/b&gt;&lt;br/&gt;Reservations, Savings Plan,&lt;br/&gt;Spot VMs, Azure Hybrid Benefit"]
+    Start --&gt; Modern["&lt;b&gt;Architecture&lt;/b&gt;&lt;br/&gt;Functions / Container Apps /&lt;br/&gt;App Service before VMs"]
+
+    Obs &amp; Clean &amp; Fit &amp; Buy &amp; Modern --&gt; Value((&lt;b&gt;Business Value&lt;/b&gt;&lt;br/&gt;Cost per Unit of Work))
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<blockquote class="blockquote">
+<p>🔁 <strong>AWS vs Azure nuance</strong></p>
+<ul>
+<li><strong>Azure Hybrid Benefit</strong> — bring existing Windows Server / SQL Server licences — is a cost lever with no AWS equivalent of the same scale.</li>
+<li><strong>Cost scopes follow the hierarchy</strong>: budgets and cost views can be set at Management Group, Subscription or Resource Group level. Structuring RGs well = free cost allocation.</li>
+<li><strong>Dev/Test pricing</strong> subscriptions offer discounted rates for non-production workloads.</li>
+</ul>
+</blockquote>
+<hr>
+</section>
+</section>
+<section id="security-and-the-shared-responsibility-model" class="level2">
+<h2 class="anchored" data-anchor-id="security-and-the-shared-responsibility-model">1.6 Security and the Shared Responsibility Model</h2>
+<section id="core-distinction" class="level3">
+<h3 class="anchored" data-anchor-id="core-distinction">Core distinction</h3>
+<ul>
+<li><strong>Microsoft responsibility (security of the cloud):</strong>
+<ul>
+<li>Physical data centers</li>
+<li>Hardware, networking</li>
+<li>Host OS and virtualization layer (hypervisor)</li>
+</ul></li>
+<li><strong>Customer responsibility (security in the cloud):</strong>
+<ul>
+<li><strong>Identities &amp; access</strong> (Entra ID, RBAC, Conditional Access)</li>
+<li>Data protection &amp; encryption (Key Vault, CMK)</li>
+<li>Network security (NSGs, Azure Firewall, Private Endpoints)</li>
+<li>Backups and recovery (Azure Backup, Site Recovery)</li>
+</ul></li>
+<li><strong>Shifts with the service model:</strong> IaaS → you patch the OS; PaaS → Microsoft patches the OS/runtime; SaaS → you mainly own identity, data and devices</li>
+</ul>
+<blockquote class="blockquote">
+<p>Microsoft manages the infrastructure. You secure what you build on top of it — <strong>and you always own identity.</strong></p>
+</blockquote>
+</section>
+<section id="the-two-official-pictures-redrawn" class="level3">
+<h3 class="anchored" data-anchor-id="the-two-official-pictures-redrawn">The two official pictures, redrawn</h3>
+<p>Colour key for both diagrams: <strong>orange = you</strong>, <strong>green = the cloud provider</strong>, <strong>purple = shared</strong>.</p>
+<p><strong>Azure: Microsoft’s view, showing who owns each layer by service type</strong></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '13px', 'lineColor': '#9E9E9E'}}}%%
+flowchart LR
+    subgraph OP["On-premises"]
+        direction TB
+        OP1["Customer data"] ~~~ OP2["Configurations&lt;br&gt;&amp; settings"] ~~~ OP3["Identities&lt;br&gt;&amp; users"] ~~~ OP4["Client devices"] ~~~ OP5["Applications"] ~~~ OP6["Network controls"] ~~~ OP7["Operating system"] ~~~ OP8["Physical hosts"] ~~~ OP9["Physical network"] ~~~ OP10["Physical datacenter"]
+    end
+
+    subgraph IA["IaaS&lt;br&gt;e.g. Azure VMs"]
+        direction TB
+        IA1["Customer data"] ~~~ IA2["Configurations&lt;br&gt;&amp; settings"] ~~~ IA3["Identities&lt;br&gt;&amp; users"] ~~~ IA4["Client devices"] ~~~ IA5["Applications"] ~~~ IA6["Network controls"] ~~~ IA7["Operating system"] ~~~ IA8["Physical hosts"] ~~~ IA9["Physical network"] ~~~ IA10["Physical datacenter"]
+    end
+
+    subgraph PA["PaaS&lt;br&gt;e.g. App Service, Azure SQL"]
+        direction TB
+        PA1["Customer data"] ~~~ PA2["Configurations&lt;br&gt;&amp; settings"] ~~~ PA3["Identities&lt;br&gt;&amp; users"] ~~~ PA4["Client devices"] ~~~ PA5["Applications"] ~~~ PA6["Network controls"] ~~~ PA7["Operating system"] ~~~ PA8["Physical hosts"] ~~~ PA9["Physical network"] ~~~ PA10["Physical datacenter"]
+    end
+
+    subgraph SA["SaaS&lt;br&gt;e.g. Microsoft 365"]
+        direction TB
+        SA1["Customer data"] ~~~ SA2["Configurations&lt;br&gt;&amp; settings"] ~~~ SA3["Identities&lt;br&gt;&amp; users"] ~~~ SA4["Client devices"] ~~~ SA5["Applications"] ~~~ SA6["Network controls"] ~~~ SA7["Operating system"] ~~~ SA8["Physical hosts"] ~~~ SA9["Physical network"] ~~~ SA10["Physical datacenter"]
+    end
+
+    subgraph LEG["Legend"]
+        direction TB
+        L1["You (customer)"] ~~~ L2["Shared"] ~~~ L3["Microsoft"]
+    end
+
+    OP ~~~ IA ~~~ PA ~~~ SA ~~~ LEG
+
+    classDef cust fill:#FFE0B2,stroke:#EF6C00,stroke-width:2px,color:#000
+    classDef shared fill:#E1BEE7,stroke:#7B1FA2,stroke-width:2px,color:#000
+    classDef prov fill:#C8E6C9,stroke:#2E7D32,stroke-width:2px,color:#000
+
+    class OP1,OP2,OP3,OP4,OP5,OP6,OP7,OP8,OP9,OP10 cust
+    class IA1,IA2,IA3,IA4,IA5,IA6,IA7 cust
+    class IA8,IA9,IA10 prov
+    class PA1,PA2,PA3,PA4 cust
+    class PA5,PA6 shared
+    class PA7,PA8,PA9,PA10 prov
+    class SA1,SA2,SA3 cust
+    class SA4,SA5 shared
+    class SA6,SA7,SA8,SA9,SA10 prov
+    class L1 cust
+    class L2 shared
+    class L3 prov
+
+    style OP fill:#FFFFFF,stroke:#616161
+    style IA fill:#FFFFFF,stroke:#616161
+    style PA fill:#FFFFFF,stroke:#616161
+    style SA fill:#FFFFFF,stroke:#616161
+    style LEG fill:#FAFAFA,stroke:#BDBDBD,stroke-dasharray: 5 5
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<ul>
+<li><strong>How to read it:</strong> moving left to right, green rises from the bottom.</li>
+<li>The top three rows (data, configurations, identities) are orange in <strong>every</strong> column. Microsoft says you always own your data and identities, whatever the service type.</li>
+<li>Purple marks shared layers. In PaaS, for example, Microsoft provides baseline network security and you configure the application-level network controls.</li>
+</ul>
+<p><strong>AWS: one split, security “of” vs “in” the cloud</strong></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '13px', 'lineColor': '#9E9E9E'}}}%%
+flowchart TB
+    subgraph CUST["CUSTOMER · responsible for security IN the cloud"]
+        direction TB
+        C1["Customer data"]
+        C2["Platform, applications,&lt;br&gt;identity &amp; access management"]
+        C3["Operating system, network&lt;br&gt;&amp; firewall configuration"]
+        subgraph ENC[" "]
+            direction LR
+            C4["Client-side data encryption&lt;br&gt;&amp; data integrity authentication"]
+            C5["Server-side encryption&lt;br&gt;(file system and/or data)"]
+            C6["Networking traffic protection&lt;br&gt;(encryption, integrity, identity)"]
+        end
+        C1 ~~~ C2 ~~~ C3 ~~~ ENC
+    end
+
+    subgraph AWSP["AWS · responsible for security OF the cloud"]
+        direction TB
+        subgraph SW["Software"]
+            direction LR
+            SW1["Compute"] ~~~ SW2["Storage"] ~~~ SW3["Database"] ~~~ SW4["Networking"]
+        end
+        subgraph HW["Hardware / AWS Global Infrastructure"]
+            direction LR
+            HW1["Regions"] ~~~ HW2["Availability Zones"] ~~~ HW3["Edge Locations"]
+        end
+        SW ~~~ HW
+    end
+
+    CUST ~~~ AWSP
+
+    classDef cust fill:#FFE0B2,stroke:#EF6C00,stroke-width:2px,color:#000
+    classDef prov fill:#C8E6C9,stroke:#2E7D32,stroke-width:2px,color:#000
+
+    class C1,C2,C3,C4,C5,C6 cust
+    class SW1,SW2,SW3,SW4,HW1,HW2,HW3 prov
+
+    style CUST fill:#FFF8F0,stroke:#EF6C00,stroke-width:2px
+    style AWSP fill:#F1F8E9,stroke:#2E7D32,stroke-width:2px
+    style ENC fill:transparent,stroke:none
+    style SW fill:#FFFFFF,stroke:#2E7D32
+    style HW fill:#FFFFFF,stroke:#2E7D32
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<ul>
+<li><strong>How to read it:</strong> one horizontal line, with you above it and AWS below.</li>
+<li>The chart doesn’t show the line moving by service type. AWS explains that in text instead: for EC2 (IaaS) you handle the guest OS, patches and security groups, while for abstracted services such as S3 and DynamoDB, AWS also runs the OS and platform.</li>
+</ul>
+<blockquote class="blockquote">
+<p>🔁 <strong>AWS vs Azure nuance</strong></p>
+<ul>
+<li><strong>The model is the same.</strong> Both providers say your share depends on the service type: EC2 / Azure VMs leave you the OS, while S3 / Azure SQL leave you mainly data and access.</li>
+<li><strong>The pictures differ.</strong> Microsoft draws the line <strong>once per service type</strong> (On-premises / IaaS / PaaS / SaaS), so you can see the green rising. It also calls out data, identities, accounts and devices as always yours. AWS draws the line <strong>once for everything</strong> and explains in words how it shifts.</li>
+<li><strong>Practical effect:</strong> Azure designs tend to start from PaaS (App Service, Functions, Azure SQL), so your share is often smaller than in an EC2-heavy AWS design. That comes from the services you choose, not from a different model.</li>
+</ul>
+</blockquote>
+<hr>
+</section>
+</section>
+<section id="protect-the-root-azure-has-none" class="level2">
+<h2 class="anchored" data-anchor-id="protect-the-root-azure-has-none">1.7 Protect the “Root” — Azure has none</h2>
+<section id="authentication-vs-authorization" class="level3">
+<h3 class="anchored" data-anchor-id="authentication-vs-authorization">Authentication vs Authorization</h3>
+<ul>
+<li><strong>Authentication:</strong> “Who are you?” → <strong>Microsoft Entra ID</strong> (passwords, MFA, passkeys, Conditional Access)</li>
+<li><strong>Authorization:</strong> “What are you allowed to do?” → <strong>Azure RBAC</strong> (for resources) and <strong>Entra roles</strong> (for the directory)</li>
+</ul>
+<hr>
+</section>
+<section id="the-most-powerful-identities-in-azure" class="level3">
+<h3 class="anchored" data-anchor-id="the-most-powerful-identities-in-azure">The Most Powerful Identities in Azure</h3>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>What</th>
+<th>Controls</th>
+<th>AWS analogy</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Global Administrator</strong> (Entra role)</td>
+<td>The whole directory: users, groups, apps, Entra roles</td>
+<td>Closest to root — but for <em>identity</em></td>
+</tr>
+<tr class="even">
+<td><strong>Owner</strong> at Root Management Group / Subscription (Azure RBAC role)</td>
+<td>All resources + who can access them</td>
+<td><code>AdministratorAccess</code> + IAM admin</td>
+</tr>
+<tr class="odd">
+<td><strong>User Access Administrator</strong> at root scope <code>/</code></td>
+<td>Can grant itself any Azure role anywhere</td>
+<td>A Global Admin can <strong>elevate</strong> to this with one toggle</td>
+</tr>
+<tr class="even">
+<td><strong>Billing account roles</strong> (EA / MCA)</td>
+<td>Invoices, payment, creating subscriptions</td>
+<td>Root-only billing tasks</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Critical facts:</strong></p>
+<ul>
+<li><strong>Two separate role systems</strong>: Entra roles (directory) vs Azure RBAC roles (resources). A Global Admin does <strong>not</strong> automatically see subscriptions — but can <strong>elevate access</strong> and then grant themselves anything. Treat Global Admin as root-equivalent.</li>
+<li><strong>MFA is mandatory</strong> for Azure sign-ins — enforced for the portal first, and since October 2025 rolling out for <strong>create/update/delete</strong> operations via CLI, PowerShell, SDKs, REST and IaC tools. <strong>Workload identities (managed identities, service principals) are not affected.</strong></li>
+</ul>
+<hr>
+</section>
+<section id="root-best-practices-azure-version" class="level3">
+<h3 class="anchored" data-anchor-id="root-best-practices-azure-version">“Root” Best Practices (Azure version)</h3>
+<ul>
+<li><strong>Fewer than five</strong> Global Administrators; make them <strong>PIM-eligible</strong>, not permanent</li>
+<li><strong>Two emergency-access accounts</strong> — cloud-only, passkey/FIDO2 or certificate-based MFA, credentials stored securely, sign-ins alerted</li>
+<li><strong>No standing Owner</strong> at subscription/MG scope for humans — use PIM with approval + time limit</li>
+<li>Use those accounts <strong>only</strong> for:
+<ul>
+<li>Tenant setup and recovery</li>
+<li>Billing / subscription creation</li>
+<li>Break-glass scenarios</li>
+</ul></li>
+</ul>
+<blockquote class="blockquote">
+<p>🔁 <strong>AWS vs Azure nuance</strong></p>
+<ul>
+<li>AWS root is <strong>outside</strong> IAM’s reach. Azure’s top identities are <strong>inside</strong> Entra’s reach — so you <em>govern</em> them (PIM, Conditional Access, access reviews) rather than <em>lock them in a drawer</em>.</li>
+<li>Automation should never use a human account; use <strong>managed identities</strong> or <strong>workload identity federation</strong> (more in Chapter 2).</li>
+</ul>
+</blockquote>
+<hr>
+</section>
+</section>
+<section id="every-azure-activity-is-an-api-call-to-arm" class="level2">
+<h2 class="anchored" data-anchor-id="every-azure-activity-is-an-api-call-to-arm">1.8 Every Azure Activity Is an API Call (to ARM)</h2>
+<blockquote class="blockquote">
+<p>❓ Isn’t every Azure action just a chain of API calls?</p>
+</blockquote>
+<section id="a.-how-does-azure-let-you-reach-a-service" class="level3">
+<h3 class="anchored" data-anchor-id="a.-how-does-azure-let-you-reach-a-service">A. How does Azure let you reach a service?</h3>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+  U[You / App] --&gt; I{How do you&lt;br/&gt;interact with Azure?}
+
+  I --&gt; C["Azure Portal&lt;br/&gt;(click, create, update)"]
+  I --&gt; L["Azure CLI / PowerShell&lt;br/&gt;(az vm ..., az storage ...)"]
+  I --&gt; S["Azure SDKs / IaC&lt;br/&gt;(Python, .NET, Bicep, Terraform)"]
+
+  C --&gt; TOK["Entra ID issues&lt;br/&gt;OAuth 2.0 bearer token"]
+  L --&gt; TOK
+  S --&gt; TOK
+
+  TOK --&gt; ARM["Azure Resource Manager&lt;br/&gt;management.azure.com"]
+  ARM --&gt; AZ{AuthZ:&lt;br/&gt;Azure RBAC + Azure Policy}
+
+  AZ --&gt;|Allowed| RP["Resource Provider&lt;br/&gt;(Microsoft.Compute,&lt;br/&gt;Microsoft.Storage, ...)"]
+  AZ --&gt;|Denied| DENY[AuthorizationFailed /&lt;br/&gt;RequestDisallowedByPolicy]
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<ul>
+<li>Portal, CLI, SDK, IaC → <strong>ARM REST API</strong></li>
+<li>Calls are:
+<ul>
+<li>Authenticated by <strong>Entra ID</strong> (token)</li>
+<li>Authorized by <strong>Azure RBAC</strong> (who may do it)</li>
+<li>Checked by <strong>Azure Policy</strong> (is this configuration allowed?)</li>
+</ul></li>
+<li>Understanding this explains:
+<ul>
+<li>RBAC behaviour</li>
+<li>Auditing (<strong>Activity Log</strong> for control-plane writes; resource logs for data plane)</li>
+<li>Automation (Bicep/ARM templates, Terraform, CI/CD)</li>
+<li>Governance (Policy evaluates the <em>request body</em>, e.g., “deny VMs outside centralindia”)</li>
+</ul></li>
+</ul>
+<blockquote class="blockquote">
+<p><strong>By understanding ARM, Entra ID, RBAC, Regions, Zones and responsibility boundaries — one understands Azure.</strong></p>
+</blockquote>
+<blockquote class="blockquote">
+<p>🔁 <strong>AWS vs Azure nuance</strong></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Aspect</th>
+<th>AWS</th>
+<th>Azure</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Control-plane endpoint</td>
+<td>Per service, per Region (<code>ec2.ap-south-1.amazonaws.com</code>)</td>
+<td><strong>One</strong>: <code>management.azure.com</code> (ARM)</td>
+</tr>
+<tr class="even">
+<td>Request auth</td>
+<td><strong>SigV4</strong> — client signs each request with a secret key</td>
+<td><strong>OAuth 2.0 bearer token</strong> from Entra ID</td>
+</tr>
+<tr class="odd">
+<td>Resource name</td>
+<td>ARN</td>
+<td>Resource ID (path-like, includes subscription + RG)</td>
+</tr>
+<tr class="even">
+<td>Audit</td>
+<td>CloudTrail</td>
+<td>Activity Log (control plane) + Diagnostic settings (data plane)</td>
+</tr>
+<tr class="odd">
+<td>Second authorization gate</td>
+<td>SCPs (identity-centric guardrail)</td>
+<td><strong>Azure Policy</strong> (evaluates the resource <em>configuration</em>)</td>
+</tr>
+<tr class="even">
+<td>Native infrastructure as code</td>
+<td>CloudFormation: a <em>separate service</em> that calls the APIs for you</td>
+<td>ARM templates / <strong>Bicep</strong>: submitted <em>to</em> ARM (see D below)</td>
+</tr>
+</tbody>
+</table>
+</blockquote>
+<hr>
+</section>
+<section id="b.-what-kind-of-work-does-the-azure-service-do-after-authorization" class="level3">
+<h3 class="anchored" data-anchor-id="b.-what-kind-of-work-does-the-azure-service-do-after-authorization">B. What kind of work does the Azure service do after authorization?</h3>
+<ul>
+<li><strong>Control Plane</strong> → manage resources via <strong>ARM</strong> (create / read / update / delete / list)</li>
+<li><strong>Data Plane</strong> → use the resource’s primary function, via the <strong>service’s own endpoint</strong> (e.g., <code>https://&lt;account&gt;.blob.core.windows.net</code>)</li>
+</ul>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+  CPE["ARM&lt;br/&gt;management.azure.com"]
+  DPE["Service endpoints&lt;br/&gt;*.blob.core.windows.net,&lt;br/&gt;*.vault.azure.net, ..."]
+
+  CPE --&gt; CP[Control Plane&lt;br/&gt;Create / Get / Update&lt;br/&gt;Delete / List]
+  DPE --&gt; DP[Data Plane&lt;br/&gt;Use the provisioned&lt;br/&gt;resource]
+
+  CP --&gt; VMCP[VM:&lt;br/&gt;create / start / resize]
+  CP --&gt; STCP[Storage:&lt;br/&gt;create storage account,&lt;br/&gt;set redundancy, firewall]
+  CP --&gt; KVCP[Key Vault:&lt;br/&gt;create vault,&lt;br/&gt;set access model]
+
+  DP --&gt; STDP[Storage:&lt;br/&gt;upload / download blob]
+  DP --&gt; KVDP[Key Vault:&lt;br/&gt;get secret / sign with key]
+  DP --&gt; DNSDP[Azure DNS:&lt;br/&gt;answer DNS queries]
+
+  CP -.-&gt; NOTE1["RBAC: Actions / NotActions&lt;br/&gt;e.g., Microsoft.Storage/&lt;br/&gt;storageAccounts/write"]
+  DP -.-&gt; NOTE2["RBAC: DataActions / NotDataActions&lt;br/&gt;e.g., .../blobs/read"]
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<blockquote class="blockquote">
+<p>🔁 <strong>AWS vs Azure nuance — a classic trap</strong></p>
+<ul>
+<li>Azure <strong>encodes the plane split in the permission model</strong>: role definitions have <code>Actions</code> (control plane) and <code>DataActions</code> (data plane).</li>
+<li>So <strong>Owner of a storage account cannot read blobs via Entra auth</strong> unless they also hold a data role such as <em>Storage Blob Data Reader</em>.</li>
+<li>…but Owner/Contributor <em>can</em> call <code>listKeys</code> and use the <strong>account key</strong> (a shared key = full data access). Best practice: <strong>disable shared-key access</strong> and use Entra auth everywhere.</li>
+</ul>
+</blockquote>
+<hr>
+</section>
+<section id="c.-control-plane-vs-data-plane---blob-storage-as-example" class="level3">
+<h3 class="anchored" data-anchor-id="c.-control-plane-vs-data-plane---blob-storage-as-example">C. Control Plane vs Data Plane - Blob Storage as Example</h3>
+<p>Blob <strong>control plane</strong> (Azure CLI → ARM)</p>
+<p>✅ Create a storage account (control plane)</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">az</span> storage account create <span class="dt">\</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--name</span> stexample123 <span class="dt">\</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--resource-group</span> rg-demo <span class="dt">\</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--location</span> centralindia <span class="dt">\</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">--sku</span> Standard_ZRS <span class="dt">\</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">--kind</span> StorageV2 <span class="dt">\</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">--allow-shared-key-access</span> false</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<blockquote class="blockquote">
+<ul>
+<li>Rule of thumb: Anything <em>account-level</em> (create account, redundancy SKU, network rules, encryption, lifecycle policy, versioning) is <strong>control plane</strong> — it goes through ARM and shows up in the Activity Log.</li>
+</ul>
+</blockquote>
+<p>Blob <strong>data plane</strong> (Azure CLI → <code>stexample123.blob.core.windows.net</code>)</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">az</span> storage blob delete <span class="dt">\</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--account-name</span> stexample123 <span class="dt">\</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--container-name</span> docs <span class="dt">\</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--name</span> readme.txt <span class="dt">\</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">--auth-mode</span> login</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<blockquote class="blockquote">
+<ul>
+<li>Rule of thumb: Anything <em>blob-level</em> (upload/download/list/delete/get properties) is <strong>data plane</strong> — it needs a <strong>Data</strong> role (e.g., <em>Storage Blob Data Contributor</em>) and is logged via diagnostic settings, not the Activity Log.</li>
+</ul>
+</blockquote>
+<blockquote class="blockquote">
+<p>🔁 <strong>AWS vs Azure nuance</strong></p>
+<ul>
+<li>S3 has <strong>two</strong> levels (bucket → object). Azure Blob has <strong>three</strong> (storage account → container → blob). The <strong>storage account</strong> is where most “bucket-level” config lives.</li>
+<li><strong>Containers straddle both planes</strong>: <code>az storage container-rm create</code> goes through ARM (control plane), while <code>az storage container create --auth-mode login</code> talks to the blob endpoint (data plane). Same result, different permission checks.</li>
+<li><code>--auth-mode login</code> = use your Entra token (recommended). Without it, the CLI may fall back to account keys.</li>
+</ul>
+</blockquote>
+<hr>
+</section>
+<section id="d.-is-arm-the-same-as-aws-cloudformation" class="level3">
+<h3 class="anchored" data-anchor-id="d.-is-arm-the-same-as-aws-cloudformation">D. Is ARM the same as AWS CloudFormation?</h3>
+<blockquote class="blockquote">
+<p>❓ No.&nbsp;<strong>ARM is the front door</strong> that <em>every</em> control-plane request passes through. CloudFormation is a <strong>service that builds things for you</strong> by calling AWS APIs. The CloudFormation equivalent in Azure is <strong>ARM templates / Bicep</strong>, which you submit <em>to</em> ARM.</p>
+</blockquote>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>AWS</th>
+<th>Azure</th>
+<th>Relationship</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><em>(no single named service)</em>: each service’s own API endpoint</td>
+<td><strong>Azure Resource Manager (ARM)</strong></td>
+<td>ARM is the <em>control plane itself</em></td>
+</tr>
+<tr class="even">
+<td>CloudFormation template (YAML / JSON)</td>
+<td><strong>ARM template</strong> (JSON)</td>
+<td>Same idea: declarative template</td>
+</tr>
+<tr class="odd">
+<td>AWS CDK (code → template)</td>
+<td><strong>Bicep</strong> (a simpler language that compiles to an ARM template)</td>
+<td>Similar: friendlier authoring, same engine underneath</td>
+</tr>
+<tr class="even">
+<td>CloudFormation <strong>stack</strong></td>
+<td>Plain deployment: <strong>no stack</strong>, just a deployment record. <strong>Deployment Stacks</strong> add stack-like tracking</td>
+<td>⚠️ Biggest difference</td>
+</tr>
+</tbody>
+</table>
+<p>🏢 <strong>Analogy:</strong> <strong>ARM is the building’s front desk (Azure Resource Manager)</strong>: portal clicks, CLI commands, Terraform and templates all hand their requests to the same desk. <strong>CloudFormation is a contractor (the CloudFormation service)</strong>: you give it a blueprint (template), it visits each department (EC2, S3, IAM APIs) for you and keeps a <strong>job file (stack)</strong> listing everything it built.</p>
+<p><strong>Azure: a template is just another request handed to the same front desk</strong></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    B["Bicep file&lt;br&gt;(.bicep)"] --&gt;|"compiled to"| J["ARM template&lt;br&gt;(JSON)"]
+    J --&gt;|"az deployment group create"| ARM
+    P["Portal / CLI / SDK /&lt;br&gt;Terraform"] --&gt; ARM
+    ARM["🛎️ Front desk&lt;br&gt;(Azure Resource Manager)&lt;br&gt;management.azure.com"]
+    ARM --&gt; RP1["Microsoft.Compute"]
+    ARM --&gt; RP2["Microsoft.Storage"]
+    ARM --&gt; RP3["Microsoft.Network"]
+    ARM -.-&gt; H["📄 Deployment record&lt;br&gt;(a receipt, not a stack)"]
+
+    classDef az fill:#E3F2FD,stroke:#1E88E5,stroke-width:2px
+    class B,J,P,ARM,RP1,RP2,RP3,H az
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p><strong>AWS contrast: a contractor service calls each API for you and keeps a stack</strong></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    T["CloudFormation template&lt;br&gt;(YAML / JSON) or CDK"] --&gt; CFN["👷 Contractor&lt;br&gt;(CloudFormation service)"]
+    CFN --&gt;|"calls on your behalf"| E["EC2 API"]
+    CFN --&gt;|"calls on your behalf"| S["S3 API"]
+    CFN --&gt;|"calls on your behalf"| I["IAM API"]
+    C["Console / CLI / SDK /&lt;br&gt;Terraform"] --&gt;|"call directly"| E
+    C --&gt; S
+    C --&gt; I
+    CFN -.-&gt; STK["📁 Job file (stack)&lt;br&gt;tracks every resource it created"]
+
+    classDef aws fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    class T,CFN,E,S,I,C,STK aws
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p><strong>How deployments behave</strong></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th>AWS CloudFormation</th>
+<th>Azure ARM templates / Bicep</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Unit you manage</td>
+<td><strong>Stack</strong> (per account and Region)</td>
+<td><strong>Deployment</strong> to a scope: resource group, subscription, management group or tenant</td>
+</tr>
+<tr class="even">
+<td>Delete the unit</td>
+<td>Delete stack → its resources are deleted</td>
+<td>No stack to delete. Delete the <strong>resource group</strong> (floor), or use a <strong>Deployment Stack</strong></td>
+</tr>
+<tr class="odd">
+<td>Resources removed from the template</td>
+<td>Deleted on the next stack update</td>
+<td><strong>Incremental mode (default): left in place.</strong> Complete mode or Deployment Stacks remove them</td>
+</tr>
+<tr class="even">
+<td>Preview changes</td>
+<td>Change sets</td>
+<td><strong>what-if</strong> (<code>az deployment group what-if</code>)</td>
+</tr>
+<tr class="odd">
+<td>On failure</td>
+<td>Automatic <strong>rollback</strong></td>
+<td>Stops where it failed. Optional <code>--rollback-on-error</code> redeploys the last successful deployment</td>
+</tr>
+<tr class="even">
+<td>Many accounts / subscriptions</td>
+<td>StackSets</td>
+<td>Deploy at <strong>management group</strong> scope, or loop in a pipeline</td>
+</tr>
+<tr class="odd">
+<td>State file</td>
+<td>None (stack holds it)</td>
+<td>None. Azure itself is the source of truth (Terraform still keeps its own state)</td>
+</tr>
+</tbody>
+</table>
+<blockquote class="blockquote">
+<p>🔁 <strong>AWS vs Azure nuance</strong></p>
+<ul>
+<li><strong>Don’t map ARM to CloudFormation.</strong> ARM is the control plane every tool uses, Terraform included. AWS has no single named equivalent, because each AWS service exposes its own API endpoint. CloudFormation maps to <strong>ARM templates / Bicep</strong>.</li>
+<li><strong>No stack by default.</strong> In AWS, “what belongs together” is the stack. In Azure, it is usually the <strong>resource group</strong> (floor), which is why “delete the resource group” is the everyday clean-up move. If you want stack behaviour (track, delete or lock everything a template created), use <strong>Deployment Stacks</strong>.</li>
+<li><strong>Incremental by default is the trap.</strong> Deleting a resource from a Bicep file does <em>not</em> delete it in Azure. Coming from CloudFormation, people expect it to.</li>
+<li>Because Bicep compiles to calls on ARM itself, new resource types and API versions are usually usable in Bicep as soon as the resource provider ships them.</li>
+</ul>
+</blockquote>
+
+
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+<nav class="page-navigation" aria-label="Page">
+  <div class="nav-page nav-page-previous">
+      <a href="./index.html" class="pagination-link" aria-label="0. AWS → Azure: The Roadmap">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-title">0. AWS → Azure: The Roadmap</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./02-security.html" class="pagination-link" aria-label="02. Security in Azure (for an AWS mind)">
+        <span class="nav-page-text"><span class="chapter-title">02. Security in Azure (for an AWS mind)</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

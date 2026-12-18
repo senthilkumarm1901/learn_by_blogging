@@ -1,0 +1,2208 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Senthil Kumar">
+
+<title>02. Security in Azure (for an AWS mind) – [Azure for AWS Professionals](https://senthilkumarm1901.github.io/learn_by_blogging/azure_for_aws_professionals/01-introduction.html)</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./03-compute.html" rel="next">
+<link href="./01-introduction.html" rel="prev">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-cfcc0d7e74dc97994d387c7817feb724.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script src="site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+
+
+<link rel="stylesheet" href="book.css">
+</head>
+
+<body class="nav-sidebar floating fullcontent quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav" aria-label="Toolbar">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./02-security.html"><span class="chapter-title">02. Security in Azure (for an AWS mind)</span></a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="Site">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./"></a><a href="https://senthilkumarm1901.github.io/learn_by_blogging/azure_for_aws_professionals/01-introduction.html">Azure for AWS Professionals</a> 
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">0. AWS → Azure: The Roadmap</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./01-introduction.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">1. Introduction to Azure (for an AWS mind)</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./02-security.html" class="sidebar-item-text sidebar-link active"><span class="chapter-title">02. Security in Azure (for an AWS mind)</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./03-compute.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">03. Compute in Azure (for an AWS mind)</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./04-networking.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">4. Networking</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./05-storage.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">5. Storage</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./06-databases.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">6. Databases</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./07-monitoring.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7. Monitoring</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./08-optimization.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">8. Optimization</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./09-references-disclosure.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">9. References and Disclosure</span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title"><span class="chapter-title">02. Security in Azure (for an AWS mind)</span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    <div>
+    <div class="quarto-title-meta-heading">Author</div>
+    <div class="quarto-title-meta-contents">
+             <p>Senthil Kumar </p>
+          </div>
+  </div>
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p>👈 <strong>Back to:</strong> <a href="https://senthilkumarm1901.github.io/learn_by_blogging/blog.html">📝 Blog</a> | <a href="https://www.linkedin.com/in/senthilkumarm1901">💼 LinkedIn</a> | <a href="https://medium.com/@senthilkumar.m1901">✍️ Medium</a></p>
+<hr>
+<section id="who-can-do-what-in-azure-it-takes-three-services" class="level2">
+<h2 class="anchored" data-anchor-id="who-can-do-what-in-azure-it-takes-three-services">2.1 Who can do What — in Azure it takes three services</h2>
+<blockquote class="blockquote">
+<p>❓ How is every Azure request authenticated and authorized?</p>
+</blockquote>
+<p><strong>Who can do What</strong>: Still the fundamental question. But where AWS answers it with <strong>one</strong> service (IAM), Azure splits it across <strong>three</strong>:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Question</th>
+<th>AWS</th>
+<th>Azure</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Who are you?</strong> (AuthN)</td>
+<td>IAM (users, roles) / Identity Center</td>
+<td><strong>Microsoft Entra ID</strong></td>
+</tr>
+<tr class="even">
+<td><strong>What may you do, where?</strong> (AuthZ)</td>
+<td>IAM policies</td>
+<td><strong>Azure RBAC</strong> (role assignments)</td>
+</tr>
+<tr class="odd">
+<td><strong>What is allowed to exist / how must it be configured?</strong> (Governance)</td>
+<td>SCPs, AWS Config rules</td>
+<td><strong>Azure Policy</strong></td>
+</tr>
+</tbody>
+</table>
+<blockquote class="blockquote">
+<p>Entra ID decides <strong>who</strong> you are → Azure RBAC decides <strong>which ARM / data operations</strong> you can call on <strong>which scope</strong> → Azure Policy decides whether the <strong>resulting resource configuration</strong> is allowed.</p>
+</blockquote>
+<section id="a-the-building-analogy-applied-to-security" class="level3">
+<h3 class="anchored" data-anchor-id="a-the-building-analogy-applied-to-security">2.1A The Building Analogy, applied to security</h3>
+<p>Chapter 1 introduced the estate: a <strong>badge office</strong> (Entra tenant), <strong>campuses</strong> (management groups), <strong>buildings</strong> (subscriptions), <strong>floors</strong> (resource groups) and <strong>rooms</strong> (resources). Security adds three more pieces:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Analogy</th>
+<th>Azure</th>
+<th>AWS</th>
+<th>What it answers</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>🪪 Badge</td>
+<td>Entra identity (user, group, managed identity)</td>
+<td>IAM user / role (per account)</td>
+<td>Who are you?</td>
+</tr>
+<tr class="even">
+<td>📝 Note on a door</td>
+<td><strong>Role assignment</strong> (role + who + scope)</td>
+<td>IAM policy <strong>attached to the identity</strong></td>
+<td>What may you do, and where?</td>
+</tr>
+<tr class="odd">
+<td>🔍 Building inspector</td>
+<td><strong>Azure Policy</strong></td>
+<td>AWS Config rules (+ SCP for some cases)</td>
+<td>Is this thing allowed to be built this way?</td>
+</tr>
+<tr class="even">
+<td>🚧 Ceiling on badges</td>
+<td><em>(none you can hand-write; grant less instead)</em></td>
+<td><strong>SCP / permission boundary</strong></td>
+<td>What is the most anyone here can ever do?</td>
+</tr>
+<tr class="odd">
+<td>🛑 “Do not enter” sign</td>
+<td>Deny assignment (platform-created only)</td>
+<td><strong>Explicit Deny</strong></td>
+<td>Who is blocked, whatever else they hold?</td>
+</tr>
+</tbody>
+</table>
+<p>Colour key for the paired diagrams in this chapter: <strong>blue = Azure</strong> (on top, in focus), <strong>orange = AWS</strong> (below, for contrast).</p>
+<p><strong>Azure: three checkpoints, in three services</strong></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    U["👩 Caller&lt;br&gt;portal, CLI, SDK, IaC"] --&gt; E["🪪 Badge office&lt;br&gt;Entra ID&lt;br&gt;issues OAuth token"]
+    E --&gt; ARM["🚪 Front door&lt;br&gt;Azure Resource Manager"]
+    ARM --&gt; R{"📝 Door notes&lt;br&gt;Azure RBAC&lt;br&gt;deny assignments first,&lt;br&gt;then role assignments"}
+    R --&gt;|"no matching note"| D1["❌ AuthorizationFailed"]
+    R --&gt;|"allowed"| P{"🔍 Building inspector&lt;br&gt;Azure Policy&lt;br&gt;checks the resource&lt;br&gt;being created or changed"}
+    P --&gt;|"breaks a rule"| D2["❌ RequestDisallowedByPolicy"]
+    P --&gt;|"passes"| OK["✅ Resource provider&lt;br&gt;does the work"]
+
+    classDef az fill:#E3F2FD,stroke:#1E88E5,stroke-width:2px
+    class U,E,ARM,R,P,OK,D1,D2 az
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p><strong>AWS: one service (IAM) evaluates everything in one pass</strong></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    U["👩 Caller&lt;br&gt;console, CLI, SDK"] --&gt; SIG["✍️ Signed request&lt;br&gt;SigV4, own account's credentials"]
+    SIG --&gt; EV{"🧮 IAM policy evaluation&lt;br&gt;in ONE pass"}
+    EV --&gt; X1["🛑 Any explicit Deny?&lt;br&gt;identity, resource, SCP, RCP,&lt;br&gt;boundary, session"]
+    X1 --&gt;|"yes"| D["❌ AccessDenied"]
+    X1 --&gt;|"no"| X2["🚧 Within the SCP ceiling&lt;br&gt;and permission boundary?"]
+    X2 --&gt;|"no"| D
+    X2 --&gt;|"yes"| X3["📝 Any Allow?&lt;br&gt;identity or resource policy"]
+    X3 --&gt;|"no = implicit deny"| D
+    X3 --&gt;|"yes"| OK["✅ Service does the work"]
+
+    classDef aws fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    class U,SIG,EV,X1,X2,X3,OK,D aws
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<blockquote class="blockquote">
+<p>🔁 <strong>AWS vs Azure nuance</strong></p>
+<ul>
+<li>AWS asks <strong>one</strong> engine one question about the <strong>caller</strong>: <em>“may this principal call this API?”</em> Every guardrail (SCP, boundary, explicit Deny) is folded into that single evaluation.</li>
+<li>Azure asks <strong>two</strong> questions in sequence: RBAC asks about the <strong>caller</strong> (<em>“is there a note on this door for you?”</em>, i.e.&nbsp;a role assignment at this scope), then Azure Policy asks about the <strong>thing being built</strong> (<em>“does it pass inspection?”</em>, i.e.&nbsp;is the resource compliant with policy). A request can pass RBAC and still be rejected by Policy, even for an Owner.</li>
+<li>The two error messages tell you which checkpoint stopped you: <code>AuthorizationFailed</code> (RBAC) vs <code>RequestDisallowedByPolicy</code> (Policy).</li>
+</ul>
+</blockquote>
+<p>Security in Azure revolves around:</p>
+<ul>
+<li><strong>Authentication</strong> → Who are you? (Entra ID token)</li>
+<li><strong>Authorization</strong> → What are you allowed to do? (RBAC role assignment at a scope)</li>
+</ul>
+<p>Everything ultimately resolves to an ARM (or data-plane) call carrying an Entra token, evaluated against <strong>role assignments</strong> and <strong>policies</strong>.</p>
+<blockquote class="blockquote">
+<p>🔁 <strong>AWS vs Azure nuance</strong></p>
+<ul>
+<li>IAM is <strong>inside</strong> each AWS account. Entra ID is <strong>outside and above</strong> subscriptions — one directory for Azure, Microsoft 365, and your SaaS apps. Your Azure identity is the same one you use for Outlook and Teams.</li>
+</ul>
+</blockquote>
+<hr>
+</section>
+</section>
+<section id="security-in-azure---5000-feet-view" class="level2">
+<h2 class="anchored" data-anchor-id="security-in-azure---5000-feet-view">2.2 Security in Azure - 5000 feet View</h2>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+  A[Security in Azure]
+  A --&gt; B["Microsoft Entra ID&lt;br&gt;(Identity)"]
+  A --&gt; R["Azure RBAC&lt;br&gt;(Authorization)"]
+  A --&gt; P["Azure Policy&lt;br&gt;(Governance)"]
+  A --&gt; C[Security Best Practices]
+
+  %% Entra
+  B --&gt; I1["User&lt;br/&gt;(human)"]
+  B --&gt; I2["Group&lt;br/&gt;(users + shared access)"]
+  B --&gt; I3["Service Principal&lt;br/&gt;(app identity)"]
+  B --&gt; I4["Managed Identity&lt;br/&gt;(Azure-managed&lt;br&gt;workload identity)"]
+  B --&gt; I5["Conditional Access,&lt;br&gt;MFA, PIM"]
+
+  %% RBAC
+  R --&gt; R1["Role definition&lt;br/&gt;(JSON: Actions, DataActions)"]
+  R --&gt; R2["Scope&lt;br/&gt;(MG / Sub / RG / Resource)"]
+  R --&gt; R3["Role assignment&lt;br/&gt;= principal + role + scope"]
+  R --&gt; R4["Inherited&lt;br&gt;down the hierarchy"]
+
+  %% Policy
+  P --&gt; P1["Deny / Audit / Modify /&lt;br&gt;DeployIfNotExists"]
+  P --&gt; P2["Evaluates resource&lt;br&gt;configuration,&lt;br&gt;not the caller"]
+
+  %% Best practices
+  C --&gt; BP1[Protect Global Admins&lt;br&gt;+ break-glass accounts]
+  C --&gt; BP2[Least privilege,&lt;br&gt;narrowest scope]
+  C --&gt; BP3[Managed identities&lt;br&gt;over secrets]
+  C --&gt; BP4[PIM: just-in-time&lt;br&gt;elevation]
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<blockquote class="blockquote">
+<p>🔁 <strong>AWS vs Azure nuance — the terminology trap</strong></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Word</th>
+<th>In AWS means</th>
+<th>In Azure means</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Role</strong></td>
+<td>An <em>identity</em> you assume (gets temp creds)</td>
+<td>A <em>permission set</em> (≈ an AWS <strong>policy</strong>)</td>
+</tr>
+<tr class="even">
+<td><strong>Policy</strong></td>
+<td>A <em>permission</em> document (Allow/Deny actions)</td>
+<td>A <em>governance rule</em> on resource configuration</td>
+</tr>
+<tr class="odd">
+<td><strong>Principal</strong></td>
+<td>Who is allowed to assume a role / be granted</td>
+<td>User, group, service principal or managed identity</td>
+</tr>
+<tr class="even">
+<td><strong>Assignment</strong></td>
+<td>(no direct term — you “attach” a policy)</td>
+<td>Binding a role to a principal <strong>at a scope</strong></td>
+</tr>
+</tbody>
+</table>
+</blockquote>
+<hr>
+</section>
+<section id="how-identities-role-definitions-and-assignments-interplay" class="level2">
+<h2 class="anchored" data-anchor-id="how-identities-role-definitions-and-assignments-interplay">2.3 How Identities, Role Definitions and Assignments Interplay</h2>
+<p><strong>Key Questions Answered in this Section</strong>:</p>
+<blockquote class="blockquote">
+<ul>
+<li>What are Entra identities and why do they exist?</li>
+<li>How do managed identities replace “roles + trust policies”?</li>
+</ul>
+</blockquote>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">graph LR
+    Func["Azure Function&lt;br&gt;(resource)"] --&gt;|Has| MI["Managed Identity&lt;br&gt;(system-assigned)"]
+    User[Entra User] --&gt;|Member of| Group[Entra Group]
+    RoleDef["Role Definition&lt;br&gt;What Actions /&lt;br&gt;DataActions"]
+    Scope["Scope&lt;br&gt;MG / Sub / RG / Resource"]
+    Assign["Role Assignment&lt;br&gt;principal + role + scope"]
+
+    MI --&gt; Assign
+    Group --&gt; Assign
+    RoleDef --&gt; Assign
+    Scope --&gt; Assign
+    Assign --&gt;|Grants| Resource[Azure Resource&lt;br&gt;at &amp; below scope]
+
+    style Func fill:#f9f,stroke:#333
+    style User fill:#f9f,stroke:#333
+    style RoleDef fill:#bbf,stroke:#333
+    style Assign fill:#bbf,stroke:#333
+    style Resource fill:#dfd,stroke:#333
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p><strong>AWS contrast: the policy travels with the identity, and a trust policy guards the role</strong></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">graph LR
+    L["AWS Lambda&lt;br&gt;(service principal)"] --&gt;|"sts:AssumeRole"| ROLE["IAM Role&lt;br&gt;(an identity)"]
+    TRUST["Trust policy&lt;br&gt;who may assume"] -.-&gt;|"guards"| ROLE
+    PERM["Permissions policy&lt;br&gt;Action + Resource list"] --&gt;|"attached to"| ROLE
+    ROLE --&gt;|"Allow on listed ARNs"| S3["S3 bucket"]
+
+    classDef aws fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    class L,ROLE,TRUST,PERM,S3 aws
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Step</th>
+<th>AWS</th>
+<th>Azure</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Give the workload an identity</td>
+<td>Create a role <strong>and</strong> write a trust policy naming <code>lambda.amazonaws.com</code></td>
+<td>Turn on the Function App’s <strong>managed identity</strong> (the trust is implicit)</td>
+</tr>
+<tr class="even">
+<td>Grant permissions</td>
+<td>Attach a policy <strong>to the role</strong>; the policy lists resource ARNs</td>
+<td>Create a role assignment <strong>on the storage account</strong>, naming the identity</td>
+</tr>
+<tr class="odd">
+<td>Where you look to audit “who can touch this bucket / account?”</td>
+<td>Every role and policy that might mention the ARN, plus the bucket policy</td>
+<td>The resource’s <strong>Access control (IAM)</strong> blade, which shows assignments here and inherited from above</td>
+</tr>
+</tbody>
+</table>
+<p><strong>An Example (mirror of “Lambda → S3”)</strong></p>
+<ul>
+<li>Goal: An <strong>Azure Function</strong> accessing <strong>Blob Storage</strong></li>
+<li>Principal: the Function App’s <strong>system-assigned managed identity</strong></li>
+<li>No trust policy to write: the identity is <strong>created with, bound to, and deleted with</strong> the Function App 👇</li>
+</ul>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 1) Give the Function App an identity (≈ creating the role + trust policy in one go)</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ex">az</span> functionapp identity assign <span class="dt">\</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--name</span> func-demo <span class="dt">\</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--resource-group</span> rg-demo</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="co"># 2) Grant that identity a data role on ONE storage account (≈ the permissions policy)</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="ex">az</span> role assignment create <span class="dt">\</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">--assignee-object-id</span> <span class="op">&lt;</span>principalId-from-step-1<span class="op">&gt;</span> <span class="dt">\</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">--assignee-principal-type</span> ServicePrincipal <span class="dt">\</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">--role</span> <span class="st">"Storage Blob Data Contributor"</span> <span class="dt">\</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">--scope</span> /subscriptions/<span class="op">&lt;</span>sub-id<span class="op">&gt;</span>/resourceGroups/rg-demo/providers/Microsoft.Storage/storageAccounts/stexample123</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li>In code, <strong>no keys, no connection strings with secrets</strong>:</li>
+</ul>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> azure.identity <span class="im">import</span> DefaultAzureCredential</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> azure.storage.blob <span class="im">import</span> BlobServiceClient</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>client <span class="op">=</span> BlobServiceClient(</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    account_url<span class="op">=</span><span class="st">"https://stexample123.blob.core.windows.net"</span>,</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    credential<span class="op">=</span>DefaultAzureCredential(),   <span class="co"># picks up the managed identity in Azure,</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>)                                          <span class="co"># your `az login` identity on your laptop</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li>Where is the <strong>“trust policy”</strong> then? Two answers:
+<ul>
+<li><strong>Managed identity</strong> → the platform <em>is</em> the trust: only that resource can obtain tokens for it.</li>
+<li><strong>External workloads</strong> (GitHub Actions, another cloud, Kubernetes) → a <strong>federated identity credential</strong> on an app registration or user-assigned managed identity. This is the closest thing to an AWS trust policy / <code>AssumeRoleWithWebIdentity</code>:</li>
+</ul></li>
+</ul>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode json code-with-copy"><code class="sourceCode json"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">"name"</span><span class="fu">:</span> <span class="st">"github-main-branch"</span><span class="fu">,</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">"issuer"</span><span class="fu">:</span> <span class="st">"https://token.actions.githubusercontent.com"</span><span class="fu">,</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>  <span class="dt">"subject"</span><span class="fu">:</span> <span class="st">"repo:my-org/my-repo:ref:refs/heads/main"</span><span class="fu">,</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">"audiences"</span><span class="fu">:</span> <span class="ot">[</span><span class="st">"api://AzureADTokenExchange"</span><span class="ot">]</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<blockquote class="blockquote">
+<p>🔁 <strong>AWS vs Azure nuance</strong></p>
+<ul>
+<li>AWS: <strong>identity-centric</strong> — you attach a policy <em>to the role</em>, and the policy lists resources.</li>
+<li>Azure: <strong>scope-centric</strong> — you create an assignment <em>at the resource (or its parent)</em>, naming who gets which role. To answer “who can touch this storage account?”, open the account’s <strong>Access control (IAM)</strong> blade.</li>
+<li><strong>System-assigned</strong> MI = 1:1 with a resource, dies with it. <strong>User-assigned</strong> MI = standalone resource you can share across many resources (closest to a reusable AWS role).</li>
+</ul>
+</blockquote>
+<hr>
+</section>
+<section id="structure-of-an-azure-role-definition" class="level2">
+<h2 class="anchored" data-anchor-id="structure-of-an-azure-role-definition">2.4 Structure of an Azure Role Definition</h2>
+<p>Every role definition contains:</p>
+<ul>
+<li><code>Name</code>, <code>Description</code>, <code>IsCustom</code></li>
+<li><code>Actions</code> / <code>NotActions</code> → <strong>control plane</strong> (ARM)</li>
+<li><code>DataActions</code> / <code>NotDataActions</code> → <strong>data plane</strong></li>
+<li><code>AssignableScopes</code> → where it may be assigned</li>
+</ul>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode json code-with-copy"><code class="sourceCode json"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">"Name"</span><span class="fu">:</span> <span class="st">"Blob Reader - Docs Team"</span><span class="fu">,</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">"IsCustom"</span><span class="fu">:</span> <span class="kw">true</span><span class="fu">,</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>  <span class="dt">"Description"</span><span class="fu">:</span> <span class="st">"Read containers and blobs; no write, no keys."</span><span class="fu">,</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">"Actions"</span><span class="fu">:</span> <span class="ot">[</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Microsoft.Storage/storageAccounts/blobServices/containers/read"</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>  <span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>  <span class="dt">"NotActions"</span><span class="fu">:</span> <span class="ot">[]</span><span class="fu">,</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>  <span class="dt">"DataActions"</span><span class="fu">:</span> <span class="ot">[</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Microsoft.Storage/storageAccounts/blobServices/containers/blobs/read"</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>  <span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>  <span class="dt">"NotDataActions"</span><span class="fu">:</span> <span class="ot">[]</span><span class="fu">,</span></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>  <span class="dt">"AssignableScopes"</span><span class="fu">:</span> <span class="ot">[</span></span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>    <span class="st">"/subscriptions/&lt;sub-id&gt;/resourceGroups/rg-demo"</span></span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>  <span class="ot">]</span></span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Key principles:</p>
+<ul>
+<li><code>"*"</code> in <code>Actions</code> = full control-plane access (that’s what <strong>Owner</strong> has). Note Owner has <strong>no</strong> <code>DataActions</code> by default.</li>
+<li><strong>There is no <code>Effect</code> field.</strong> Role definitions only <em>grant</em>. <code>NotActions</code> <strong>subtracts</strong> from that role’s grant — it is <strong>not</strong> a Deny.</li>
+<li>Assignments are <strong>inherited downward</strong> (assign at Subscription → applies to every RG and resource beneath).</li>
+<li>Fine-grained conditions (the analogue of <code>${aws:username}</code> / tag-based conditions) use <strong>Azure ABAC</strong> — conditions on a role assignment, e.g., “only blobs whose index tag <code>Project</code> = <code>Cascade</code>”:</li>
+</ul>
+<pre class="text"><code>(
+ (
+  !(ActionMatches{'Microsoft.Storage/storageAccounts/blobServices/containers/blobs/read'})
+ )
+ OR
+ (
+  @Resource[Microsoft.Storage/storageAccounts/blobServices/containers/blobs/tags:Project&lt;$key_case_sensitive$&gt;] StringEquals 'Cascade'
+ )
+)</code></pre>
+<blockquote class="blockquote">
+<p>🔁 <strong>AWS vs Azure nuance</strong></p>
+<ul>
+<li>Prefer <strong>built-in roles</strong> (Reader, Contributor, Storage Blob Data Reader, Key Vault Secrets User, …) — Azure has hundreds and they are well-maintained. Custom roles are the exception, not the norm (unlike AWS customer-managed policies).</li>
+<li>ABAC conditions in Azure are currently supported for a <strong>subset of services</strong> (notably Storage blobs and queues) — not universal like IAM condition keys.</li>
+</ul>
+</blockquote>
+<hr>
+</section>
+<section id="a-is-azure-rbac-the-same-as-an-aws-iam-policy" class="level2">
+<h2 class="anchored" data-anchor-id="a-is-azure-rbac-the-same-as-an-aws-iam-policy">2.4A Is Azure RBAC the same as an AWS IAM Policy?</h2>
+<blockquote class="blockquote">
+<p>❓ Close relatives, not twins. An Azure <strong>role definition</strong> ≈ an IAM <strong>policy document</strong>. The <strong>role assignment</strong> is how it gets applied, and it is pinned to a <strong>place</strong>, not to a <strong>person</strong>.</p>
+</blockquote>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th>AWS IAM policy</th>
+<th>Azure RBAC</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>The permission list</td>
+<td>Policy document (<code>Action</code>, <code>Resource</code>)</td>
+<td><strong>Role definition</strong> (<code>Actions</code>, <code>DataActions</code>)</td>
+</tr>
+<tr class="even">
+<td>How it’s applied</td>
+<td><strong>Attached to an identity</strong> (user, group, role); the policy lists resources</td>
+<td><strong>Assigned at a scope</strong> (MG, subscription, RG, resource), naming who gets it</td>
+</tr>
+<tr class="odd">
+<td>Inheritance</td>
+<td>None; each policy lists its resources</td>
+<td><strong>Flows down</strong> the hierarchy</td>
+</tr>
+<tr class="even">
+<td>Explicit Deny</td>
+<td>✅ Yes, and a Deny always wins</td>
+<td>❌ No; <code>NotActions</code> only trims that one role</td>
+</tr>
+<tr class="odd">
+<td>Conditions</td>
+<td>On almost every service</td>
+<td>Limited (ABAC, mainly storage)</td>
+</tr>
+<tr class="even">
+<td>Management vs data access</td>
+<td>Not separated; both are just actions</td>
+<td>Separated: <code>Actions</code> vs <code>DataActions</code></td>
+</tr>
+<tr class="odd">
+<td>Resource-based policy (e.g., S3 bucket policy)</td>
+<td>Yes</td>
+<td>No separate document; a role assignment on that resource does the job</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Azure: one note (role assignment) pinned on a campus (management group) door covers every building (subscription), floor (resource group) and room (resource) inside</strong></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TB
+    G["👥 Group: Data-Engineers"] -.-&gt;|"named on the note"| N
+    N["📝 Role assignment&lt;br&gt;role: Storage Blob Data Reader&lt;br&gt;scope: Management group Workloads"]
+    N --&gt; MG["🏘️ Campus&lt;br&gt;(Management group): Workloads"]
+    MG --&gt; S1["🏢 Building (Subscription): dev"]
+    MG --&gt; S2["🏢 Building (Subscription): prod"]
+    S1 --&gt; RG1["🚪 Floor (Resource group):&lt;br&gt;rg-data-dev"]
+    S2 --&gt; RG2["🚪 Floor (Resource group):&lt;br&gt;rg-data-prod"]
+    RG1 --&gt; ST1["📦 Room (Storage account):&lt;br&gt;stdatadev"]
+    RG2 --&gt; ST2["📦 Room (Storage account):&lt;br&gt;stdataprod"]
+    ST1 -.-&gt; OK1["✅ readable"]
+    ST2 -.-&gt; OK2["✅ readable"]
+
+    classDef az fill:#E3F2FD,stroke:#1E88E5,stroke-width:2px
+    class G,N,MG,S1,S2,RG1,RG2,ST1,ST2,OK1,OK2 az
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p><strong>AWS: the permission list (IAM policy) travels with the badge (IAM role), and names each room (resource ARN) it opens</strong></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart TB
+    subgraph A1["🏢 Building (Account): dev"]
+        R1["🎫 Role: DataEngineer"] --&gt; P1["📝 Policy&lt;br&gt;s3:GetObject on&lt;br&gt;arn:...:stdatadev/*"]
+        P1 --&gt; B1["📦 Room (S3 bucket): stdatadev"]
+    end
+    subgraph A2["🏢 Building (Account): prod"]
+        R2["🎫 Role: DataEngineer&lt;br&gt;(a separate copy)"] --&gt; P2["📝 Policy&lt;br&gt;s3:GetObject on&lt;br&gt;arn:...:stdataprod/*"]
+        P2 --&gt; B2["📦 Room (S3 bucket): stdataprod"]
+    end
+    SET["🛂 Identity Center permission set&lt;br&gt;stamps out the copies"] -.-&gt; R1
+    SET -.-&gt; R2
+
+    classDef aws fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    class R1,R2,P1,P2,B1,B2,SET aws
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<blockquote class="blockquote">
+<p>🔁 <strong>AWS vs Azure nuance</strong></p>
+<ul>
+<li>AWS thinks <strong>“what can this identity do?”</strong> (look at the badge: the policies on the IAM identity). Azure thinks <strong>“who can get into this place?”</strong> (look at the door: the role assignments on the scope).</li>
+<li>Because Azure assignments <strong>inherit</strong>, one assignment at a management group replaces a permission set stamped into every account. The flip side: an assignment high up the tree is very powerful, so keep broad roles at narrow scopes.</li>
+<li>Azure has <strong>two</strong> role systems: <strong>Azure RBAC</strong> for resources, and <strong>Entra roles</strong> (Global Administrator, User Administrator, …) for the directory itself. AWS IAM covers both in one.</li>
+</ul>
+</blockquote>
+<hr>
+</section>
+<section id="b-what-is-azure-abac-and-how-does-it-differ-from-rbac" class="level2">
+<h2 class="anchored" data-anchor-id="b-what-is-azure-abac-and-how-does-it-differ-from-rbac">2.4B What is Azure ABAC, and how does it differ from RBAC?</h2>
+<blockquote class="blockquote">
+<ul>
+<li><strong>Azure ABAC is not a second permission system.</strong> It is an optional <strong>condition</strong> attached to an Azure RBAC role assignment.</li>
+<li>The condition can only <strong>narrow</strong> what the role already grants. It never adds access, and it cannot write an explicit Deny.</li>
+<li>Today it works only for <strong>Blob Storage and Queue Storage data actions</strong>.</li>
+</ul>
+</blockquote>
+<p>🏢 <strong>Analogy:</strong> RBAC is the 📝 door note (role assignment): “Senthil may read files on Floor 3 (resource group <code>rg-data</code>)”. ABAC adds a <strong>footnote</strong> (role assignment condition) to that same note: “…but only boxes (blobs) labelled <code>Project=Blue</code> (blob index tag).”</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th>Azure RBAC</th>
+<th>Azure ABAC (role assignment conditions)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Question it answers</td>
+<td><em>Who</em> can do <em>what</em>, at <em>which scope</em>?</td>
+<td>…and only when these <strong>attributes</strong> match?</td>
+</tr>
+<tr class="even">
+<td>🏢 Analogy</td>
+<td>📝 Door note (role assignment)</td>
+<td>📝 Door note <strong>with a footnote</strong> (role assignment + condition)</td>
+</tr>
+<tr class="odd">
+<td>Basis for access</td>
+<td>Role + principal + scope (MG / subscription / RG / resource)</td>
+<td>Same, <strong>plus</strong> attributes of the resource, request, environment and principal</td>
+</tr>
+<tr class="even">
+<td>Can it grant access?</td>
+<td>✅ Yes</td>
+<td>❌ No.&nbsp;It only filters what the role grants</td>
+</tr>
+<tr class="odd">
+<td>Can it deny?</td>
+<td>❌ No explicit Deny</td>
+<td>❌ No explicit Deny</td>
+</tr>
+<tr class="even">
+<td>Where it works</td>
+<td>All Azure resources</td>
+<td>Blob and Queue <strong>data actions</strong> only</td>
+</tr>
+<tr class="odd">
+<td>Why use it</td>
+<td>Simple and close to business roles</td>
+<td>Finer control and <strong>far fewer role assignments</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Why it exists:</strong> each subscription has a role-assignment limit. Instead of one assignment per container or per project, you write <strong>one</strong> assignment with a tag condition.</p>
+<p><strong>Attributes you can test (Blob Storage):</strong> container name, blob path or prefix, blob index tags, encryption scope, version or snapshot, <em>is private link</em>, <em>UTC now</em>, and <strong>custom security attributes on the principal</strong>. The last one allows a “matching tags” rule: <em>the user’s <code>Project</code> must equal the blob’s <code>Project</code></em>.</p>
+<p><strong>Azure: one role assignment, filtered by a condition</strong></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    U["👤 Senthil"] --&gt; RA["📝 Role assignment&lt;br&gt;Storage Blob Data Reader&lt;br&gt;scope: RG 'rg-ml-data'"]
+    RA --&gt; C{"🏷️ Condition:&lt;br&gt;blob tag Project = Blue?"}
+    C --&gt;|yes| OK["✅ Read allowed"]
+    C --&gt;|no| NO["⛔ Not allowed&lt;br&gt;(role granted it, condition filtered it out)"]
+    classDef az fill:#E3F2FD,stroke:#1E88E5,stroke-width:2px
+    class U,RA,C,OK,NO az
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p><strong>AWS contrast: ABAC is just a <code>Condition</code> inside an IAM policy</strong></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    R["🎭 IAM role&lt;br&gt;tag: Project=Blue"] --&gt; P["📜 IAM policy&lt;br&gt;Allow s3:GetObject&lt;br&gt;Condition: ResourceTag/Project&lt;br&gt;= PrincipalTag/Project"]
+    P --&gt; E{"Tags match?"}
+    E --&gt;|yes| A["✅ Allow"]
+    E --&gt;|no| D["⛔ Implicit deny"]
+    classDef aws fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    class R,P,E,A,D aws
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<blockquote class="blockquote">
+<p>🔁 <strong>AWS vs Azure nuance</strong></p>
+<ul>
+<li><strong>AWS:</strong> ABAC is <em>built into</em> the policy language. Any IAM policy can carry <code>aws:PrincipalTag</code> / <code>aws:ResourceTag</code> conditions, and many services support them.</li>
+<li><strong>Azure:</strong> ABAC is <em>bolted onto</em> RBAC as an optional condition on a role assignment, and today it covers only Blob and Queue data. You <strong>cannot</strong> use it to say “manage only VMs tagged <code>Team=ML</code>”.</li>
+<li><strong>Same idea in both:</strong> tags replace an explosion of roles or assignments. That makes <strong>tag hygiene a security control</strong>: whoever can change a tag can change who gets in.</li>
+<li><strong>Don’t confuse it with Azure Policy.</strong> 🔍 Policy inspects what gets <em>created or configured</em>. ABAC narrows who can <em>read or write data</em>.</li>
+</ul>
+</blockquote>
+<hr>
+</section>
+<section id="the-concept-of-groups-and-why-azure-roles-dont-stack-like-iam" class="level2">
+<h2 class="anchored" data-anchor-id="the-concept-of-groups-and-why-azure-roles-dont-stack-like-iam">2.5 The Concept of Groups (and why Azure “roles” don’t stack like IAM)</h2>
+<blockquote class="blockquote">
+<ul>
+<li>Entra groups provide the scalable organisational pattern for access.</li>
+</ul>
+</blockquote>
+<ul>
+<li>One user can belong to multiple groups</li>
+<li>Role assignments are made to groups at a scope</li>
+<li>Azure evaluates <strong>all role assignments</strong> that apply to the user (direct + via groups + inherited from parent scopes)</li>
+</ul>
+<p>This encourages:</p>
+<blockquote class="blockquote">
+<p>Assign roles to <strong>groups</strong>, at the <strong>narrowest scope</strong> that works.</p>
+</blockquote>
+<section id="user-in-2-groups-one-group-allows-other-group-says-nothing" class="level3">
+<h3 class="anchored" data-anchor-id="user-in-2-groups-one-group-allows-other-group-says-nothing">2.5.1 User in 2 groups; One Group Allows, Other Group Says Nothing</h3>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    User[Entra User]
+    GroupA[Entra Group A]
+    GroupB[Entra Group B]
+
+    AssignA["Assignment A&lt;br&gt;Role: Storage Blob Data Reader&lt;br&gt;Scope: stexample123"]
+    AssignB["Assignment B&lt;br&gt;Role: Reader&lt;br&gt;Scope: rg-demo&lt;br&gt;(no DataActions)"]
+
+    ST[Storage account: stexample123]
+
+    User --&gt;|Member of| GroupA
+    User --&gt;|Member of| GroupB
+    GroupA --&gt; AssignA
+    GroupB --&gt; AssignB
+
+    User --&gt;|"Reads a blob&lt;br&gt;(DataAction)"| ST
+    AssignA --&gt;|Grant found| ST
+    AssignB -.-&gt;|Nothing relevant| ST
+    ST --&gt; Success[Access Granted]
+
+    style AssignA fill:#bbf,stroke:#333
+    style AssignB fill:#eee,stroke:#333
+    style Success fill:#dfd,stroke:#333
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<ul>
+<li>At least one assignment grants <code>.../blobs/read</code></li>
+<li>✅ Access is granted</li>
+</ul>
+<blockquote class="blockquote">
+<ul>
+<li>Azure RBAC is <strong>additive</strong> — same as IAM’s default behaviour.</li>
+</ul>
+</blockquote>
+<hr>
+</section>
+<section id="user-in-2-groups-one-group-allows-other-group-denies-this-is-where-azure-differs" class="level3">
+<h3 class="anchored" data-anchor-id="user-in-2-groups-one-group-allows-other-group-denies-this-is-where-azure-differs">2.5.2 User in 2 groups; One Group Allows, Other Group “Denies” — ⚠️ this is where Azure differs</h3>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    User[Entra User]
+    GroupA[Entra Group A]
+    GroupB[Entra Group B]
+
+    AssignA["Assignment A&lt;br&gt;Role: Storage Blob Data Reader&lt;br&gt;Scope: stexample123"]
+    AssignB["Assignment B&lt;br&gt;Custom role with&lt;br&gt;NotDataActions: .../blobs/read&lt;br&gt;Scope: stexample123"]
+
+    ST[Storage account: stexample123]
+
+    User --&gt;|Member of| GroupA
+    User --&gt;|Member of| GroupB
+    GroupA --&gt; AssignA
+    GroupB --&gt; AssignB
+
+    User --&gt;|Reads a blob| ST
+    AssignA --&gt;|Grant found| ST
+    AssignB -.-&gt;|"NotDataActions only&lt;br&gt;trims THIS role -&lt;br&gt;not a Deny"| ST
+    ST --&gt; Surprise["Access GRANTED"]
+
+    style AssignA fill:#bbf,stroke:#333
+    style AssignB fill:#fdd,stroke:#333
+    style Surprise fill:#ffe0b2,stroke:#333
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p><strong>AWS contrast: the same setup ends in Access Denied</strong></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    User["IAM User"]
+    GA["IAM Group A&lt;br&gt;Allow s3:GetObject"]
+    GB["IAM Group B&lt;br&gt;Deny s3:GetObject"]
+    S3["S3 bucket"]
+
+    User --&gt;|"member of"| GA
+    User --&gt;|"member of"| GB
+    User --&gt;|"GetObject"| S3
+    GA --&gt;|"Allow found"| S3
+    GB --&gt;|"🛑 explicit Deny found"| S3
+    S3 --&gt; D["❌ Access Denied&lt;br&gt;Deny always wins"]
+
+    classDef aws fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    class User,GA,GB,S3,D aws
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<ul>
+<li>In AWS, an <strong>explicit Deny</strong> in <em>any</em> policy wins → Access Denied.</li>
+<li>In Azure, <code>NotActions</code> / <code>NotDataActions</code> are <strong>not denies</strong>. They only shrink the role they’re written in. Group A’s grant still stands → <strong>Access Granted</strong>.</li>
+<li>How do you actually <em>block</em> something in Azure?</li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Need</th>
+<th>Azure mechanism</th>
+<th>AWS analogue</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Block a <em>configuration</em> (e.g., public blob access, wrong Region, no tags)</td>
+<td><strong>Azure Policy</strong> with <code>Deny</code> effect</td>
+<td>SCP / Config rule</td>
+</tr>
+<tr class="even">
+<td>Block specific <em>principals</em> from actions at a scope</td>
+<td><strong>Deny assignments</strong> — created by the platform (e.g., <strong>Deployment Stacks</strong> deny settings, Managed Applications); <em>you cannot hand-author one directly</em></td>
+<td>Explicit Deny in IAM / SCP</td>
+</tr>
+<tr class="odd">
+<td>Restrict a grant to a subset of data</td>
+<td><strong>ABAC condition</strong> on the role assignment</td>
+<td>Condition keys</td>
+</tr>
+<tr class="even">
+<td>Stop accidental deletion / changes</td>
+<td><strong>Resource locks</strong> (<code>CanNotDelete</code>, <code>ReadOnly</code>)</td>
+<td>Termination protection (per service)</td>
+</tr>
+</tbody>
+</table>
+<blockquote class="blockquote">
+<p>🔁 <strong>AWS vs Azure nuance</strong></p>
+<ul>
+<li>IAM’s mental model is <em>“Allow everything you need, then Deny the dangerous bits”</em>. Azure’s is <em>“Grant only what’s needed, at the narrowest scope; enforce guardrails with Policy”</em>.</li>
+<li>If you catch yourself designing “deny” roles in Azure, stop — the right tool is almost always <strong>Azure Policy</strong> or a <strong>narrower scope</strong>.</li>
+</ul>
+</blockquote>
+<hr>
+</section>
+<section id="is-azure-policy-the-same-as-an-aws-scp" class="level3">
+<h3 class="anchored" data-anchor-id="is-azure-policy-the-same-as-an-aws-scp">2.5.3 Is Azure Policy the same as an AWS SCP?</h3>
+<blockquote class="blockquote">
+<p>❓ No.&nbsp;They overlap for “what can be created” rules, but they answer <strong>different questions</strong>. An <strong>SCP limits badges</strong> (caps what IAM identities can do). <strong>Azure Policy is the building inspector</strong> (checks the resources that get built, whoever builds them).</p>
+</blockquote>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th>AWS SCP</th>
+<th>Azure Policy</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Question it answers</td>
+<td>“What is the <strong>most</strong> anyone in this account can do?”</td>
+<td>“What is allowed to <strong>exist</strong>, and how must it be configured?”</td>
+</tr>
+<tr class="even">
+<td>What it checks</td>
+<td>The <strong>caller’s API action</strong></td>
+<td>The <strong>resource</strong> being created or changed (its properties)</td>
+</tr>
+<tr class="odd">
+<td>Grants anything?</td>
+<td>No, only a ceiling</td>
+<td>No, only rules</td>
+</tr>
+<tr class="even">
+<td>Exempt parties</td>
+<td>The management account</td>
+<td>None by default (exemptions are explicit)</td>
+</tr>
+<tr class="odd">
+<td>Possible effects</td>
+<td>Deny</td>
+<td>Deny, <strong>Audit</strong>, <strong>Modify</strong>, <strong>DeployIfNotExists</strong>, <strong>DenyAction</strong> (block deletes), and more</td>
+</tr>
+<tr class="even">
+<td>Existing resources</td>
+<td>Not checked</td>
+<td><strong>Scanned</strong> and reported as compliant / non-compliant</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Azure: the inspector (Azure Policy) reads the blueprint (the resource’s properties), not the badge (the caller’s identity)</strong></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    O["👑 Subscription Owner&lt;br&gt;(RBAC already allowed)"] --&gt;|"create VM&lt;br&gt;size: Standard_D64s_v5&lt;br&gt;region: eastus"| INS{"🔍 Azure Policy&lt;br&gt;assigned on the campus&lt;br&gt;(management group)&lt;br&gt;allowed sizes: B-series&lt;br&gt;allowed regions: centralindia"}
+    INS --&gt;|"blueprint (VM properties)&lt;br&gt;breaks the rule"| NO["❌ Denied&lt;br&gt;even for the Owner"]
+    INS -.-&gt;|"missing tag?"| FIX["🔧 Modify:&lt;br&gt;add the tag automatically"]
+    INS -.-&gt;|"existing VMs"| REP["📋 Compliance report:&lt;br&gt;3 non-compliant"]
+
+    classDef az fill:#E3F2FD,stroke:#1E88E5,stroke-width:2px
+    class O,INS,NO,FIX,REP az
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p><strong>AWS: the SCP caps the badge (the IAM identity’s permissions), whatever is being built</strong></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    A["🎫 Admin role in member account&lt;br&gt;IAM: AdministratorAccess"] --&gt; CAP{"🚧 SCP on the OU&lt;br&gt;Deny ec2:RunInstances&lt;br&gt;unless t2.micro"}
+    CAP --&gt;|"over the ceiling"| NO["❌ AccessDenied"]
+    CAP --&gt;|"under the ceiling"| OK["✅ allowed"]
+    HQ["🏛️ HQ (Management account)"] -.-&gt;|"SCPs don't apply"| FREE["no ceiling"]
+    CFG["📋 AWS Config rules&lt;br&gt;(separate service)"] -.-&gt;|"audit / remediate&lt;br&gt;existing resources"| OK
+
+    classDef aws fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    class A,CAP,NO,OK,HQ,FREE,CFG aws
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p><strong>Where they overlap and where they don’t</strong></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Goal</th>
+<th>AWS</th>
+<th>Azure</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Only small VM sizes in Dev (the t2.micro example)</td>
+<td>SCP with an instance-type condition ✅</td>
+<td>Policy “allowed VM sizes” ✅ — <strong>both work</strong></td>
+</tr>
+<tr class="even">
+<td>Only one Region</td>
+<td>SCP on <code>aws:RequestedRegion</code> ✅</td>
+<td>Policy “allowed locations” ✅ — <strong>both work</strong></td>
+</tr>
+<tr class="odd">
+<td>Every storage account must block public access</td>
+<td>Hard with an SCP; use an AWS Config rule</td>
+<td>Policy <strong>Deny</strong> or <strong>Modify</strong> ✅</td>
+</tr>
+<tr class="even">
+<td>Add a tag to everything automatically</td>
+<td>Not possible with an SCP</td>
+<td>Policy <strong>Modify</strong> ✅</td>
+</tr>
+<tr class="odd">
+<td>Nobody in prod may read secrets</td>
+<td>SCP denies <code>GetSecretValue</code> ✅</td>
+<td>Policy <strong>can’t</strong> block data reads; just <strong>don’t grant</strong> the Key Vault secrets role</td>
+</tr>
+<tr class="even">
+<td>Nobody may switch off audit logging</td>
+<td>SCP denies <code>cloudtrail:StopLogging</code> ✅</td>
+<td>Policy can deny or auto-fix the <em>setting</em>; to stop <em>people</em>, limit their roles</td>
+</tr>
+</tbody>
+</table>
+<blockquote class="blockquote">
+<p>🔁 <strong>AWS vs Azure nuance</strong></p>
+<ul>
+<li>Azure Policy ≈ <strong>SCP + AWS Config rules + auto-remediation</strong>, minus the “ceiling on people” part.</li>
+<li>In Azure, the ceiling on people comes from <strong>granting less RBAC at narrower scopes</strong> (and PIM for elevation), not from a hand-written deny.</li>
+<li>Habit to unlearn: AWS teams often reach for an SCP first. In Azure, ask <em>“is this about the <strong>thing</strong> or the <strong>person</strong>?”</em> Thing → Azure Policy. Person → RBAC scope.</li>
+</ul>
+</blockquote>
+<hr>
+</section>
+</section>
+<section id="managed-identities-service-principal-secrets-azures-roles-users" class="level2">
+<h2 class="anchored" data-anchor-id="managed-identities-service-principal-secrets-azures-roles-users">2.6 Managed Identities &gt;&gt; Service Principal Secrets (Azure’s “Roles &gt;&gt; Users”)</h2>
+<blockquote class="blockquote">
+<p>❓ Why do modern teams prefer managed identities over service principals with secrets?</p>
+</blockquote>
+<p>Security best practices emphasise:</p>
+<ul>
+<li>Avoid long-lived secrets (client secrets ≈ AWS access keys)</li>
+<li>Prefer <strong>managed identities</strong> for anything running <em>in</em> Azure</li>
+<li>Prefer <strong>workload identity federation</strong> for anything running <em>outside</em> Azure (CI/CD, other clouds, on-prem Kubernetes)</li>
+<li>Reduce blast radius (narrow scope, user-assigned MI per workload)</li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>AWS pattern</th>
+<th>Azure pattern</th>
+<th>Secret to rotate?</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>IAM user + access keys</td>
+<td>Service principal + client secret / certificate</td>
+<td>❌ Yes — avoid</td>
+</tr>
+<tr class="even">
+<td>IAM role for EC2 / Lambda / ECS task</td>
+<td><strong>Managed identity</strong> (system- or user-assigned)</td>
+<td>✅ No</td>
+</tr>
+<tr class="odd">
+<td>OIDC → <code>AssumeRoleWithWebIdentity</code> (e.g., GitHub)</td>
+<td><strong>Federated identity credential</strong></td>
+<td>✅ No</td>
+</tr>
+<tr class="even">
+<td>Cross-account role</td>
+<td>Same tenant: just assign RBAC across subscriptions. Cross-tenant: <strong>Azure Lighthouse</strong> or multi-tenant app</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Azure: the room (Function App) already has a badge (managed identity); it just asks for a day pass (OAuth access token)</strong></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    APP["📦 Function App&lt;br&gt;with managed identity"] --&gt;|"1 'token for storage, please'"| EP["🪪 Local identity endpoint&lt;br&gt;backed by Entra ID"]
+    EP --&gt;|"2 OAuth access token"| APP
+    APP --&gt;|"3 Bearer token"| ST["📦 Storage account"]
+    ST --&gt;|"4 check door notes&lt;br&gt;(role assignments)"| RB{"📝 RBAC:&lt;br&gt;Blob Data Reader&lt;br&gt;on this account?"}
+    RB --&gt;|"yes"| OK["✅ data returned"]
+
+    classDef az fill:#E3F2FD,stroke:#1E88E5,stroke-width:2px
+    class APP,EP,ST,RB,OK az
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p><strong>AWS: the service (Lambda / EC2) puts on a role’s badge (IAM role) first via AssumeRole, then signs each request (SigV4)</strong></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    L["⚙️ Lambda / EC2"] --&gt;|"1 AssumeRole&lt;br&gt;(trust policy checked)"| STS["🛂 AWS STS"]
+    STS --&gt;|"2 temporary keys&lt;br&gt;access key, secret, token"| L
+    L --&gt;|"3 SigV4-signed request"| S3["📦 S3"]
+    S3 --&gt;|"4 evaluate"| IAM{"🧮 IAM:&lt;br&gt;role policy + bucket policy&lt;br&gt;+ SCP"}
+    IAM --&gt;|"allow"| OK["✅ data returned"]
+
+    classDef aws fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    class L,STS,S3,IAM,OK aws
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<blockquote class="blockquote">
+<p>🔁 <strong>AWS vs Azure nuance</strong></p>
+<ul>
+<li>There is <strong>no “AssumeRole” step</strong> for workloads in Azure. A managed identity simply requests a token for the target resource (e.g., <code>https://storage.azure.com/</code>) from the local metadata endpoint — and RBAC decides.</li>
+<li><strong>Cross-subscription access is free of ceremony</strong>: subscriptions in the same tenant share identities, so you just add a role assignment. Cross-<em>account</em> plumbing in AWS often disappears.</li>
+</ul>
+</blockquote>
+<hr>
+<blockquote class="blockquote">
+<ul>
+<li>❓ How do humans vs applications securely access Azure? (Entra ID vs Entra External ID)</li>
+</ul>
+</blockquote>
+</section>
+<section id="how-should-employees-access-azure-hint-entra-id-is-the-idp" class="level2">
+<h2 class="anchored" data-anchor-id="how-should-employees-access-azure-hint-entra-id-is-the-idp">2.7 How Should Employees Access Azure? (hint: Entra ID <em>is</em> the IdP)</h2>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">---
+title: How employees access Azure subscriptions
+---
+
+flowchart LR
+
+User[Corporate User]
+
+subgraph PathA["Path A: Native Entra ID (most common)"]
+    ENTRA["Microsoft Entra ID&lt;br&gt;(+ Conditional Access, MFA)"]
+    PIM["Privileged Identity&lt;br&gt;Management (PIM)"]
+
+    subgraph Tenant["Entra tenant"]
+        subgraph MG["Management Group: Prod"]
+            SubA["Subscription A"]
+            SubB["Subscription B"]
+        end
+    end
+
+    User --&gt; ENTRA
+    ENTRA --&gt;|"Eligible role -&lt;br&gt;activate just-in-time"| PIM
+    PIM --&gt;|"Role assignment&lt;br&gt;(group, MG scope)"| MG
+end
+
+subgraph PathB["Path B: External IdP / other tenants"]
+    EXT["Okta / Ping / AD FS&lt;br&gt;(federated to Entra)"]
+    LH["Azure Lighthouse /&lt;br&gt;B2B guest"]
+    User --&gt; EXT
+    EXT --&gt;|"SAML / WS-Fed&lt;br&gt;to Entra"| ENTRA2["Entra ID"]
+    ENTRA2 --&gt; LH
+    LH --&gt;|"Delegated access"| OtherTenant["Subscriptions in&lt;br&gt;another tenant"]
+end
+
+ENTRA --&gt; Token1["OAuth 2.0 tokens&lt;br&gt;(access + refresh)"]
+ENTRA2 --&gt; Token2["OAuth 2.0 tokens"]
+
+Token1 --&gt; Console1[Azure Portal / CLI / SDK]
+Token2 --&gt; Console2[Azure Portal / CLI / SDK]
+
+Legend1[["*PIM:
+Eligible roles activated for a limited time,
+with approval / justification / MFA"]]
+Legend2[["*Role assignment at MG scope:
+Inherited by every subscription below"]]
+
+classDef container fill:#f4f6f9,stroke:#2c3e50,stroke-width:2px,color:#000;
+classDef azbox fill:#e8f4fd,stroke:#1f4e79,stroke-width:1px;
+classDef idpbox fill:#fdf2e9,stroke:#a04000,stroke-width:1px;
+
+class PathA,PathB,Tenant,MG container;
+class ENTRA,PIM,SubA,SubB,ENTRA2,LH azbox;
+class EXT idpbox;
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p><strong>AWS contrast: one desk (IAM Identity Center), one temporary badge (STS credentials) per building (account)</strong></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    U["👩 Corporate user"] --&gt; IDP["🪪 Corporate IdP&lt;br&gt;(often Entra ID itself)"]
+    IDP --&gt; IC["🛂 IAM Identity Center"]
+    IC --&gt;|"pick account + permission set"| T1["🎫 temp creds&lt;br&gt;Account dev / Admin"]
+    IC --&gt;|"pick account + permission set"| T2["🎫 temp creds&lt;br&gt;Account prod / ReadOnly"]
+    T1 --&gt; A1["🏢 Building (Account): dev"]
+    T2 --&gt; A2["🏢 Building (Account): prod"]
+
+    classDef aws fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    class U,IDP,IC,T1,T2,A1,A2 aws
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<blockquote class="blockquote">
+<p>🔁 <strong>AWS vs Azure nuance</strong></p>
+<ul>
+<li>AWS: user → Identity Center → <strong>pick an account + permission set</strong> → STS temp creds for <em>that</em> account.</li>
+<li>Azure: user signs in <strong>once</strong> → sees <strong>every subscription</strong> they have a role on. No account-switching, no permission sets — just <strong>role assignments inherited down the management-group tree</strong>.</li>
+<li>The AWS diagram’s “Azure AD as external IdP” box becomes the <strong>centre</strong> of the Azure diagram.</li>
+<li>Just-in-time elevation (PIM) is the Azure answer to “don’t give admins standing access”.</li>
+</ul>
+</blockquote>
+<hr>
+</section>
+<section id="how-should-customers-access-applications-on-azure" class="level2">
+<h2 class="anchored" data-anchor-id="how-should-customers-access-applications-on-azure">2.8 How Should Customers Access Applications on Azure?</h2>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">---
+title: How to enable access to an application deployed in Azure
+---
+
+flowchart LR
+    AppUser[Application User]
+    App["Web / Mobile App"]
+
+    ExtID["Microsoft Entra External ID&lt;br&gt;(external tenant)&lt;br&gt;(AuthN: sign-up / sign-in,&lt;br&gt;social IdPs)"]
+
+    API["Your API&lt;br&gt;(App Service / Functions /&lt;br&gt;Container Apps)"]
+    MI["Managed Identity&lt;br&gt;of the API"]
+    Data["Blob Storage / Cosmos DB /&lt;br&gt;Azure SQL"]
+    SAS["User-delegation SAS&lt;br&gt;(short-lived, scoped URL)"]
+
+    AppUser --&gt; App
+    App --&gt;|"1 Sign-in"| ExtID
+    ExtID --&gt;|"2 ID + access token (JWT)"| App
+    App --&gt;|"3 Call API with token"| API
+    API --&gt;|"4 Validate JWT,&lt;br&gt;apply app authZ"| API
+    API --&gt;|"5 Access data as itself"| MI
+    MI -.-&gt;|"6 RBAC"| Data
+    API -.-&gt;|"Optional: direct&lt;br&gt;upload/download"| SAS
+    SAS -.-&gt; App
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p><strong>AWS contrast: Cognito can hand end users real AWS credentials</strong></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+    AU["📱 App user"] --&gt; APP["Web / Mobile App"]
+    APP --&gt;|"1 sign in"| UP["Cognito User Pool&lt;br&gt;(AuthN)"]
+    UP --&gt;|"2 JWT"| APP
+    APP --&gt;|"3 JWT"| IP["Cognito Identity Pool"]
+    IP --&gt;|"4 AssumeRoleWithWebIdentity"| STS["AWS STS"]
+    STS --&gt;|"5 temp AWS creds"| APP
+    APP --&gt;|"6 call S3 / DynamoDB&lt;br&gt;directly"| DATA["S3 / DynamoDB"]
+
+    classDef aws fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    class AU,APP,UP,IP,STS,DATA aws
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p>In the building analogy: <strong>Cognito Identity Pool gives visitors (end users) a staff badge</strong> (scoped, temporary AWS credentials). <strong>Azure keeps visitors in the lobby</strong> (they never touch Azure resources directly): your API (which has its own badge, a managed identity) fetches things for them, or hands out a <strong>one-room, time-limited pass</strong> (a user-delegation SAS).</p>
+<blockquote class="blockquote">
+<p>🔁 <strong>AWS vs Azure nuance</strong></p>
+<ul>
+<li><strong>Cognito User Pool → Entra External ID</strong> (the successor to Azure AD B2C; B2C is no longer sold to new customers since May 2025).</li>
+<li><strong>Cognito Identity Pool → no direct equivalent.</strong> Azure doesn’t normally hand <em>cloud</em> credentials to end users. The idiomatic pattern is:
+<ul>
+<li>your <strong>API</strong> authenticates the user’s JWT and accesses data with its <strong>managed identity</strong>, or</li>
+<li>the API mints a <strong>user-delegation SAS</strong> (signed with Entra credentials, time-boxed, scoped to one blob/container) for direct browser/mobile upload.</li>
+</ul></li>
+</ul>
+</blockquote>
+</section>
+<section id="a-joint-recap" class="level2">
+<h2 class="anchored" data-anchor-id="a-joint-recap">2.7 &amp; 2.8 - A Joint Recap</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Feature</th>
+<th>Entra ID (workforce)</th>
+<th>Entra External ID (customers)</th>
+<th>AWS analogue</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Used by</td>
+<td>Employees</td>
+<td>App users</td>
+<td>Identity Center / Cognito</td>
+</tr>
+<tr class="even">
+<td>Purpose</td>
+<td>Access Azure + M365 + SaaS</td>
+<td>Access <em>your</em> application</td>
+<td>—</td>
+</tr>
+<tr class="odd">
+<td>Grants portal access?</td>
+<td>Yes</td>
+<td>No</td>
+<td>Yes / No</td>
+</tr>
+<tr class="even">
+<td>Grants CLI access?</td>
+<td>Yes</td>
+<td>No</td>
+<td>Yes / No</td>
+</tr>
+<tr class="odd">
+<td>Issues Azure credentials?</td>
+<td>Yes (tokens, RBAC applies)</td>
+<td>No (app tokens only; use API + MI or SAS)</td>
+<td>Yes / Yes (Identity Pool)</td>
+</tr>
+<tr class="even">
+<td>Scope</td>
+<td>Tenant-wide</td>
+<td>Application-level (separate external tenant)</td>
+<td>Org-wide / App-level</td>
+</tr>
+</tbody>
+</table>
+<hr>
+</section>
+<section id="bonus-aws-azure-security-cheat-sheet" class="level2">
+<h2 class="anchored" data-anchor-id="bonus-aws-azure-security-cheat-sheet">2.9 Bonus — AWS ↔︎ Azure Security Cheat Sheet</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>AWS</th>
+<th>Azure</th>
+<th>🏢 Analogy</th>
+<th>Same thing?</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>IAM (identities)</td>
+<td>Microsoft Entra ID</td>
+<td>🪪 Badge office</td>
+<td>Similar, but one per <strong>tenant</strong>, not one per account</td>
+</tr>
+<tr class="even">
+<td>IAM policies</td>
+<td>Azure RBAC role definitions + <strong>role assignments</strong></td>
+<td>📝 Note on a door</td>
+<td>Close relatives; Azure pins it to a <strong>scope</strong> and inherits it downward</td>
+</tr>
+<tr class="odd">
+<td>ABAC (tag <code>Condition</code> in IAM policies)</td>
+<td><strong>Azure ABAC</strong>: conditions on role assignments (Blob and Queue data only)</td>
+<td>📝 Footnote on the door note</td>
+<td>Similar idea, much narrower reach in Azure</td>
+</tr>
+<tr class="even">
+<td>Explicit Deny</td>
+<td><em>(none hand-written)</em>; deny assignments are platform-created</td>
+<td>🛑 “Do not enter” sign</td>
+<td>❌ Different: Azure is grant-only</td>
+</tr>
+<tr class="odd">
+<td>SCPs</td>
+<td><strong>No exact equivalent.</strong> Configuration rules → Azure Policy; ceiling on people → grant less RBAC</td>
+<td>🚧 Ceiling on badges</td>
+<td>❌ Different question; overlap only for “what can be created”</td>
+</tr>
+<tr class="even">
+<td>Permission boundaries</td>
+<td><em>(no direct equivalent)</em>: narrow scopes, PIM, Policy</td>
+<td>🚧 Ceiling on one badge</td>
+<td>❌</td>
+</tr>
+<tr class="odd">
+<td>AWS Config rules (+ remediation)</td>
+<td><strong>Azure Policy</strong> (Audit, Modify, DeployIfNotExists) + Azure Resource Graph</td>
+<td>🔍 Building inspector</td>
+<td>✅ Close</td>
+</tr>
+<tr class="even">
+<td>IAM role for service</td>
+<td>Managed identity</td>
+<td>🪪 Badge built into the room</td>
+<td>✅ Close, with no trust policy to write</td>
+</tr>
+<tr class="odd">
+<td>OIDC trust policy (<code>AssumeRoleWithWebIdentity</code>)</td>
+<td>Federated identity credential</td>
+<td>🪪 Badge honoured from an outside office</td>
+<td>✅ Close</td>
+</tr>
+<tr class="even">
+<td>STS</td>
+<td>Entra token endpoint / local identity endpoint</td>
+<td>🎟️ Day-pass counter</td>
+<td>✅ Close</td>
+</tr>
+<tr class="odd">
+<td>Cross-account role</td>
+<td>Same tenant: just an RBAC assignment. Other tenant: Azure Lighthouse / B2B guest</td>
+<td>👨‍🔧 Visitor badge</td>
+<td>Simpler in Azure inside one tenant</td>
+</tr>
+<tr class="even">
+<td>IAM Identity Center</td>
+<td>Entra ID + PIM</td>
+<td>🛂 Badge-swap desk</td>
+<td>❌ No desk needed in Azure; one badge sees every building</td>
+</tr>
+<tr class="odd">
+<td>Cognito User Pool</td>
+<td>Entra External ID</td>
+<td>🛎️ Visitor reception</td>
+<td>✅ Close</td>
+</tr>
+<tr class="even">
+<td>Cognito Identity Pool</td>
+<td><em>(no equivalent)</em>: API + managed identity, or user-delegation SAS</td>
+<td>🎫 Staff badge for visitors</td>
+<td>❌ Azure keeps visitors in the lobby</td>
+</tr>
+<tr class="odd">
+<td>KMS / Secrets Manager</td>
+<td>Azure Key Vault (keys, secrets, certificates) / Managed HSM</td>
+<td>🔐 Safe</td>
+<td>✅ Close</td>
+</tr>
+<tr class="even">
+<td>GuardDuty / Security Hub</td>
+<td>Microsoft Defender for Cloud</td>
+<td>📹 Security cameras</td>
+<td>✅ Close</td>
+</tr>
+<tr class="odd">
+<td>CloudTrail</td>
+<td>Activity Log + Entra sign-in &amp; audit logs</td>
+<td>📒 Visitor log</td>
+<td>✅ Close, split across two logs</td>
+</tr>
+</tbody>
+</table>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+<nav class="page-navigation" aria-label="Page">
+  <div class="nav-page nav-page-previous">
+      <a href="./01-introduction.html" class="pagination-link" aria-label="1. Introduction to Azure (for an AWS mind)">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-title">1. Introduction to Azure (for an AWS mind)</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./03-compute.html" class="pagination-link" aria-label="03. Compute in Azure (for an AWS mind)">
+        <span class="nav-page-text"><span class="chapter-title">03. Compute in Azure (for an AWS mind)</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>
