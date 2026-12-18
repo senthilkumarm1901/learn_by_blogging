@@ -1,0 +1,102 @@
+---
+title: "0. AWS → Azure: The Roadmap"
+author: "Senthil Kumar"
+toc: false
+format:
+  html:
+    navbar:
+      right:
+        - text: "Blog"
+          href: "https://senthilkumarm1901.github.io/learn_by_blogging/blog.html"
+          target: _self
+        - text: "LinkedIn"
+          href: "https://www.linkedin.com/in/senthilkumarm1901"
+          target: _blank
+        - text: "Medium"
+          href: "https://medium.com/@senthilkumar.m1901"
+          target: _blank
+---
+
+
+👈 **Back to:** [📝 Blog](https://senthilkumarm1901.github.io/learn_by_blogging/blog.html) | [💼 LinkedIn](https://www.linkedin.com/in/senthilkumarm1901) | [✍️ Medium](https://medium.com/@senthilkumar.m1901)
+
+---
+
+## 0.1 Why this series?
+
+> These notes "translate" my AWS notes into Azure — not just service-name swaps, but the **change in mental model** you need when you cross over.
+
+Each chapter mirrors the AWS chapter section-by-section, and every section carries a callout:
+
+> 🔁 **AWS vs Azure nuance** — where the *thinking* differs, not just the name.
+
+---
+
+## 0.2 The Structure
+
+```mermaid
+flowchart LR
+    A[Cloud Fundamentals]
+    A --> B[Security]
+    A --> C[Compute]
+    A --> D[Networking]
+    A --> E[Storage]
+    A --> F[Databases]
+    A --> G[Monitoring]
+    A --> H[Optimization]
+```
+
+| # | Pillar | AWS chapter | Azure chapter | Status |
+|---|---|---|---|---|
+| 1 | Cloud Fundamentals | 01_introduction_to_aws.md | 01_introduction_to_azure.md | ✅ Translated |
+| 2 | Security | 02_security.md | 02_security_azure.md | ✅ Translated |
+| 3 | Compute | 03_compute.md | 03_compute_azure.md | ✅ Translated |
+| 4 | Networking | — | 04_networking_azure.md | ⏳ Planned |
+| 5 | Storage | — | 05_storage_azure.md | ⏳ Planned |
+| 6 | Databases | — | 06_databases_azure.md | ⏳ Planned |
+| 7 | Monitoring | — | 07_monitoring_azure.md | ⏳ Planned |
+| 8 | Optimization | — | 08_optimization_azure.md | ⏳ Planned |
+
+---
+
+## 0.3 Service Map at a Glance (all 8 pillars)
+
+| Pillar | AWS | Azure | One-line nuance |
+|---|---|---|---|
+| Fundamentals | Organization → OU → Account | Entra tenant → Management Group → Subscription → **Resource Group** | Azure adds a *Resource Group* layer — a lifecycle & RBAC boundary with no true AWS equivalent |
+| Fundamentals | Root user | *No root user* — Global Administrator + emergency-access accounts | Every human is an Entra identity; even the most powerful one is subject to policy |
+| Fundamentals | Service-specific APIs, SigV4 | **Azure Resource Manager (ARM)** — one control-plane endpoint, OAuth tokens | One front door for every control-plane call |
+| Fundamentals | CloudFormation (stacks) | **Bicep / ARM templates** (+ Deployment Stacks) | Templates are submitted *to* ARM; no stack unless you ask for one |
+| Security | IAM (identity **and** authorization in one service) | **Entra ID** (identity) + **Azure RBAC** (authorization) + **Azure Policy** (governance) | Three separate products, three separate questions |
+| Security | IAM Role for a service | **Managed Identity** | No trust policy to write — the identity is bound to the resource |
+| Security | IAM Identity Center | Entra ID (native) + **PIM** | No "switch role into account" — one identity sees many subscriptions |
+| Security | Cognito | **Entra External ID** | No identity-pool equivalent handing Azure credentials to end users |
+| Compute | EC2 / AMI | Virtual Machines / **Azure Compute Gallery** image | A VM is a *bundle* of separate resources (NIC, disk, IP) |
+| Compute | Auto Scaling Group | **VM Scale Sets** (Flexible) | — |
+| Compute | ECS (+Fargate) | **Azure Container Apps** / Azure Container Instances | Azure's "ECS" is Kubernetes-backed but hides Kubernetes |
+| Compute | EKS | **AKS** | Control plane available at no charge on the Free tier |
+| Compute | Lambda | **Azure Functions** (Flex Consumption) | Triggers + **bindings**; a *Function App* hosts many functions |
+| Networking | VPC / Subnet (AZ-bound) | VNet / Subnet (**region-wide, spans AZs**) | Subnets are *not* tied to an AZ in Azure |
+| Networking | Security Group / NACL | **NSG** (+ Application Security Groups) | NSG is stateful and can attach to a subnet *or* a NIC |
+| Networking | Route 53 / CloudFront | Azure DNS + Traffic Manager / **Front Door** | — |
+| Storage | S3 (bucket → object) | Blob Storage (**storage account → container → blob**) | One extra level; the storage account is the unit of config |
+| Storage | EBS / EFS | Managed Disks / Azure Files (+ Azure NetApp Files) | — |
+| Databases | RDS / Aurora | Azure SQL Database / Managed Instance, Azure Database for PostgreSQL / MySQL | — |
+| Databases | DynamoDB | **Cosmos DB** | Multi-model, multi-API, 5 consistency levels |
+| Monitoring | CloudWatch / CloudTrail | **Azure Monitor** (Log Analytics, App Insights) / **Activity Log** | KQL is the lingua franca of Azure observability |
+| Optimization | Cost Explorer, Trusted Advisor, Savings Plans | **Cost Management**, **Azure Advisor**, Reservations, Savings Plan, **Azure Hybrid Benefit** | Licence portability (Windows/SQL) is a uniquely Azure lever |
+
+---
+
+## 0.4 Ten Mindset Shifts (AWS brain → Azure brain)
+
+1. **Identity is the tenant, not the account.** In AWS the account is the hard boundary; in Azure the **Entra tenant** is the identity boundary and **subscriptions** are billing/management containers *inside* it.
+2. **Resource Groups are first-class.** Think "everything for this workload, deleted together".
+3. **There is no root user.** You protect *Global Administrators* and *emergency-access accounts* instead.
+4. **"Role" means the opposite thing.** AWS *role* = an identity you assume. Azure *role* = a permission set (≈ an AWS *policy*).
+5. **Authorization is assigned at a scope and inherited downward** (Management Group → Subscription → RG → Resource), not attached to an identity.
+6. **Azure RBAC is (almost) allow-only.** You cannot hand-write an "explicit Deny" the way you do in an IAM policy; guardrails live in **Azure Policy**.
+7. **Control plane vs data plane is explicit in permissions** (`Actions` vs `DataActions`). Owner of a storage account ≠ reader of its blobs.
+8. **One control-plane front door (ARM)** for every service — great for IaC (Bicep/ARM/Terraform) and audit (Activity Log).
+9. **Subnets span zones.** Zonal resilience is a property of the *resource* (zonal / zone-redundant), not of the subnet you place it in.
+10. **PaaS-first culture.** App Service, Functions, Container Apps and Azure SQL are where Azure shines; reach for VMs last.

@@ -1,0 +1,1186 @@
+---
+title: "03. Compute in Azure (for an AWS mind)"
+author: "Senthil Kumar"
+format:
+  html:
+    navbar:
+      right:
+        - text: "Blog"
+          href: "https://senthilkumarm1901.github.io/learn_by_blogging/blog.html"
+          target: _self
+        - text: "LinkedIn"
+          href: "https://www.linkedin.com/in/senthilkumarm1901"
+          target: _blank
+        - text: "Medium"
+          href: "https://medium.com/@senthilkumar.m1901"
+          target: _blank
+---
+
+
+👈 **Back to:** [📝 Blog](https://senthilkumarm1901.github.io/learn_by_blogging/blog.html) | [💼 LinkedIn](https://www.linkedin.com/in/senthilkumarm1901) | [✍️ Medium](https://medium.com/@senthilkumar.m1901)
+
+---
+
+## 3.1 Introduction to Compute Options in Azure
+
+> ❓ When should you choose VMs, Containers, App Service, or Serverless?
+
+### Understanding Servers
+
+- A **server** processes requests from clients and returns responses.
+- Servers provide **CPU, memory, and networking** for applications.
+- Most applications serve **HTTP/API requests** (web servers like IIS, Apache, Nginx).
+- In Azure, you choose a **compute service** to run these servers.
+
+---
+
+### Choose the Right Compute Option
+
+Colour key for the paired diagrams in this chapter: **blue = Azure** (on top, in focus), **orange = AWS** (below, for contrast).
+
+Azure compute falls into **four categories** (one more than the AWS framing):
+
+- **Virtual Machines** — Azure Virtual Machines, VM Scale Sets
+- **Containers** — Azure Container Apps, Azure Container Instances, AKS
+- **Managed app platform (PaaS)** — **Azure App Service**
+- **Serverless** — Azure Functions
+
+**Azure: five seats, from most control to least**
+
+```mermaid
+flowchart LR
+  Q{What do you<br>want to manage?}
+  Q -->|"OS + everything"| VM["Virtual Machines /<br>VM Scale Sets"]
+  Q -->|"Kubernetes itself"| AKS["AKS"]
+  Q -->|"Containers, not clusters"| ACA["Container Apps<br>(or ACI for one-off)"]
+  Q -->|"Just my web app code"| APP["App Service"]
+  Q -->|"Just a function,<br>triggered by events"| FN["Azure Functions"]
+
+  VM -.-> M1["Most control,<br>most toil"]
+  FN -.-> M2["Least control,<br>least toil"]
+
+  classDef az fill:#E3F2FD,stroke:#1E88E5,stroke-width:2px
+  class Q,VM,AKS,ACA,APP,FN,M1,M2 az
+```
+
+**AWS contrast: three headline categories; the PaaS seat exists but is rarely the first stop**
+
+```mermaid
+flowchart LR
+  Q{What do you<br>want to manage?}
+  Q -->|"OS + everything"| EC2["EC2 /<br>Auto Scaling Group"]
+  Q -->|"Kubernetes itself"| EKS["EKS"]
+  Q -->|"Containers, not clusters"| ECS["ECS on Fargate<br>(AWS's own orchestrator)"]
+  Q -.->|"Just my web app code<br>(less common path)"| EB["Elastic Beanstalk /<br>App Runner"]
+  Q -->|"Just a function,<br>triggered by events"| L["Lambda"]
+
+    classDef aws fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    class Q,EC2,EKS,ECS,EB,L aws
+```
+
+#### 🏢 The building analogy, extended to compute: who looks after the room?
+
+Chapter 1 made every resource a **📦 room**. Compute services differ in **how much of the room you fit out and maintain yourself**:
+
+| 🏢 Analogy | Azure | AWS | You look after |
+|---|---|---|---|
+| 🪑 Bare room (a VM) you furnish and maintain | Virtual Machines / VM Scale Sets | EC2 / Auto Scaling Group | OS, patches, runtime, app |
+| 🏗️ Co-working space you run, with a managed front desk (Kubernetes control plane) | AKS | EKS | Node pools (VMs), upgrades, add-ons, pods |
+| 🛋️ Serviced office suite (serverless containers): you bring the staff (containers), the landlord (Microsoft / AWS) supplies desks | Container Apps / Container Instances | ECS on Fargate / single Fargate task | Container image, scaling rules |
+| 🏬 Fully serviced shopfront (web PaaS) | **App Service** | Elastic Beanstalk / App Runner | App code (or container) |
+| ⏱️ Meeting room booked by the minute (functions) | Azure Functions | Lambda | Function code |
+
+
+**Virtual Machines (VMs)**
+
+- Closest to traditional servers
+- Full OS control
+- Run on a **hypervisor** (Azure's is a customised Hyper-V)
+
+**Azure Virtual Machines**
+
+- Azure's VM service (≈ EC2)
+- Microsoft manages hardware + hypervisor
+- You manage OS and applications
+
+> 🔁 **AWS vs Azure nuance**
+>
+> * **App Service** deserves its own category in Azure. It's a mature, widely used PaaS for web apps/APIs (code *or* container), with deployment slots, autoscale and built-in auth. Its closest AWS cousins (Elastic Beanstalk, App Runner) play a smaller role in typical AWS designs.
+> * Azure culture is **PaaS-first**: start from Functions / Container Apps / App Service and justify your way *down* to VMs.
+> * 🏢 In analogy terms: an AWS team usually starts by renting a **bare room (EC2)** and moves up; an Azure team usually starts at the **serviced shopfront (App Service)** or **serviced office (Container Apps)** and moves down only when it needs to.
+
+---
+
+## 3.2 Azure Virtual Machines
+
+- Azure VMs provide **resizable virtual servers**
+- Created via Portal, `az` CLI, PowerShell, SDK, Bicep/ARM/Terraform
+- You define:
+    - **Size** (CPU, memory, temp storage, network bandwidth)
+    - **Image** (OS), security, networking, access
+
+### A VM is a *bundle* of resources
+
+**Azure: a VM is several separate resources (rooms) on the same resource group (floor)**
+
+```mermaid
+flowchart LR
+    IMG["Image<br>(Marketplace /<br>Compute Gallery)"] -->|"Create VM"| VM["Virtual Machine"]
+    VM --- OSD[("OS Managed Disk")]
+    VM --- DD[("Data Disk(s)")]
+    VM --- NIC["Network Interface (NIC)"]
+    NIC --- PIP["Public IP<br>(optional)"]
+    NIC --- NSG["Network Security Group"]
+    NIC --- SUB["Subnet in a VNet"]
+
+    style IMG fill:#E3F2FD,stroke:#1E88E5,stroke-width:2px
+    style VM fill:#E3F2FD,stroke:#1E88E5,stroke-width:2px
+    style OSD fill:#F1F8E9,stroke:#689F38,stroke-width:2px
+```
+
+**AWS contrast: the root volume, primary network interface and auto-assigned IP feel like parts of the instance**
+
+```mermaid
+flowchart LR
+    subgraph INST["EC2 instance (one thing in the console)"]
+        EC2["EC2 instance"]
+        EBS[("Root EBS volume<br>deleted on terminate<br>by default")]
+        ENI["Primary ENI<br>always deleted with<br>the instance"]
+        PIP["Auto-assigned public IP<br>released with the instance"]
+        EC2 --- EBS
+        EC2 --- ENI
+        ENI --- PIP
+    end
+    AMI["AMI"] -->|"Launch instance"| EC2
+    ENI --- SG["Security group"]
+    ENI --- SN["Subnet in a VPC"]
+
+    classDef aws fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    class EC2,EBS,ENI,PIP,AMI,SG,SN aws
+```
+
+> 🔁 **AWS vs Azure nuance**
+>
+> * In EC2, the ENI, root EBS volume and public IP feel like *parts of* the instance. In Azure, **NIC, disks, public IP and NSG are separate ARM resources** in your Resource Group.
+> * Deleting a VM may **leave orphaned disks, NICs and IPs** (still billing!) unless you set their *delete option* to "delete with VM" — or you delete the whole Resource Group.
+> * 🏢 Analogy: in Azure the VM, its disks, NIC and public IP are **separate rooms (resources) on one floor (resource group)**. Removing the VM room leaves the others rented (and billed) unless you clear the whole floor (delete the resource group). In AWS the root volume and network card are **built into the instance** and leave with it.
+
+### VM Image (≈ AMI)
+
+- Template used to create VMs
+- Contains:
+    - OS
+    - Architecture (x64 / Arm64)
+    - **Generation** (Gen1 BIOS / **Gen2** UEFI — prefer Gen2)
+    - Optional pre-installed software
+
+**Image vs VM**
+
+- Image = template / recipe
+- VM = running server / instantiation of the recipe
+- Equivalent to **Class vs Object** (same as AMI vs EC2)
+
+**Image Reuse — Azure Compute Gallery**
+
+**Azure: capture once into a gallery with versions, replicated to the Regions you pick**
+
+```mermaid
+flowchart LR
+    VM1["VM #1<br>(configured)"] -->|"Capture"| DEF["Image definition<br>(e.g., ubuntu-ml-base)"]
+    DEF --> V1["Image version 1.0.0"]
+    DEF --> V2["Image version 1.1.0"]
+    V2 -->|"Replicated to<br>multiple Regions"| R1["centralindia"]
+    V2 --> R2["southindia"]
+    V2 -->|"Create VM"| VM2["VM #2 ... VM #N"]
+
+    style DEF fill:#E3F2FD,stroke:#1E88E5,stroke-width:2px
+    style V1 fill:#E3F2FD,stroke:#1E88E5,stroke-width:2px
+    style V2 fill:#E3F2FD,stroke:#1E88E5,stroke-width:2px
+```
+
+**AWS contrast: a flat, Region-scoped AMI that you copy Region by Region**
+
+```mermaid
+flowchart LR
+    AMI1["AMI #1"] -->|"Launch"| EC1["EC2 instance #1<br>(configured)"]
+    EC1 -->|"Create image<br>(source instance stays usable)"| AMI2["AMI #2<br>one Region, no versions"]
+    AMI2 -->|"Launch"| ECN["EC2 #2 ... #N"]
+    AMI2 -.->|"Copy image<br>(new AMI ID per Region)"| AMI3["Copy of AMI #2<br>in another Region"]
+
+    classDef aws fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    class AMI1,EC1,AMI2,ECN,AMI3 aws
+```
+
+> 🔁 **AWS vs Azure nuance**
+>
+> * An AMI is a flat, Region-scoped object you copy around. **Azure Compute Gallery** adds structure: **gallery → image definition → versioned image versions**, each version **replicated to the Regions you choose**, shareable via RBAC, across tenants or publicly (community gallery).
+> * **Generalized vs Specialized**: a *generalized* image has machine-specific info removed (Sysprep on Windows, `waagent -deprovision` on Linux) — and **the source VM can no longer be used after generalizing**. In AWS you can create an AMI from a running instance and keep using it. In Azure, capture a *specialized* image if you need to keep the source VM, or snapshot/clone first.
+
+---
+
+### Where Can You Find Images?
+
+| AWS | Azure |
+|---|---|
+| Quick Start AMIs | **Azure Marketplace** first-party images (Ubuntu, Windows Server, RHEL, …) |
+| AWS Marketplace | **Azure Marketplace** (third-party, often with software licence billed in) |
+| My AMIs | **Azure Compute Gallery** (your private images) |
+| Community AMIs | **Community galleries** |
+| EC2 Image Builder | **Azure VM Image Builder** (based on HashiCorp Packer) |
+
+---
+
+## 3.3 Types of Azure VM Sizes
+
+**Azure: VM families, by letter**
+
+```mermaid
+flowchart TD
+  VMF((Azure VM Families))
+  E0(B-series<br>Burstable)
+  E1(D-series<br>General Purpose)
+  E2(F-series<br>Compute Optimized)
+  E3(L-series<br>Storage Optimized)
+  E4(E / M-series<br>Memory Optimized)
+  E5(N-series<br>GPU: NC / ND / NV)
+  E6(H-series<br>HPC)
+
+  U0[Dev/test, low-traffic<br>web servers]
+  U1[Web servers,<br>app servers]
+  U2[Batch, gaming,<br>CPU-heavy ML inference]
+  U3[NoSQL DBs,<br>big local NVMe]
+  U4[In-memory DBs, SAP,<br>large caches]
+  U5["NC: training/inference<br>ND: large-scale DL<br>NV: visualisation"]
+  U6[CFD, simulations,<br>InfiniBand MPI]
+
+  VMF --> E0 --> U0
+  VMF --> E1 --> U1
+  VMF --> E2 --> U2
+  VMF --> E3 --> U3
+  VMF --> E4 --> U4
+  VMF --> E5 --> U5
+  VMF --> E6 --> U6
+
+  classDef az fill:#E3F2FD,stroke:#1E88E5,stroke-width:2px
+  class VMF,E0,E1,E2,E3,E4,E5,E6 az
+```
+
+**AWS contrast: EC2 instance families, by letter**
+
+```mermaid
+flowchart TD
+  EC2((EC2 instance families))
+  T("t: Burstable")
+  G("m: General purpose")
+  C("c: Compute optimized")
+  S("i / d: Storage optimized")
+  R("r / x: Memory optimized")
+  A("p / g: GPU<br>inf / trn: AWS ML chips")
+
+  EC2 --> T --> UT[Dev/test, low-traffic<br>web servers]
+  EC2 --> G --> UG[Web servers,<br>app servers]
+  EC2 --> C --> UC[Batch, CPU-heavy<br>ML inference]
+  EC2 --> S --> US[NoSQL DBs,<br>big local NVMe]
+  EC2 --> R --> UR[In-memory DBs,<br>large caches]
+  EC2 --> A --> UA[Training and<br>inference]
+
+  classDef aws fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+  class EC2,T,G,C,S,R,A aws
+```
+
+### Reading a VM size name (≈ `c5.large`)
+
+`Standard_D4s_v5` → **D** = general-purpose family · **4** = vCPUs · **s** = supports Premium SSD · **v5** = generation
+
+**Azure: the name tells you the vCPU count**
+
+```mermaid
+flowchart LR
+    N["Standard_D4s_v5"] --> F["D = family<br>(general purpose)"]
+    N --> V["4 = vCPUs"]
+    N --> S["s = Premium SSD capable"]
+    N --> G["v5 = version"]
+
+    classDef az fill:#E3F2FD,stroke:#1E88E5,stroke-width:2px
+    class N,F,V,S,G az
+```
+
+**AWS contrast: the name tells you a size word; look up the vCPU count**
+
+```mermaid
+flowchart LR
+    N["c5.large"] --> F["c = family<br>(compute optimized)"]
+    N --> G["5 = generation"]
+    N --> S["large = size<br>(2 vCPUs for c5)"]
+
+    classDef aws fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    class N,F,G,S aws
+```
+
+| Letter in name | Meaning |
+|---|---|
+| `a` | AMD processor |
+| `p` | Arm-based processor |
+| `d` | Local temp disk included |
+| `s` | Premium Storage capable |
+| `l` | Low memory per vCPU |
+| `m` | Memory-intensive |
+
+| EC2 family | Azure family (closest) |
+|---|---|
+| t (burstable) | **B** |
+| m (general) | **D** |
+| c (compute) | **F** |
+| r / x (memory) | **E** / **M** |
+| i (storage) | **L** |
+| p / g (GPU) | **NC / ND / NV** |
+| hpc | **H** (HB / HC / HX) |
+
+> 🔁 **AWS vs Azure nuance**
+>
+> * **vCPU count is in the name** in Azure (`D4` = 4 vCPU); AWS uses size words (`large`, `xlarge`).
+> * AWS also offers its **own ML chips** (`inf` Inferentia, `trn` Trainium). Azure's ML families (NC / ND / NV) are built on NVIDIA or AMD GPUs.
+> * **Quota is per VM family, per Region, per subscription** — GPU families (NC/ND) usually start at **0 quota**. Request quota *before* the ML project kicks off.
+
+### High availability & scaling for VMs
+
+| Need | AWS | Azure |
+|---|---|---|
+| Scale out / in automatically | Auto Scaling Group | **VM Scale Sets** (prefer *Flexible* orchestration) |
+| Survive a data-center loss | Instances in multiple AZs | VMs / VMSS across **zones 1, 2, 3** |
+| Survive a rack/host failure (no AZs) | Spread placement group | **Availability Set** (fault + update domains) |
+| Cheap interruptible capacity | Spot Instances | **Azure Spot VMs** |
+| Instance metadata | IMDS `169.254.169.254` | IMDS `169.254.169.254` (same address!) |
+
+---
+
+## 3.4 Container Services on Azure
+
+- Containers package **code + dependencies**
+- Portable across environments (dev → prod → cloud)
+- Solve "works on my machine" problems
+
+### Docker
+
+- Most common container tooling
+- Images stored in **Azure Container Registry (ACR)** (≈ ECR)
+
+**Containers vs VMs**
+
+- Containers share host OS → lightweight, fast startup
+- VMs include full OS → heavier, more isolation
+
+**Azure: VMs on a bare-metal hypervisor, and an AKS node is itself one of those VMs**
+
+```mermaid
+flowchart BT
+
+    subgraph VMS["Azure Virtual Machines"]
+        direction BT
+
+        VS["Azure host server"]
+        VP["Azure Hypervisor<br/>(customised Hyper-V)"]
+
+        subgraph VM_GROUP[" "]
+            direction LR
+
+            subgraph VM1["VM 1"]
+                direction BT
+                G1["Guest OS<br/>(Windows)"]
+                A1["Application 1"]
+                G1 --> A1
+            end
+
+            subgraph VM2["VM 2"]
+                direction BT
+                G2["Guest OS<br/>(Ubuntu)"]
+                A2["Application 2"]
+                G2 --> A2
+            end
+
+            subgraph VM3["VM 3"]
+                direction BT
+                G3["Guest OS<br/>(RHEL)"]
+                A3["Application 3"]
+                G3 --> A3
+            end
+        end
+
+        VS --> VP
+        VP --> G1
+        VP --> G2
+        VP --> G3
+    end
+
+    subgraph CONTAINERS["Containers on an AKS node"]
+        direction BT
+
+        CS["AKS node<br/>(itself an Azure VM)"]
+        COS["Node OS<br/>(Azure Linux / Ubuntu)"]
+        CP["Container runtime<br/>(containerd)"]
+
+        subgraph C_GROUP[" "]
+            direction LR
+
+            C1["Container 1<br/>Application 1"]
+            C2["Container 2<br/>Application 2"]
+            C3["Container 3<br/>Application 3"]
+        end
+
+        CS --> COS --> CP
+        CP --> C1
+        CP --> C2
+        CP --> C3
+    end
+
+    style VS fill:#79BDB5,stroke:none
+    style CS fill:#79BDB5,stroke:none
+
+    style COS fill:#D5D9D9,stroke:none
+
+    style VP fill:#BCE4D0,stroke:none
+    style CP fill:#BCE36B,stroke:none
+
+    style G1 fill:#8393DF,stroke:none
+    style A1 fill:#8393DF,stroke:none
+    style G2 fill:#D5D9D9,stroke:none
+    style A2 fill:#D5D9D9,stroke:none
+    style G3 fill:#9BCDE3,stroke:none
+    style A3 fill:#9BCDE3,stroke:none
+
+    style C1 fill:#8393DF,stroke:none
+    style C2 fill:#D5D9D9,stroke:none
+    style C3 fill:#9BCDE3,stroke:none
+```
+
+**AWS contrast: the same two stacks, on Nitro and EC2**
+
+```mermaid
+flowchart BT
+    subgraph VMS["Amazon EC2"]
+        direction BT
+        VS["AWS host server<br/>(Nitro cards)"] --> VP["Nitro Hypervisor<br/>(lightweight, KVM-based)"]
+        VP --> I1["Instance 1<br/>Guest OS + App 1"]
+        VP --> I2["Instance 2<br/>Guest OS + App 2"]
+        VP --> I3["Instance 3<br/>Guest OS + App 3"]
+    end
+
+    subgraph CONT["Containers on an ECS / EKS node"]
+        direction BT
+        CS["EC2 instance"] --> COS["Node OS<br/>(Amazon Linux / Bottlerocket)"] --> CP["containerd<br/>+ ECS agent or kubelet"]
+        CP --> C1["Container 1"]
+        CP --> C2["Container 2"]
+        CP --> C3["Container 3"]
+    end
+
+    classDef aws fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    class VS,VP,I1,I2,I3,CS,COS,CP,C1,C2,C3 aws
+```
+
+> 🔁 **AWS vs Azure nuance**
+>
+> * Azure VMs run on a **bare-metal hypervisor** (a hardened Hyper-V), so there is no separate "host OS" layer for you to think about — same as AWS Nitro.
+> * In practice the two pictures **stack**: an AKS node *is* an Azure VM, so your containers sit on top of the VM picture. Only the serverless options (ACI, Container Apps consumption) hide the VM from you.
+> * The runtime is **containerd**, not Docker. You still *build* images with Docker; Kubernetes stopped needing the Docker engine at v1.24 (true for EKS too).
+
+---
+
+### Orchestrate Containers
+
+At scale, you need orchestration to handle:
+
+- Placement
+- Failures
+- Scaling
+- Monitoring
+
+Azure container services — a **spectrum**, not a pair:
+
+**Azure: one engine (Kubernetes), three levels of exposure**
+
+```mermaid
+flowchart LR
+  ACI["Azure Container<br>Instances (ACI)<br>single container group,<br>no orchestrator"] --> ACA["Azure Container Apps (ACA)<br>serverless containers,<br>Kubernetes under the hood<br>(KEDA, Envoy, Dapr) - hidden"] --> AKS["Azure Kubernetes<br>Service (AKS)<br>full Kubernetes API"]
+
+  ACI -.-> A1["≈ a single Fargate task"]
+  ACA -.-> A2["≈ ECS on Fargate /<br>App Runner"]
+  AKS -.-> A3["≈ EKS"]
+
+  classDef az fill:#E3F2FD,stroke:#1E88E5,stroke-width:2px
+  class ACI,ACA,AKS az
+```
+
+**AWS contrast: two different engines, and Fargate is a capacity choice under either**
+
+```mermaid
+flowchart LR
+    subgraph ENG["Orchestrator (pick one)"]
+        direction LR
+        ECS["Amazon ECS<br>AWS's own engine<br>(no Kubernetes)"]
+        EKS["Amazon EKS<br>full Kubernetes API"]
+    end
+    subgraph CAP["Capacity (pick one)"]
+        direction LR
+        EC2["EC2 instances<br>(you manage)"]
+        FG["AWS Fargate<br>(serverless)"]
+    end
+    ENG --> CAP
+
+    classDef aws fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    class ECS,EKS,EC2,FG aws
+```
+
+> 🔁 **AWS vs Azure nuance — there is no "ECS" in Azure**
+>
+> * AWS built its *own* orchestrator (ECS) alongside Kubernetes (EKS). Azure bet on **Kubernetes everywhere** — then built **Container Apps** as an *opinionated, Kubernetes-free experience on top of Kubernetes*.
+> * So "ECS vs EKS" in AWS becomes "**Container Apps vs AKS**" in Azure: *do you want the Kubernetes API or not?*
+> * In AWS, **Fargate is a launch type**: a capacity switch you flip under ECS or EKS. In Azure, "serverless containers" is a **product** (Container Apps / ACI), not a switch on AKS. The nearest switch is **AKS virtual nodes**.
+
+---
+
+## Azure Container Apps (ACA) — the "ECS + Fargate" seat
+
+- Serverless containers: **no nodes to manage**
+- Built-in **HTTP ingress**, **revisions** (traffic splitting / blue-green), **KEDA autoscaling** (HTTP, queue length, events), **scale to zero**
+- **Jobs** for run-to-completion / scheduled / event-driven tasks
+- Groups apps in an **environment** (shared VNet + Log Analytics) ≈ an ECS cluster
+
+**Azure: containers grouped by app and revision; no hosts in sight**
+
+```mermaid
+flowchart TB
+    subgraph ENV["Container Apps Environment (≈ ECS Cluster)"]
+        direction TB
+
+        subgraph APP1["Container App: web · revision v2"]
+            direction LR
+            R1["Replica 1"]
+            R2["Replica 2"]
+            R3["Replica 3"]
+
+            R1 ~~~ R2 ~~~ R3
+        end
+
+        subgraph APP2["Container App: api · revision v5"]
+            direction LR
+            R4["Replica 1"]
+            R5["Replica 2"]
+
+            R4 ~~~ R5
+        end
+
+        subgraph JOB["Container Apps Job: nightly-etl"]
+            direction LR
+            J1["Execution"]
+        end
+
+        APP1 ~~~ APP2 ~~~ JOB
+    end
+
+    INFRA["Microsoft-managed compute<br/>(no VMs in your subscription)"]
+    ENV -.-> INFRA
+
+    style ENV fill:#FFFFFF,stroke:#444,stroke-width:2px
+    style APP1 fill:#F8F9FA,stroke:#888,stroke-width:2px
+    style APP2 fill:#F8F9FA,stroke:#888,stroke-width:2px
+    style JOB fill:#F8F9FA,stroke:#888,stroke-width:2px,stroke-dasharray: 5 5
+    style INFRA fill:#E3F2FD,stroke:#1E88E5,stroke-dasharray: 5 5
+
+    classDef container fill:#E3F2FD,stroke:#1E88E5,stroke-width:2px
+
+    class R1,R2,R3,R4,R5,J1 container
+```
+
+**AWS contrast: ECS on EC2 groups containers by the instance they run on**
+
+```mermaid
+flowchart TB
+    subgraph ECS["Amazon ECS Cluster"]
+        direction TB
+
+        subgraph EC2_1["EC2 Container Instance 1"]
+            direction LR
+            C1["Container 1"]
+            C2["Container 2"]
+            C3["Container 3"]
+            C1 ~~~ C2 ~~~ C3
+        end
+
+        subgraph EC2_2["EC2 Container Instance 2"]
+            direction LR
+            C4["Container 4"]
+            C5["Container 5"]
+            C4 ~~~ C5
+        end
+
+        EC2_1 ~~~ EC2_2
+    end
+
+    FG["On Fargate, the EC2 boxes disappear:<br>each task runs on its own<br>AWS-managed capacity"]
+    ECS -.-> FG
+
+    style ECS fill:#FFFFFF,stroke:#444,stroke-width:2px
+    style EC2_1 fill:#F8F9FA,stroke:#888,stroke-width:2px
+    style EC2_2 fill:#F8F9FA,stroke:#888,stroke-width:2px
+    classDef aws fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    class C1,C2,C3,C4,C5,FG aws
+```
+
+> 🔁 **AWS vs Azure nuance**
+>
+> * The AWS diagram groups containers by **the EC2 instance they run on**. The ACA diagram groups them by **app and revision**, because there is no instance for you to see. Scaling changes the *replica count*, not the number of hosts you look after.
+> * Each replica can hold **several containers** (main + sidecars + init containers), the same way a task or pod can.
+> * 🏢 Analogy: **ECS on EC2** is renting rooms (EC2 instances) and seating your staff (containers) in them yourself. **Container Apps** is a serviced office suite (Container Apps environment): you say how many staff (replicas) you need, and the landlord (Microsoft) finds the desks.
+
+### Container App definition (≈ Task Definition)
+
+```yaml
+properties:
+  configuration:
+    ingress:
+      external: true
+      targetPort: 80
+  template:
+    containers:
+      - name: web
+        image: nginx
+        resources:
+          cpu: 0.25
+          memory: 0.5Gi
+    scale:
+      minReplicas: 0
+      maxReplicas: 10
+```
+
+Or simply:
+
+```bash
+az containerapp up \
+  --name web \
+  --resource-group rg-demo \
+  --image nginx \
+  --ingress external \
+  --target-port 80
+```
+
+### ACA Summary
+
+- Azure-native *experience*, Kubernetes *engine* (hidden)
+- Containers run in **replicas** of a **revision**
+- Consumption (serverless) or **dedicated workload profiles** (incl. GPU)
+
+---
+
+## Azure Kubernetes Service (AKS) — the "EKS" seat
+
+- Managed **Kubernetes** on Azure
+- Microsoft manages the control plane — **Free tier has no control-plane charge** (no financially backed SLA); **Standard tier** adds an uptime SLA
+- **Node pools** (system + user), each backed by a **VM Scale Set** = worker nodes
+- Containers run inside **pods**
+- **AKS Automatic** — an opinionated mode where node management, scaling and many day-2 settings are handled for you
+- **Virtual nodes** — burst pods onto ACI (≈ EKS on Fargate)
+
+### Where is the "ECS Agent" in Azure?
+
+- On an **AKS node**, the **kubelet** does the agent's job: it registers the node and starts/stops pods via containerd
+- AKS nodes come from a **node pool** = a **VM Scale Set** in a Microsoft-created *node resource group* (`MC_<rg>_<cluster>_<region>`)
+- In **Container Apps**, there is **no agent you can see or patch**
+
+**Azure: kubelet + containerd do the agent's job on every AKS node**
+
+```mermaid
+flowchart TB
+    subgraph AKS["AKS Cluster"]
+        direction TB
+
+        subgraph POOL["Node pool (backed by a VM Scale Set)"]
+            direction TB
+
+            subgraph NODE["AKS Node (Azure VM)"]
+                direction TB
+
+                subgraph CONTAINERS[" "]
+                    direction LR
+                    C1["Container 1"]
+                    C2["Container 2"]
+                    C3["Container 3"]
+
+                    C1 ~~~ C2 ~~~ C3
+                end
+
+                AGENT["kubelet + containerd<br/>(≈ ECS Agent)"]
+
+                CONTAINERS ~~~ AGENT
+            end
+        end
+    end
+
+    CP["Kubernetes control plane<br/>(managed by Microsoft)"]
+    CP -.->|"schedules pods"| AGENT
+
+    classDef container fill:#E3F2FD,stroke:#1E88E5,stroke-width:2px
+    classDef agent fill:#F3E5F5,stroke:#7B1FA2,stroke-width:2px
+
+    class C1,C2,C3 container
+    class AGENT agent
+
+    style AKS fill:#FFFFFF,stroke:#444,stroke-width:2px
+    style POOL fill:#FAFAFA,stroke:#888,stroke-width:1px,stroke-dasharray: 5 5
+    style NODE fill:#F8F9FA,stroke:#888,stroke-width:2px
+    style CONTAINERS fill:transparent,stroke:none
+    style CP fill:#E8F5E9,stroke:#43A047
+```
+
+**AWS contrast: the ECS agent turns an EC2 instance into a container instance**
+
+```mermaid
+flowchart TB
+    subgraph ECS["Amazon ECS Cluster"]
+        direction TB
+
+        subgraph EC2["EC2 Container Instance"]
+            direction TB
+
+            subgraph CONTAINERS[" "]
+                direction LR
+                C1["Container 1"]
+                C2["Container 2"]
+                C3["Container 3"]
+                C1 ~~~ C2 ~~~ C3
+            end
+
+            AGENT["ECS Agent"]
+            CONTAINERS ~~~ AGENT
+        end
+    end
+
+    CP["ECS control plane<br/>(managed by AWS)"]
+    CP -.->|"places tasks"| AGENT
+
+    classDef aws fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    classDef agent fill:#F3E5F5,stroke:#7B1FA2,stroke-width:2px
+    class C1,C2,C3,CP aws
+    class AGENT agent
+
+    style ECS fill:#FFFFFF,stroke:#444,stroke-width:2px
+    style EC2 fill:#F8F9FA,stroke:#888,stroke-width:2px
+    style CONTAINERS fill:transparent,stroke:none
+```
+
+> 🔁 **AWS vs Azure nuance**
+>
+> * AKS creates a **second resource group** (the `MC_...` node resource group) to hold the VMSS, disks, load balancer and IPs. Newcomers often delete or edit resources there by hand and break the cluster. Treat it as **AKS-owned**.
+> * 🏢 Analogy: the `MC_...` group is a **staff-only service floor (node resource group)** that AKS adds to your building (subscription). AWS has no floors, so EKS node groups simply place their EC2 instances and Auto Scaling groups in your account alongside everything else.
+> * **Node OS patching is yours** on AKS (set an auto-upgrade channel such as *NodeImage*), unless you use **AKS Automatic**. It's the same split as EKS managed node groups.
+
+---
+
+### ACA vs AKS Terminology (mirror of ECS vs EKS)
+
+| ECS | Container Apps (ACA) | EKS | AKS |
+|---|---|---|---|
+| Cluster | **Environment** | Cluster | Cluster |
+| Container instance (EC2 + agent) | *(none — serverless)* or **workload profile** | Worker node | **Node** in a **node pool** (VMSS) |
+| Task definition | **Container App template / revision** | Pod spec | Pod spec |
+| Task | **Replica** | Pod | Pod |
+| Service | **Container App** | Deployment + Service | Deployment + Service |
+| Scheduled task | **Container Apps Job** | CronJob | CronJob |
+| AWS-native | Azure-native (K8s hidden) | Kubernetes | Kubernetes |
+
+|AWS|Azure|
+|---|---|
+|ECS on EC2|*(no direct equivalent — use ACA dedicated profiles or AKS)*|
+|ECS on Fargate|**Container Apps**|
+|Single Fargate task|**Container Instances**|
+|EKS|**AKS**|
+|EKS on Fargate|**AKS virtual nodes** (ACI)|
+|ECR|**ACR**|
+
+### Inside an AKS Worker Node (mirror of the EKS node diagram)
+
+**Azure (Azure CNI Overlay): pods get IPs from a private pod range; only the node uses a VNet IP**
+
+```mermaid
+flowchart TB
+    subgraph NODE["AKS Node (Azure VM in a node pool)"]
+        direction TB
+
+        subgraph PODS["Pods"]
+            direction LR
+
+            subgraph P1["Pod · 10.244.0.11"]
+                direction TB
+                C1["📦 Container 1"]
+            end
+
+            subgraph P2["Pod · 10.244.0.12"]
+                direction TB
+                C2["📦 Container 2"]
+                V2[("Azure Disk<br/>(PVC)")]
+            end
+
+            subgraph P3["Pod · 10.244.0.13"]
+                direction TB
+                C3["📦 Container 3"]
+                C4["📦 Container 4"]
+                V3[("Azure Files<br/>(PVC)")]
+            end
+
+            subgraph P4["Pod · 10.244.0.14"]
+                direction TB
+                C5["📦 Container 5"]
+                C6["📦 Container 6"]
+                C7["📦 Container 7"]
+                V4A[("Azure Disk")]
+                V4B[("emptyDir")]
+            end
+        end
+
+        subgraph PROCESSES["Node Processes"]
+            direction LR
+            K["kubelet"]
+            D["containerd"]
+            N["Azure CNI<br/>(networking)"]
+        end
+
+        PODS ~~~ PROCESSES
+    end
+
+    VNET["VNet subnet<br/>(node IP, e.g. 10.224.0.4)"]
+    NODE -.-> VNET
+
+    classDef container fill:#D5FFF5,stroke:#00A896,stroke-width:2px,color:#003D35
+    classDef volume fill:#E8D5FF,stroke:#7B2CBF,stroke-width:2px,color:#4A148C
+    classDef process fill:#D6E9FF,stroke:#2878C8,stroke-width:2px
+
+    class C1,C2,C3,C4,C5,C6,C7 container
+    class V2,V3,V4A,V4B volume
+    class K,D,N process
+
+    style NODE fill:#FFFFFF,stroke:#2878C8,stroke-width:3px
+    style PODS fill:#FFFFFF,stroke:none
+    style PROCESSES fill:#F0F7FF,stroke:#2878C8,stroke-width:1px
+
+    style P1 fill:#F0FAFF,stroke:#2878C8,stroke-width:2px
+    style P2 fill:#F0FAFF,stroke:#2878C8,stroke-width:2px
+    style P3 fill:#F0FAFF,stroke:#2878C8,stroke-width:2px
+    style P4 fill:#F0FAFF,stroke:#2878C8,stroke-width:2px
+    style VNET fill:#E8F5E9,stroke:#43A047
+```
+
+**AWS contrast (EKS, VPC CNI default): pods get real IPs from the node's VPC subnet**
+
+```mermaid
+flowchart TB
+    subgraph NODE["EKS Worker Node (EC2 instance)"]
+        direction TB
+
+        subgraph PODS["Pods"]
+            direction LR
+            P1["Pod · 10.0.1.21<br/>📦 Container 1"]
+            P2["Pod · 10.0.1.22<br/>📦 Container 2<br/>💾 EBS (PVC)"]
+            P3["Pod · 10.0.1.23<br/>📦 Containers 3, 4<br/>💾 EFS (PVC)"]
+        end
+
+        subgraph PROCESSES["Node Processes"]
+            direction LR
+            K["kubelet"]
+            D["containerd"]
+            N["Amazon VPC CNI<br/>(networking)"]
+        end
+
+        PODS ~~~ PROCESSES
+    end
+
+    SUBNET["VPC subnet 10.0.1.0/24<br/>(node IP 10.0.1.10 AND every pod IP)"]
+    NODE -.-> SUBNET
+
+    classDef aws fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    class P1,P2,P3,K,D,N,SUBNET aws
+    style NODE fill:#FFFFFF,stroke:#C77727,stroke-width:3px
+    style PODS fill:#FFFFFF,stroke:none
+    style PROCESSES fill:#FFFFFF,stroke:none
+```
+
+> 🔁 **AWS vs Azure nuance**
+>
+> * **Pod IPs:** On EKS, the VPC CNI gives each pod a **real VPC IP** by default, which can use up subnets fast. On AKS with **Azure CNI Overlay**, pods get IPs from a **private pod CIDR** (e.g., `10.244.x.x`) and only nodes use VNet IPs. If you need pods to be directly routable in the VNet, choose Azure CNI with a pod subnet, which works like the EKS default.
+> * **Volumes:** **Azure Disk** ≈ EBS (zonal, single-node read/write); **Azure Files** ≈ EFS (shared across nodes). Both are mounted through CSI drivers via PersistentVolumeClaims.
+> * **Identity for pods:** **Microsoft Entra Workload ID** (a federated identity credential on a managed identity) ≈ **EKS Pod Identity / IRSA**. Same idea: no secrets in the pod.
+
+---
+
+## 3.5 Serverless and Azure Functions
+
+### Remove Undifferentiated Heavy Lifting
+
+- VMs → you manage OS, patching, scaling
+- Containers → Azure helps; with AKS nodes still exist, with ACA they don't
+- **Serverless → no servers to manage**
+
+### Serverless Characteristics
+
+- No infrastructure management
+- Auto scaling (incl. to zero)
+- Pay per use
+- Built‑in availability (zone redundancy available on supported plans)
+
+---
+
+## Serverless containers (≈ AWS Fargate)
+
+- **Azure Container Apps** (consumption) — the default answer
+- **Azure Container Instances** — single container groups, per-second billing, no orchestration
+- **AKS virtual nodes** — burst Kubernetes pods onto ACI
+- Native **managed identity** and **VNet** integration
+
+---
+
+## Azure Functions (≈ AWS Lambda)
+
+- Run code without managing servers
+- **Event-driven** via **triggers** (HTTP, Timer, Blob, Queue, Service Bus, Event Hubs, Event Grid, Cosmos DB, …)
+- **Bindings** — declarative input/output connections, so you read/write other services *without SDK boilerplate*
+- Automatic scaling
+
+### Function Structure (Python v2 programming model)
+
+```python
+import azure.functions as func
+
+app = func.FunctionApp()
+
+# HTTP trigger  (≈ Lambda behind API Gateway / Function URL)
+@app.route(route="hello", auth_level=func.AuthLevel.FUNCTION)
+def hello(req: func.HttpRequest) -> func.HttpResponse:
+    name = req.params.get("name", "world")
+    return func.HttpResponse(f"Hello, {name}")
+
+# Blob trigger + Blob OUTPUT BINDING  (≈ S3 event -> Lambda -> s3.put_object)
+# Note: on the Flex Consumption plan, blob triggers use the Event Grid source.
+@app.blob_trigger(arg_name="blob", path="uploads/{name}", connection="AzureWebJobsStorage")
+@app.blob_output(arg_name="out", path="processed/{name}", connection="AzureWebJobsStorage")
+def process(blob: func.InputStream, out: func.Out[bytes]):
+    out.set(blob.read().upper())
+```
+
+- **Trigger** = when it runs (decorator)
+- **Bindings** = what it reads/writes (decorators) — no client code needed
+- **Function App** = the deployable unit holding **many** functions, sharing config, identity and plan (and, except on Flex Consumption, scaling)
+- **Configuration** = hosting plan, memory, timeout, app settings, managed identity, networking
+
+**Azure: one Function App holds many functions that share a plan, settings and identity**
+
+```mermaid
+flowchart TB
+    subgraph FA["Function App: fa-ingest (one deployable unit)"]
+        direction LR
+        F1["hello<br>HTTP trigger"]
+        F2["process<br>Blob trigger"]
+        F3["cleanup<br>Timer trigger"]
+    end
+    FA --- SH["Shared by all three:<br>hosting plan, scaling, app settings,<br>managed identity, VNet integration"]
+    FA --- ST[("Storage account<br>(required by the app)")]
+
+    classDef az fill:#E3F2FD,stroke:#1E88E5,stroke-width:2px
+    class F1,F2,F3,SH,ST az
+```
+
+**AWS contrast: each Lambda function is its own unit, with its own role and settings**
+
+```mermaid
+flowchart TB
+    L1["Lambda: hello<br>own memory, timeout,<br>execution role"]
+    L2["Lambda: process<br>own memory, timeout,<br>execution role"]
+    L3["Lambda: cleanup<br>own memory, timeout,<br>execution role"]
+    STK["Optional: deployed together<br>by one SAM / CloudFormation stack"]
+    STK -.-> L1
+    STK -.-> L2
+    STK -.-> L3
+
+    classDef aws fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    class L1,L2,L3,STK aws
+```
+
+🏢 **Analogy:** a **Function App** is a booked suite of meeting rooms (functions) that share one keycard (managed identity) and one lease (hosting plan). **Lambda** books each meeting room separately, each with its own keycard (execution role).
+
+**Azure: bindings move the data; your code never calls the Storage SDK**
+
+```mermaid
+flowchart LR
+    UP["Blob uploaded to<br>uploads/"] -->|"Blob trigger"| FN["process()"]
+    FN -->|"Blob output binding<br>(declared in a decorator)"| OUT["Blob written to<br>processed/"]
+
+    classDef az fill:#E3F2FD,stroke:#1E88E5,stroke-width:2px
+    class UP,FN,OUT az
+```
+
+**AWS contrast: the event invokes Lambda; your code calls the SDK to write the result**
+
+```mermaid
+flowchart LR
+    UP["Object uploaded<br>to S3"] -->|"S3 event notification"| FN["handler()"]
+    FN -->|"boto3 s3.put_object()<br>(allowed by the execution role)"| OUT["Object written<br>to S3"]
+
+    classDef aws fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    class UP,FN,OUT aws
+```
+
+> 🔁 **AWS vs Azure nuance**
+>
+> * **Lambda = one function** per deployable unit. **Azure Function App = a bundle of functions** that deploy and share settings/identity together (and scale together, except on Flex Consumption, which scales per function). Design Function Apps around *bounded contexts*, not individual handlers.
+> * **Bindings** have no Lambda equivalent (Lambda destinations are the nearest cousin, output-only). They can remove a lot of SDK plumbing.
+> * **Durable Functions** (orchestrations in code) ≈ **Step Functions** (orchestrations in JSON/ASL). For low-code workflows, **Logic Apps** fills the same seat.
+
+### Hosting plans — a choice Lambda never asks you to make
+
+| Plan | When | Lambda analogy |
+|---|---|---|
+| **Flex Consumption** (Linux) — *recommended serverless default* | Event-driven, scale to zero, **per-function scaling**, VNet integration, optional **always-ready** instances. One app per plan | Lambda + optional provisioned concurrency (see the close-up below) |
+| **Consumption** (legacy) | Existing apps; the **only serverless option for Windows**. **Linux Consumption retires 30 Sep 2028** — migrate to Flex | Classic Lambda |
+| **Premium (Elastic Premium)** | Pre-warmed instances, no cold start, long runs, VNet | Lambda with provisioned concurrency |
+| **Dedicated (App Service plan)** | You already pay for an App Service plan; predictable load | Running handlers on always-on compute |
+| **Container Apps** | Functions packaged as containers alongside other ACA apps | Lambda container images |
+
+### Flex Consumption up close — the plan that *un-groups* scaling
+
+> ❓ Does the Flex Consumption plan group functions together? Not quite. The **Function App** is what groups functions (code, settings, identity). The **plan** is the hosting and billing model underneath, and a Flex Consumption plan holds **only one Function App**. What Flex adds is **per-function scaling**: functions inside the app *stop* scaling as one block.
+
+**How Flex scales the functions inside one app**
+
+| Scale group | Functions in it | Scales on |
+|---|---|---|
+| `http` | All HTTP (and SignalR) triggers | One shared set of instances |
+| `blob` | All Blob triggers (Event Grid source) | One shared set of instances |
+| `durable` | Orchestration, activity and entity triggers | One shared set of instances |
+| `function:<name>` | **Every other trigger** (queue, Service Bus, timer, Event Hubs, …) | **Its own** set of instances |
+
+**What else Flex gives you:**
+
+* **Instance memory you pick:** 512 MB, 2,048 MB (default) or 4,096 MB.
+* **Concurrency per instance:** one instance can run several executions at once, and you can tune how many.
+* **Always-ready instances:** set per scale group or per function, to cut cold starts.
+* **Maximum instance count:** a ceiling (up to 1,000), applied to **each** scale group separately.
+* **VNet integration** and **Azure Files mounts** (for example, ML models or binaries).
+* **Billing:** on-demand GB-seconds and executions, with a free grant. Always-ready instances also pay a baseline.
+* **Regional quota:** all Flex apps in a subscription and Region share a regional compute quota (250 cores by default).
+
+**Limits worth knowing:**
+
+* Flex runs on **Linux only**.
+* There are **no deployment slots**.
+* You **can't migrate an existing app in place**; create a new Flex app and redeploy.
+
+**Azure: one Function App on a Flex plan, scaled per group or per function**
+
+```mermaid
+flowchart TB
+    PLAN["Flex Consumption plan<br>(exactly one app)"] --> FA
+    subgraph FA["Function App: fa-ingest (shared code, settings, managed identity)"]
+        direction LR
+        subgraph G1["Scale group: http"]
+            H1["hello"]
+            H2["orders-api"]
+        end
+        subgraph G2["Scale group: blob"]
+            B1["process"]
+        end
+        subgraph G3["function:cleanup"]
+            T1["cleanup<br>(timer)"]
+        end
+        subgraph G4["function:billing-queue"]
+            Q1["billing-queue<br>(Service Bus)"]
+        end
+    end
+    G1 --> I1["Instances 0..N<br>(+ always ready: 2)"]
+    G2 --> I2["Instances 0..N"]
+    G3 --> I3["Instances 0..N"]
+    G4 --> I4["Instances 0..N"]
+
+    classDef az fill:#E3F2FD,stroke:#1E88E5,stroke-width:2px
+    class PLAN,H1,H2,B1,T1,Q1,I1,I2,I3,I4 az
+```
+
+**AWS contrast: every Lambda function already scales on its own; there is no plan to choose**
+
+```mermaid
+flowchart TB
+    subgraph ACC["AWS account, one Region: shared concurrency quota"]
+        direction LR
+        L1["Lambda: hello"] --> E1["Execution environments<br>(+ provisioned concurrency: 2)"]
+        L2["Lambda: orders-api"] --> E2["Execution environments"]
+        L3["Lambda: process"] --> E3["Execution environments"]
+        L4["Lambda: cleanup"] --> E4["Execution environments<br>(reserved concurrency: 5)"]
+    end
+
+    classDef aws fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    class L1,L2,L3,L4,E1,E2,E3,E4 aws
+```
+
+**Is there an AWS equivalent?** Not a separate product. Flex Consumption is essentially Azure moving Functions **closer to how Lambda already works**:
+
+| Flex Consumption | AWS Lambda | Same thing? |
+|---|---|---|
+| Per-function scaling (with HTTP / Blob / Durable groups) | Every function scales independently | ✅ Close; Azure still groups some triggers |
+| Always-ready instances | Provisioned concurrency | ✅ Close |
+| Maximum instance count (per scale group) | Reserved concurrency (per function) | Similar ceiling, different unit (instances vs concurrent executions) |
+| Regional subscription quota (cores) | Regional account concurrency quota | Similar |
+| Instance memory: 512 / 2,048 / 4,096 MB | Function memory: 128 MB to 10,240 MB | Similar idea, much coarser in Azure |
+| Several executions per instance (configurable) | One execution per environment at a time (standard Lambda) | ❌ Different: an Azure instance multitasks |
+| VNet integration | Lambda in a VPC | ✅ Close |
+| Azure Files mount | EFS mount | ✅ Close |
+| Container image (preview) | Lambda container images | ✅ Close |
+| Billing: minimum 1,000 ms per execution, then 100 ms steps | Billed per 1 ms | ❌ Coarser in Azure |
+| One app per plan; the app bundles many functions | No app, no plan; each function stands alone | ❌ Different packaging |
+
+🏢 **Analogy:** the Function App is still the suite of meeting rooms (functions) sharing one keycard (managed identity). On Flex, the lease (hosting plan) covers **exactly one suite**, and staffing (instances) is per room: all HTTP rooms share one team, and the other rooms get their own team, sized to the queue at their door. Lambda never had a suite: every meeting room (function) was always booked and staffed on its own.
+
+> 🔁 **AWS vs Azure nuance**
+>
+> * In Azure you choose **two things**: how to *package* functions (the Function App) and how to *host* them (the plan). Lambda only asks you to package one function, and hosting is implied.
+> * Flex keeps Azure's packaging (many functions per app, one identity, one deployment) but borrows Lambda's scaling (per function). Older Consumption and Premium plans scale the **whole app** as one block.
+> * Concurrency is the hidden difference. A standard Lambda environment runs **one** request at a time, so scale = number of requests. A Flex instance runs **many**, so tuning per-instance concurrency matters as much as memory size.
+
+### Billing (serverless plans)
+
+- Charged per **execution**
+- Charged per **execution time × memory** (GB-seconds)
+- **No cost when idle** — unless you configure always-ready / pre-warmed instances
+- Note: a Function App also needs a **Storage account** (small, but separate, cost)
+
+---
+
+## 3.6 Quick Notes Summary
+
+- Azure VM = Virtual Machine (≈ EC2); a VM is a **bundle** of NIC + disks + IP resources
+- Multiple containers can run on one VM / AKS node
+- VM size = family + **vCPU count** + features + version
+    - E.g.: `Standard_F4s_v2` → F = compute optimized, 4 = vCPUs, s = premium storage, v2 = version (≈ `c5.xlarge`)
+
+> Image (Compute Gallery image version) = template for VM (≈ AMI)
+
+- **Container Apps vs AKS** (≈ ECS-Fargate vs EKS): with ACA, Microsoft manages the cluster, nodes and scaling; with AKS, **you** manage node pools, upgrades and cluster add-ons (less so with AKS Automatic)
+- **Serverless does not require a VNet** — but can be integrated:
+    - **Outbound**: VNet integration (Flex Consumption, Premium, Dedicated; ACA environment in your VNet)
+    - **Inbound**: **Private Endpoints** to make the app reachable only privately
+- ACA / Functions → Microsoft manages infrastructure; VMs / AKS nodes → you manage instances
+
+### AWS → Azure Compute Cheat Sheet
+
+| AWS | Azure | Same thing? |
+|---|---|---|
+| EC2 | Azure Virtual Machines | ✅ Close; but the NIC, disks and IP are **separate resources** in Azure |
+| AMI | VM image / Azure Compute Gallery image version | Similar; the gallery adds definitions, versions and Region replication |
+| EC2 Image Builder | Azure VM Image Builder | ✅ Close |
+| Auto Scaling Group | VM Scale Sets | ✅ Close |
+| Spot Instances | Spot VMs | ✅ Close |
+| Elastic Beanstalk / App Runner | **App Service** / Container Apps | Similar, but App Service is far more central in Azure designs |
+| ECS on EC2 | *(no direct equivalent)*: ACA dedicated workload profiles or AKS | ❌ |
+| ECS on Fargate | **Azure Container Apps** | Same seat; ACA runs on hidden Kubernetes |
+| Fargate (single task) | Azure Container Instances | ✅ Close |
+| Fargate as a launch type for EKS | AKS virtual nodes (on ACI) | Similar |
+| EKS | AKS | ✅ Close; AKS adds an `MC_` node resource group |
+| ECR | Azure Container Registry | ✅ Close |
+| Lambda | Azure Functions | Similar; a Function App bundles many functions, and bindings replace SDK calls |
+| Step Functions | Durable Functions / Logic Apps | Similar goal; orchestration in code vs JSON |
+| AWS Batch | Azure Batch / Container Apps Jobs | ✅ Close |

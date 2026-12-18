@@ -1,0 +1,988 @@
+---
+title: "1. Introduction to Azure (for an AWS mind)"
+author: "Senthil Kumar"
+toc: false
+format:
+  html:
+    navbar:
+      right:
+        - text: "Blog"
+          href: "https://senthilkumarm1901.github.io/learn_by_blogging/blog.html"
+          target: _self
+        - text: "LinkedIn"
+          href: "https://www.linkedin.com/in/senthilkumarm1901"
+          target: _blank
+        - text: "Medium"
+          href: "https://medium.com/@senthilkumar.m1901"
+          target: _blank
+---
+
+
+👈 **Back to:** [📝 Blog](https://senthilkumarm1901.github.io/learn_by_blogging/blog.html) | [💼 LinkedIn](https://www.linkedin.com/in/senthilkumarm1901) | [✍️ Medium](https://medium.com/@senthilkumar.m1901)
+
+---
+
+## 1. What is Azure Cloud
+
+> * Opinionated Definition: Azure is a Cloud IaaS + PaaS that does Undifferentiated heavy Lifting — and plugs straight into the identity your company already uses (Microsoft Entra ID).
+
+> * Cloud = rent, don't own.
+>
+> * IaaS = servers, storage, and networking — on demand.
+>
+> * Undifferentiated heavy lifting = everything you shouldn't be spending time on.
+
+> 🔁 **AWS vs Azure nuance**
+>
+> * AWS grew **bottom-up** from infrastructure primitives (S3, EC2). Azure grew **top-down** from the enterprise: identity (Active Directory → Entra ID), Windows/SQL Server licensing, and PaaS (App Service, Azure SQL).
+> * Practical effect: in Azure, **identity and governance come first**, and PaaS is often the *default* rather than the *upgrade*.
+
+---
+
+## 1.1 Introduction to the Critical Elements of Azure
+
+- **Geographies → Regions → AZs → Data Centers**
+
+    - A **Geography** (e.g., India) groups Regions for data-residency purposes
+    - Azure Regions (e.g., `centralindia`) — *many* (not all) have **Availability Zones (AZs)**
+    - AZs consist of **one or more physical data centers**
+    - Many Regions also have a **paired Region** in the same geography for platform-level DR
+
+**The resource hierarchy (no AWS 1:1)**
+
+
+```{mermaid}
+flowchart TB
+  T["Microsoft Entra tenant<br>(identity boundary)"]
+  T --> RMG["Root Management Group"]
+  RMG --> MG1["Management Group<br>e.g., Prod"]
+  RMG --> MG2["Management Group<br>e.g., Non-Prod"]
+  MG1 --> S1["Subscription<br>(billing + quota + mgmt boundary)"]
+  MG2 --> S2["Subscription"]
+  S1 --> RG1["Resource Group<br>(lifecycle boundary)"]
+  S1 --> RG2["Resource Group"]
+  RG1 --> R1["VM"]
+  RG1 --> R2["Storage account"]
+  RG2 --> R3["Function App"]
+```
+
+| AWS | Azure | Comment |
+|---|---|---|
+| AWS Organization | Entra tenant + Root Management Group | Tenant = identity; MG tree = governance |
+| Organizational Unit (OU) | Management Group | Up to 6 levels deep (excluding root) |
+| AWS Account | **Subscription** | Billing, quota and management boundary |
+| *(no real equivalent)* | **Resource Group** | Every resource **must** live in exactly one RG |
+| ARN | **Resource ID** | `/subscriptions/{id}/resourceGroups/{rg}/providers/{namespace}/{type}/{name}` |
+
+- **"Root account" first steps (non‑negotiable)** — Azure version
+
+    1. **There is no root user.** The person who signs up becomes a **Global Administrator** of the Entra tenant and **Owner** of the first subscription.
+    2. Create **two emergency-access ("break-glass") accounts** — cloud-only, phishing-resistant MFA (passkey/FIDO2), monitored
+    3. Give day-to-day admins **eligible** (not permanent) roles via **Privileged Identity Management (PIM)**
+    4. Assign permissions at **Management Group / Subscription** scope to **groups**, not individuals
+
+- **Policies *can* restrict the most powerful identity**
+
+    - Unlike AWS root, a Global Administrator is still an Entra identity: **Conditional Access, MFA, PIM and sign-in logs all apply**.
+
+- **Shared Responsibility Model**
+
+    - Microsoft = **security _of_ the cloud**
+    - Customer = **security _in_ the cloud**
+    - Identities, accounts, devices and data are **always** the customer's — regardless of IaaS / PaaS / SaaS
+
+- **Every activity in Azure is an API call — to one front door**
+
+    - Portal clicks, `az` CLI, PowerShell, SDKs, Bicep/ARM templates, Terraform → all become **authenticated & authorized calls to Azure Resource Manager (ARM)**.
+
+> 🔁 **AWS vs Azure nuance**
+>
+> * In AWS, the **account** is the strongest isolation boundary (identity *and* resources). In Azure, those are split: **identity lives in the tenant**, **resources live in subscriptions**. One user identity can see many subscriptions.
+> * The **Resource Group** is the biggest "new" concept. Use it as *"things that are born, live and die together"*. Deleting an RG deletes everything inside it — a cost-hygiene superpower (and a footgun — protect it with **resource locks**).
+
+---
+
+### 1.1A The Building Analogy: Tenant, Subscription, Resource Group
+
+> ❓ What is an **identity boundary**, and how is Azure's multi-subscription strategy different from AWS's multi-account strategy?
+
+**Identity boundary, intuitively:** it is the edge of *who can be named as a "who"*. Everyone inside it is a person or app that **one directory** knows about and can sign in.
+
+- The **Entra tenant** is the **badge office**: it issues badges (sign-in identities and tokens) and keeps the list of people, groups and apps.
+- A **subscription** is a **building**: it has its own bills, rooms (resources) and limits (quotas), but accepts badges (identities) from **exactly one** badge office (Entra tenant).
+- A **role assignment** is a **note on a door**: "badge holder (identity) X may do Y (role) here (scope)".
+
+| Analogy | Azure | AWS |
+|---|---|---|
+| 🪪 Badge office | Entra tenant | IAM inside each account |
+| 🏙️ Estate / 🏘️ Campus | Root / management groups | Org root / OUs |
+| 🏢 Building | Subscription | Account |
+| 🚪 Floor | Resource group | *(none)* |
+| 📦 Room | Resource (VM, storage account, database) | Resource (EC2 instance, S3 bucket, RDS) |
+| 📝 Note on the door | Role assignment | IAM policy on a role |
+| 📜 Rules | Azure Policy | SCP |
+
+---
+
+#### 1. Who issues the badges (identities)?
+
+**Azure: one badge office (Entra tenant) serves every building (subscription)**
+
+```{mermaid}
+flowchart TB
+    BO["🪪 Badge office<br>Entra tenant<br>knows every person and app"]
+    BO -->|"badges accepted"| B1["🏢 Building<br>Subscription: dev"]
+    BO -->|"badges accepted"| B2["🏢 Building<br>Subscription: test"]
+    BO -->|"badges accepted"| B3["🏢 Building<br>Subscription: prod"]
+
+    classDef az fill:#E3F2FD,stroke:#1E88E5,stroke-width:2px
+    class BO,B1,B2,B3 az
+```
+
+**AWS: every building (AWS account) runs its own badge office (IAM)**
+
+```{mermaid}
+flowchart TB
+    subgraph A1["🏢 Account: dev"]
+        I1["🪪 Own badge office (IAM)"]
+    end
+    subgraph A2["🏢 Account: test"]
+        I2["🪪 Own badge office (IAM)"]
+    end
+    subgraph A3["🏢 Account: prod"]
+        I3["🪪 Own badge office (IAM)"]
+    end
+
+    classDef aws fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    class I1,I2,I3 aws
+```
+
+> A new Azure subscription shares your existing people. A new AWS account starts with an empty badge office (IAM with no users or roles beyond the root user).
+
+---
+
+#### 2. One person, many buildings (subscriptions / accounts)
+
+**Azure: one badge (Entra identity), and a note on each door (role assignment)**
+
+```{mermaid}
+flowchart LR
+    P["👩 Priya<br>one badge (Entra user)"]
+    P -->|"note (role assignment):<br>Contributor"| B1["🏢 Building (Subscription): dev"]
+    P -->|"note (role assignment):<br>Reader"| B2["🏢 Building (Subscription): prod"]
+    P -.->|"no note (role assignment)<br>= no entry"| B3["🏢 Building (Subscription): finance"]
+
+    classDef az fill:#E3F2FD,stroke:#1E88E5,stroke-width:2px
+    class P,B1,B2,B3 az
+```
+
+**AWS: swap badges (credentials) at a central desk (IAM Identity Center) for each building (account)**
+
+```{mermaid}
+flowchart LR
+    P["👩 Priya<br>corporate badge (IdP user)"] --> IC["🛂 Central desk<br>(IAM Identity Center)"]
+    IC -->|"temp badge<br>(STS credentials)"| T1["🎫 dev + permission set"]
+    IC -->|"temp badge<br>(STS credentials)"| T2["🎫 prod + permission set"]
+    T1 --> A1["🏢 Building (Account): dev"]
+    T2 --> A2["🏢 Building (Account): prod"]
+
+    classDef aws fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    class P,IC,T1,T2,A1,A2 aws
+```
+
+> In Azure you never switch buildings (subscriptions). The portal shows every building (subscription) where your badge (identity) has a note on the door (role assignment).
+
+---
+
+#### 3. Campuses (management groups) and the rules (policies) posted on them
+
+**Azure: rules (Azure Policy) posted on a campus (management group) apply to every building (subscription) on it, owners (Owner role) included**
+
+```{mermaid}
+flowchart TB
+    ROOT["🏙️ Whole estate<br>(Tenant root management group)"]
+    ROOT --> C1["🏘️ Campus (Management group): Workloads<br>📜 Building code (Azure Policy): small VM sizes only"]
+    ROOT --> C2["🏘️ Campus (Management group): Platform"]
+    C1 --> B1["🏢 Building (Subscription): dev"]
+    C1 --> B2["🏢 Building (Subscription): prod"]
+    C2 --> B3["🏢 Building (Subscription): connectivity"]
+
+    classDef az fill:#E3F2FD,stroke:#1E88E5,stroke-width:2px
+    class ROOT,C1,C2,B1,B2,B3 az
+```
+
+**AWS: the same idea, but headquarters (the management account) is exempt**
+
+```{mermaid}
+flowchart TB
+    ROOT["🏙️ Estate (Organization root)"]
+    ROOT --> HQ["🏛️ HQ (Management account)<br>SCPs don't apply here"]
+    ROOT --> OU["🏘️ Campus (OU): Workloads<br>📜 SCP: only t2.micro"]
+    OU --> A1["🏢 Building (Account): dev"]
+    OU --> A2["🏢 Building (Account): prod"]
+
+    classDef aws fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    class ROOT,HQ,OU,A1,A2 aws
+```
+
+> An **SCP restricts badges** (IAM identities): it limits what people are allowed to do. **Azure Policy is a building inspector** (a resource-configuration check): it checks what gets built, whoever builds it.
+
+---
+
+#### 4. Inside a building (subscription / account)
+
+**Azure: buildings (subscriptions) have floors (resource groups), and every room (resource) sits on exactly one floor**
+
+```{mermaid}
+flowchart TB
+    B["🏢 Building (Subscription): prod"]
+    B --> F1["🚪 Floor (Resource group): rg-webapp<br>VM, NIC, disk"]
+    B --> F2["🚪 Floor (Resource group): rg-data<br>SQL, storage"]
+    B --> F3["🚪 Floor (Resource group): rg-network<br>VNet, firewall"]
+    F1 -.-> X["🧹 Clear the floor =<br>delete the resource group<br>and every resource in it"]
+
+    classDef az fill:#E3F2FD,stroke:#1E88E5,stroke-width:2px
+    class B,F1,F2,F3,X az
+```
+
+**AWS: an open-plan building (account) where you group things with sticky labels (tags)**
+
+```{mermaid}
+flowchart TB
+    A["🏢 Building (Account): prod<br>open plan: no floors<br>(no resource groups)"]
+    A --> I1["EC2 🏷️ app=web"]
+    A --> I2["RDS 🏷️ app=data"]
+    A --> I3["S3 🏷️ app=web"]
+    A -.-> CF["📦 Closest thing:<br>CloudFormation stack, tag-based groups"]
+
+    classDef aws fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    class A,I1,I2,I3,CF aws
+```
+
+> AWS also has a feature called "Resource Groups", but it is only a saved tag search. Nothing actually lives inside it.
+
+---
+
+#### 5. Visitors (external users) from another company
+
+**Azure: your badge office (Entra tenant) issues a guest badge (B2B guest user), or a contractor firm gets delegated keys (Azure Lighthouse)**
+
+```{mermaid}
+flowchart LR
+    V["👨‍🔧 Vendor engineer"] -->|"invited"| G["🪪 Guest badge (B2B guest user)<br>from YOUR badge office (Entra tenant)"]
+    G -->|"note (role assignment):<br>Reader"| B["🏢 Your building (Subscription)"]
+    VF["🏢 Vendor's own badge office<br>(their Entra tenant)"] -.->|"Lighthouse: delegated<br>access for their team"| B
+
+    classDef az fill:#E3F2FD,stroke:#1E88E5,stroke-width:2px
+    class V,G,B,VF az
+```
+
+**AWS: your building (account) agrees to honour the other building's badges (cross-account role trust)**
+
+```{mermaid}
+flowchart LR
+    V["👨‍🔧 Vendor engineer<br>in vendor's account"] -->|"AssumeRole"| R["🎫 Role in your account<br>trust policy names vendor account"]
+    R --> B["🏢 Your building (Account)"]
+
+    classDef aws fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    class V,R,B aws
+```
+
+---
+
+#### 6. The master key (top-level admin access)
+
+**Azure: the head of the badge office (Global Administrator) can issue themselves a master key (User Access Administrator at root), but security rules (MFA, Conditional Access, PIM) still apply to them**
+
+```{mermaid}
+flowchart LR
+    GA["👑 Head of badge office<br>(Global Administrator)"]
+    GA -->|"flip 'elevate access'"| MK["🗝️ Master key to every building<br>(User Access Administrator at root)"]
+    SEC["🛡️ Security desk<br>(MFA, Conditional Access, PIM)"] -.->|"still checks them"| GA
+
+    classDef az fill:#E3F2FD,stroke:#1E88E5,stroke-width:2px
+    class GA,MK,SEC az
+```
+
+**AWS: each building (account) comes with its own master key (root user) that the building's own rules (IAM policies) can't restrict**
+
+```{mermaid}
+flowchart LR
+    subgraph A["🏢 Every building (Account)"]
+        ROOT["🗝️ Master key (Root user)<br>built into the building"]
+    end
+    IAM["📜 IAM policies"] -.->|"cannot restrict"| ROOT
+
+    classDef aws fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    class ROOT,IAM aws
+```
+
+> SCPs *can* restrict the root user of a member account. They can't restrict the root user of the management account.
+
+---
+
+#### 7. The full picture: estate, campus, building, floor, room (tenant root MG, management group, subscription, resource group, resource)
+
+**Azure: five levels, from estate (tenant root management group) down to room (resource)**
+
+```{mermaid}
+flowchart TB
+    BO["🪪 Badge office<br>(Entra tenant)"] -.->|"badges trusted<br>everywhere below"| E
+    E["🏙️ Estate<br>(Tenant root management group)"]
+    E --> C["🏘️ Campus<br>(Management group): Workloads"]
+    C --> B["🏢 Building<br>(Subscription): prod"]
+    B --> F1["🚪 Floor<br>(Resource group): rg-webapp"]
+    B --> F2["🚪 Floor<br>(Resource group): rg-data"]
+    F1 --> R1["📦 Room (Resource): VM"]
+    F1 --> R2["📦 Room (Resource): App Service"]
+    F2 --> R3["📦 Room (Resource): SQL database"]
+    F2 --> R4["📦 Room (Resource): Storage account"]
+
+    classDef az fill:#E3F2FD,stroke:#1E88E5,stroke-width:2px
+    class BO,E,C,B,F1,F2,R1,R2,R3,R4 az
+```
+
+**AWS: four levels, with rooms (resources) straight off the open floor (no resource groups)**
+
+```{mermaid}
+flowchart TB
+    E["🏙️ Estate<br>(Organization root)"]
+    E --> C["🏘️ Campus<br>(OU): Workloads"]
+    C --> B["🏢 Building<br>(Account): prod<br>🪪 own badge office (IAM) inside"]
+    B --> R1["📦 Room (Resource): EC2"]
+    B --> R2["📦 Room (Resource): Lambda"]
+    B --> R3["📦 Room (Resource): RDS"]
+    B --> R4["📦 Room (Resource): S3 bucket"]
+
+    classDef aws fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    class E,C,B,R1,R2,R3,R4 aws
+```
+
+> A door note (role assignment) can be posted at any level: campus (management group), building (subscription), floor (resource group) or a single room (resource). It covers everything below it, so a note on a floor (resource group) opens every room (resource) on that floor.
+
+---
+
+#### Common misread: where do Dev / Test / Prod go?
+
+- ❌ "An Azure management group holds Dev, Test and Prod **resource groups**."
+- ✅ An AWS OU holds Dev, Test and Prod **accounts** → an Azure management group holds Dev, Test and Prod **subscriptions**. Resource groups live **inside** a subscription; they can never sit directly under a management group.
+
+| Need | Use |
+|---|---|
+| Separate billing, quota or limits per customer, environment or team | **Subscription** (new building) |
+| Different guardrails for Dev, QA and Prod | **Management group** (campus) |
+| Delete, tag or grant access to one workload as a unit | **Resource group** (floor) |
+| Hard identity separation (separate legal entity, customer sign-in directory) | **Separate Entra tenant** (new badge office) |
+
+> 🔁 **AWS vs Azure nuance**
+>
+> * **Azure has one badge office (Entra tenant) for the whole estate** (every management group and subscription); buildings (subscriptions) only hold rooms (resources) and bills. **In AWS, every building (account) is its own badge office (IAM)**, and you connect them with desks (Identity Center) and trust agreements (cross-account roles).
+> * So a new **subscription** is cheap and shares your people, while a new **tenant** is the real "start from zero" move. Moving a subscription to another tenant is possible, but its role assignments don't come with it.
+> * Quick test: *"Who exists?"* → the **tenant**. *"Who pays, and what are the limits?"* → the **subscription**.
+
+---
+
+## 1.2 Choose the Right Azure Region
+
+**Essential takeaway:**
+Choose Region in this order:
+
+1. **Compliance / data residency** (Geography)
+2. **Latency**
+3. **Service & VM-size availability** (and **Availability Zone support**)
+4. **Cost**
+5. **Availability & DR needs** (zones, **paired region**, multi-region)
+
+```{mermaid}
+flowchart LR
+  A((Start:<br>Azure Region<br>Selection))
+
+  A --> B{"Compliance /<br>Data Residency?"}
+  A --> C{"Latency-sensitive<br>workload?"}
+  A --> D{"Required services,<br>VM sizes and AZs<br>available?"}
+  A --> E{"Cost a<br>key driver?"}
+  A --> F{"Availability /<br>Disaster Recovery<br>(DR) needs?"}
+
+  B -->|Yes| B1["Restrict to Regions<br>in the right<br>Geography / sovereign cloud"]
+  B -->|No| G
+
+  C -->|Yes| C1["Prefer Regions<br>closest to users /<br>systems"]
+  C -->|No| G
+
+  D -->|No| D1["Adjust shortlist using<br>Products by Region and<br>subscription quota"]
+  D -->|Yes| G
+
+  E -->|Yes| E1["Compare Regions<br>using Azure Pricing<br>Calculator"]
+  E -->|No| G
+
+  F -->|Single Region OK| F1["Design zone-redundant<br>within one AZ-enabled Region"]
+  F -->|Needs regional DR /<br>global users| F2["Design Multi-Region:<br>use paired Region or<br>a chosen secondary"]
+
+  B1 --> G
+  C1 --> G
+  D1 --> G
+  E1 --> G
+  F1 --> G
+  F2 --> G
+
+  G((End:<br>Finalize Region<br>choice))
+
+  D1 -.-> N1["Note:<br>Not every Region has AZs;<br>capacity and quota for a<br>VM size are per subscription"]
+  F2 -.-> N2["Note:<br>Paired Regions get<br>sequential platform updates<br>and prioritized recovery"]
+```
+
+> 🔁 **AWS vs Azure nuance**
+>
+> * Every *new* AWS Region launches with **≥3 AZs**. In Azure, **AZ support is region-specific** — check it before you commit (e.g., in India, confirm which Regions are AZ-enabled for your service).
+> * **Region pairs** are an Azure-only concept: Microsoft staggers platform updates across a pair and some services (e.g., GRS storage) replicate to the pair automatically. Newer Regions may not have a pair at all — then you choose your own secondary.
+> * **Quota is per subscription, per Region, per VM family** — a common "why can't I deploy?" surprise for AWS folks.
+
+---
+
+## 1.3 Availability Zones
+
+- An **AZ-enabled Region contains at least three AZs**
+- Each **AZ = one or more data centers** with independent power, cooling and networking
+- AZs are connected by **low‑latency, high‑bandwidth links**
+- AZ names:
+    - Just numbers: **`1`, `2`, `3`** (not `centralindia-a`)
+    - **Logical-to-physical mapping differs per subscription** (same idea as AWS per-account letter mapping)
+- How a resource relates to zones — **three flavours**:
+    - **Zonal** — you pin it to zone `1`, `2` or `3` (e.g., a VM, a managed disk)
+    - **Zone-redundant** — the platform spreads it across zones for you (e.g., ZRS storage, zone-redundant Azure SQL, Standard Load Balancer frontend)
+    - **Non-zonal / regional** — no zone guarantee; it could land anywhere in the Region
+
+```{mermaid}
+flowchart TB
+  GEO["Geography<br/>(e.g., India)"]
+  GEO --> R["Azure Region<br/>(e.g., centralindia)"]
+  GEO -.-> RP["Paired Region<br/>(platform DR partner)"]
+
+  R --> AZ1[Availability Zone 1]
+  R --> AZ2[Availability Zone 2]
+  R --> AZ3[Availability Zone 3]
+
+  AZ1 --> DC1A[Data Center]
+  AZ1 --> DC1B[Data Center]
+  AZ2 --> DC2A[Data Center]
+  AZ3 --> DC3A[Data Center]
+
+  VNET["VNet + Subnets<br/>span ALL zones<br/>in the Region"] -.-> AZ1
+  VNET -.-> AZ2
+  VNET -.-> AZ3
+
+  R -.-> N3[Region provides data residency<br/>and compliance boundary]
+```
+
+> 🔁 **AWS vs Azure nuance — the big one**
+>
+> * In AWS, **a subnet lives in exactly one AZ**, so "multi-AZ" means "create subnets in multiple AZs".
+> * In Azure, **a VNet and its subnets span every zone in the Region**. You get zone resilience by choosing **zonal** or **zone-redundant** *resources*, not by carving subnets per zone.
+> * Consequence: an Azure network diagram usually has *fewer* subnets — subnets are drawn by **tier/function** (web, app, data, private endpoints), not by AZ.
+
+---
+
+## 1.4 Scope of Azure Services
+
+> ❓ Who is responsible for availability and durability — You or Microsoft?
+
+**Scope summary:**
+
+- **Global (non-regional) services**
+    - Single logical control plane across Azure
+    - Example: Microsoft Entra ID, Azure DNS, Azure Front Door, Traffic Manager
+- **Regional services** — often **zone-redundant** by configuration
+    - Example: Storage account (ZRS), Cosmos DB, VNet, Azure SQL Database (zone-redundant), App Service (zone-redundant plan)
+- **Zonal services**
+    - Bound to a single AZ when you pin them
+    - Example: Virtual Machine, Managed Disk, Public IP (zonal)
+
+**Availability & durability:**
+
+- Some services are **Microsoft-managed** (you just pick the redundancy SKU: LRS / ZRS / GRS / GZRS)
+- Others require **customer-designed HA/DR** (spread VMs across zones, add a load balancer, back up, replicate)
+
+```{mermaid}
+flowchart LR
+  A[Azure Services: Scope<br>& Responsibility]
+
+  G[Global Scope<br/>One logical<br>control plane across Azure]
+  R["Regional Scope<br>Resource lives in a Region<br>Often zone-redundant by SKU"]
+  Z["Zonal Scope<br>(pinned to 1 Availability Zone)"]
+
+  subgraph G1[Global Scope]
+    G --> ENTRA["[Microsoft Entra ID]"]
+    G --> DNS["[Azure DNS]"]
+    G --> AFD["[Azure Front Door]"]
+  end
+
+  subgraph R1[Regional Scope]
+    R --> ST["[Storage account<br>(ZRS / GZRS)]"]
+    R --> COS["[Azure Cosmos DB]"]
+    R --> SQL["[Azure SQL Database<br>(zone-redundant)]"]
+    R --> VNET["[Virtual Network]"]
+    R --> LB["[Standard Load Balancer<br>(zone-redundant frontend)]"]
+    INTER{{"Platform spreads<br>across zones once you<br>pick a zone-redundant<br>SKU or option"}}
+  end
+
+  subgraph Z1[Zonal Scope]
+    Z --> VM["[Virtual Machine]"]
+    Z --> DISK["[Managed Disk]"]
+    Z --> PIP["[Public IP (zonal)]"]
+  end
+
+  A --> H{Who provides<br/>Availability & Durability?}
+
+  H -->|Service-managed by Microsoft| MSM[Microsoft manages<br>durability/availability<br/>based on the SKU you pick]
+  H -->|Customer-designed| CUST["Customer must<br>architect HA/DR<br/>(multi-zone VMs, VMSS,<br>backups, replication)"]
+
+  MSM -.-> G
+  MSM -.-> R
+  CUST -.-> INTER -.-> SQL
+  INTER -.-> ST
+  CUST -.-> Z
+
+  style G1 fill:#e3f2fd,stroke:#1e88e5,stroke-width:2px
+  style R1 fill:#e8f5e9,stroke:#43a047,stroke-width:2px
+  style Z1 fill:#fff3e0,stroke:#fb8c00,stroke-width:2px
+```
+
+> 🔁 **AWS vs Azure nuance**
+>
+> * In Azure, **zone resilience is frequently a SKU/checkbox** (`Standard_ZRS`, "zone redundant: on"). In AWS it is more often a **topology** you build (subnets in N AZs + Multi-AZ flag).
+> * Watch for **"regional but not zone-redundant"** defaults (e.g., `Standard_LRS` storage) — the resource is regional, yet all copies sit in one data center. That's a silent single point of failure an AWS mind may not expect.
+
+---
+
+## 1.5 Cost vs Resiliency - 2 Sides of a Coin
+
+```{mermaid}
+flowchart LR
+    A[Design Phase] --> B[Implementation]
+    B --> C{The Twin Metrics}
+
+    C -->|Reliability| D[Uptime/Latency]
+    C -->|Economics| E[Unit Cost / Waste]
+
+    D --> F[Happy Users]
+    E --> G[Sustainable Business]
+
+    F & G --> H[Feedback to Engineers]
+    H --> A
+
+    style C fill:#fff,stroke-dasharray: 5 5
+```
+
+*(Identical across clouds — this is physics and economics, not vendor.)*
+
+---
+
+### 1.5A How to Maintain Resiliency
+
+- Prefer **zone-redundant PaaS** (Azure SQL, Storage ZRS, App Service / Functions / Container Apps with zone redundancy)
+- Otherwise:
+    - Deploy VMs across **multiple AZs** (VM Scale Sets spanning zones `1,2,3`)
+    - Minimum **two AZs**, ideally three
+    - Use **Availability Sets** only in Regions without AZs (protects against rack/host failures, not data-center loss)
+- AZ failure ≠ application outage when designed correctly
+
+> 🔁 **AWS vs Azure nuance**
+>
+> * **Availability Sets** (fault domains + update domains) have no exact AWS twin (closest: spread placement groups). They are a *within-data-center* construct — useful only when zones aren't available.
+
+---
+
+### 1.5B Cost Optimization as an Architectural Choice - A Mindset View
+
+> *In the cloud, every architectural decision is a financial decision.* - So many wise folks!
+
+```{mermaid}
+flowchart TD
+    Start((<b>The Design Choice:</b><br/>Architectural Decision))
+
+    Start --> Obs["<b>Visibility</b><br/>Tags + Cost Management<br/>scoped by MG / Subscription / RG"]
+    Start --> Clean["<b>Waste Prevention</b><br/>RG-per-workload, VM auto-shutdown,<br/>delete the whole RG when done"]
+    Start --> Fit["<b>Right-Sizing</b><br/>Azure Advisor recommendations,<br/>B-series for bursty workloads"]
+    Start --> Buy["<b>Procurement</b><br/>Reservations, Savings Plan,<br/>Spot VMs, Azure Hybrid Benefit"]
+    Start --> Modern["<b>Architecture</b><br/>Functions / Container Apps /<br/>App Service before VMs"]
+
+    Obs & Clean & Fit & Buy & Modern --> Value((<b>Business Value</b><br/>Cost per Unit of Work))
+```
+
+> 🔁 **AWS vs Azure nuance**
+>
+> * **Azure Hybrid Benefit** — bring existing Windows Server / SQL Server licences — is a cost lever with no AWS equivalent of the same scale.
+> * **Cost scopes follow the hierarchy**: budgets and cost views can be set at Management Group, Subscription or Resource Group level. Structuring RGs well = free cost allocation.
+> * **Dev/Test pricing** subscriptions offer discounted rates for non-production workloads.
+
+---
+
+## 1.6 Security and the Shared Responsibility Model
+
+### Core distinction
+
+- **Microsoft responsibility (security of the cloud):**
+    - Physical data centers
+    - Hardware, networking
+    - Host OS and virtualization layer (hypervisor)
+- **Customer responsibility (security in the cloud):**
+    - **Identities & access** (Entra ID, RBAC, Conditional Access)
+    - Data protection & encryption (Key Vault, CMK)
+    - Network security (NSGs, Azure Firewall, Private Endpoints)
+    - Backups and recovery (Azure Backup, Site Recovery)
+- **Shifts with the service model:** IaaS → you patch the OS; PaaS → Microsoft patches the OS/runtime; SaaS → you mainly own identity, data and devices
+
+> Microsoft manages the infrastructure.
+> You secure what you build on top of it — **and you always own identity.**
+
+### The two official pictures, redrawn
+
+Colour key for both diagrams: **orange = you**, **green = the cloud provider**, **purple = shared**.
+
+**Azure: Microsoft's view, showing who owns each layer by service type**
+
+```{mermaid}
+%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '13px', 'lineColor': '#9E9E9E'}}}%%
+flowchart LR
+    subgraph OP["On-premises"]
+        direction TB
+        OP1["Customer data"] ~~~ OP2["Configurations<br>& settings"] ~~~ OP3["Identities<br>& users"] ~~~ OP4["Client devices"] ~~~ OP5["Applications"] ~~~ OP6["Network controls"] ~~~ OP7["Operating system"] ~~~ OP8["Physical hosts"] ~~~ OP9["Physical network"] ~~~ OP10["Physical datacenter"]
+    end
+
+    subgraph IA["IaaS<br>e.g. Azure VMs"]
+        direction TB
+        IA1["Customer data"] ~~~ IA2["Configurations<br>& settings"] ~~~ IA3["Identities<br>& users"] ~~~ IA4["Client devices"] ~~~ IA5["Applications"] ~~~ IA6["Network controls"] ~~~ IA7["Operating system"] ~~~ IA8["Physical hosts"] ~~~ IA9["Physical network"] ~~~ IA10["Physical datacenter"]
+    end
+
+    subgraph PA["PaaS<br>e.g. App Service, Azure SQL"]
+        direction TB
+        PA1["Customer data"] ~~~ PA2["Configurations<br>& settings"] ~~~ PA3["Identities<br>& users"] ~~~ PA4["Client devices"] ~~~ PA5["Applications"] ~~~ PA6["Network controls"] ~~~ PA7["Operating system"] ~~~ PA8["Physical hosts"] ~~~ PA9["Physical network"] ~~~ PA10["Physical datacenter"]
+    end
+
+    subgraph SA["SaaS<br>e.g. Microsoft 365"]
+        direction TB
+        SA1["Customer data"] ~~~ SA2["Configurations<br>& settings"] ~~~ SA3["Identities<br>& users"] ~~~ SA4["Client devices"] ~~~ SA5["Applications"] ~~~ SA6["Network controls"] ~~~ SA7["Operating system"] ~~~ SA8["Physical hosts"] ~~~ SA9["Physical network"] ~~~ SA10["Physical datacenter"]
+    end
+
+    subgraph LEG["Legend"]
+        direction TB
+        L1["You (customer)"] ~~~ L2["Shared"] ~~~ L3["Microsoft"]
+    end
+
+    OP ~~~ IA ~~~ PA ~~~ SA ~~~ LEG
+
+    classDef cust fill:#FFE0B2,stroke:#EF6C00,stroke-width:2px,color:#000
+    classDef shared fill:#E1BEE7,stroke:#7B1FA2,stroke-width:2px,color:#000
+    classDef prov fill:#C8E6C9,stroke:#2E7D32,stroke-width:2px,color:#000
+
+    class OP1,OP2,OP3,OP4,OP5,OP6,OP7,OP8,OP9,OP10 cust
+    class IA1,IA2,IA3,IA4,IA5,IA6,IA7 cust
+    class IA8,IA9,IA10 prov
+    class PA1,PA2,PA3,PA4 cust
+    class PA5,PA6 shared
+    class PA7,PA8,PA9,PA10 prov
+    class SA1,SA2,SA3 cust
+    class SA4,SA5 shared
+    class SA6,SA7,SA8,SA9,SA10 prov
+    class L1 cust
+    class L2 shared
+    class L3 prov
+
+    style OP fill:#FFFFFF,stroke:#616161
+    style IA fill:#FFFFFF,stroke:#616161
+    style PA fill:#FFFFFF,stroke:#616161
+    style SA fill:#FFFFFF,stroke:#616161
+    style LEG fill:#FAFAFA,stroke:#BDBDBD,stroke-dasharray: 5 5
+```
+
+- **How to read it:** moving left to right, green rises from the bottom.
+- The top three rows (data, configurations, identities) are orange in **every** column. Microsoft says you always own your data and identities, whatever the service type.
+- Purple marks shared layers. In PaaS, for example, Microsoft provides baseline network security and you configure the application-level network controls.
+
+**AWS: one split, security "of" vs "in" the cloud**
+
+```{mermaid}
+%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '13px', 'lineColor': '#9E9E9E'}}}%%
+flowchart TB
+    subgraph CUST["CUSTOMER · responsible for security IN the cloud"]
+        direction TB
+        C1["Customer data"]
+        C2["Platform, applications,<br>identity & access management"]
+        C3["Operating system, network<br>& firewall configuration"]
+        subgraph ENC[" "]
+            direction LR
+            C4["Client-side data encryption<br>& data integrity authentication"]
+            C5["Server-side encryption<br>(file system and/or data)"]
+            C6["Networking traffic protection<br>(encryption, integrity, identity)"]
+        end
+        C1 ~~~ C2 ~~~ C3 ~~~ ENC
+    end
+
+    subgraph AWSP["AWS · responsible for security OF the cloud"]
+        direction TB
+        subgraph SW["Software"]
+            direction LR
+            SW1["Compute"] ~~~ SW2["Storage"] ~~~ SW3["Database"] ~~~ SW4["Networking"]
+        end
+        subgraph HW["Hardware / AWS Global Infrastructure"]
+            direction LR
+            HW1["Regions"] ~~~ HW2["Availability Zones"] ~~~ HW3["Edge Locations"]
+        end
+        SW ~~~ HW
+    end
+
+    CUST ~~~ AWSP
+
+    classDef cust fill:#FFE0B2,stroke:#EF6C00,stroke-width:2px,color:#000
+    classDef prov fill:#C8E6C9,stroke:#2E7D32,stroke-width:2px,color:#000
+
+    class C1,C2,C3,C4,C5,C6 cust
+    class SW1,SW2,SW3,SW4,HW1,HW2,HW3 prov
+
+    style CUST fill:#FFF8F0,stroke:#EF6C00,stroke-width:2px
+    style AWSP fill:#F1F8E9,stroke:#2E7D32,stroke-width:2px
+    style ENC fill:transparent,stroke:none
+    style SW fill:#FFFFFF,stroke:#2E7D32
+    style HW fill:#FFFFFF,stroke:#2E7D32
+```
+
+- **How to read it:** one horizontal line, with you above it and AWS below.
+- The chart doesn't show the line moving by service type. AWS explains that in text instead: for EC2 (IaaS) you handle the guest OS, patches and security groups, while for abstracted services such as S3 and DynamoDB, AWS also runs the OS and platform.
+
+> 🔁 **AWS vs Azure nuance**
+>
+> * **The model is the same.** Both providers say your share depends on the service type: EC2 / Azure VMs leave you the OS, while S3 / Azure SQL leave you mainly data and access.
+> * **The pictures differ.** Microsoft draws the line **once per service type** (On-premises / IaaS / PaaS / SaaS), so you can see the green rising. It also calls out data, identities, accounts and devices as always yours. AWS draws the line **once for everything** and explains in words how it shifts.
+> * **Practical effect:** Azure designs tend to start from PaaS (App Service, Functions, Azure SQL), so your share is often smaller than in an EC2-heavy AWS design. That comes from the services you choose, not from a different model.
+
+---
+
+## 1.7 Protect the "Root" — Azure has none
+
+### Authentication vs Authorization
+
+- **Authentication:** "Who are you?" → **Microsoft Entra ID** (passwords, MFA, passkeys, Conditional Access)
+- **Authorization:** "What are you allowed to do?" → **Azure RBAC** (for resources) and **Entra roles** (for the directory)
+
+---
+
+### The Most Powerful Identities in Azure
+
+| What | Controls | AWS analogy |
+|---|---|---|
+| **Global Administrator** (Entra role) | The whole directory: users, groups, apps, Entra roles | Closest to root — but for *identity* |
+| **Owner** at Root Management Group / Subscription (Azure RBAC role) | All resources + who can access them | `AdministratorAccess` + IAM admin |
+| **User Access Administrator** at root scope `/` | Can grant itself any Azure role anywhere | A Global Admin can **elevate** to this with one toggle |
+| **Billing account roles** (EA / MCA) | Invoices, payment, creating subscriptions | Root-only billing tasks |
+
+**Critical facts:**
+
+- **Two separate role systems**: Entra roles (directory) vs Azure RBAC roles (resources). A Global Admin does **not** automatically see subscriptions — but can **elevate access** and then grant themselves anything. Treat Global Admin as root-equivalent.
+- **MFA is mandatory** for Azure sign-ins — enforced for the portal first, and since October 2025 rolling out for **create/update/delete** operations via CLI, PowerShell, SDKs, REST and IaC tools. **Workload identities (managed identities, service principals) are not affected.**
+
+---
+
+### "Root" Best Practices (Azure version)
+
+- **Fewer than five** Global Administrators; make them **PIM-eligible**, not permanent
+- **Two emergency-access accounts** — cloud-only, passkey/FIDO2 or certificate-based MFA, credentials stored securely, sign-ins alerted
+- **No standing Owner** at subscription/MG scope for humans — use PIM with approval + time limit
+- Use those accounts **only** for:
+    - Tenant setup and recovery
+    - Billing / subscription creation
+    - Break-glass scenarios
+
+> 🔁 **AWS vs Azure nuance**
+>
+> * AWS root is **outside** IAM's reach. Azure's top identities are **inside** Entra's reach — so you *govern* them (PIM, Conditional Access, access reviews) rather than *lock them in a drawer*.
+> * Automation should never use a human account; use **managed identities** or **workload identity federation** (more in Chapter 2).
+
+---
+
+## 1.8 Every Azure Activity Is an API Call (to ARM)
+
+> ❓ Isn't every Azure action just a chain of API calls?
+
+### A. How does Azure let you reach a service?
+
+```{mermaid}
+flowchart LR
+  U[You / App] --> I{How do you<br/>interact with Azure?}
+
+  I --> C["Azure Portal<br/>(click, create, update)"]
+  I --> L["Azure CLI / PowerShell<br/>(az vm ..., az storage ...)"]
+  I --> S["Azure SDKs / IaC<br/>(Python, .NET, Bicep, Terraform)"]
+
+  C --> TOK["Entra ID issues<br/>OAuth 2.0 bearer token"]
+  L --> TOK
+  S --> TOK
+
+  TOK --> ARM["Azure Resource Manager<br/>management.azure.com"]
+  ARM --> AZ{AuthZ:<br/>Azure RBAC + Azure Policy}
+
+  AZ -->|Allowed| RP["Resource Provider<br/>(Microsoft.Compute,<br/>Microsoft.Storage, ...)"]
+  AZ -->|Denied| DENY[AuthorizationFailed /<br/>RequestDisallowedByPolicy]
+```
+
+- Portal, CLI, SDK, IaC → **ARM REST API**
+- Calls are:
+    - Authenticated by **Entra ID** (token)
+    - Authorized by **Azure RBAC** (who may do it)
+    - Checked by **Azure Policy** (is this configuration allowed?)
+- Understanding this explains:
+    - RBAC behaviour
+    - Auditing (**Activity Log** for control-plane writes; resource logs for data plane)
+    - Automation (Bicep/ARM templates, Terraform, CI/CD)
+    - Governance (Policy evaluates the *request body*, e.g., "deny VMs outside centralindia")
+
+> **By understanding ARM, Entra ID, RBAC, Regions, Zones and responsibility boundaries — one understands Azure.**
+
+> 🔁 **AWS vs Azure nuance**
+>
+> | Aspect | AWS | Azure |
+> |---|---|---|
+> | Control-plane endpoint | Per service, per Region (`ec2.ap-south-1.amazonaws.com`) | **One**: `management.azure.com` (ARM) |
+> | Request auth | **SigV4** — client signs each request with a secret key | **OAuth 2.0 bearer token** from Entra ID |
+> | Resource name | ARN | Resource ID (path-like, includes subscription + RG) |
+> | Audit | CloudTrail | Activity Log (control plane) + Diagnostic settings (data plane) |
+> | Second authorization gate | SCPs (identity-centric guardrail) | **Azure Policy** (evaluates the resource *configuration*) |
+> | Native infrastructure as code | CloudFormation: a *separate service* that calls the APIs for you | ARM templates / **Bicep**: submitted *to* ARM (see D below) |
+
+---
+
+### B. What kind of work does the Azure service do after authorization?
+
+- **Control Plane** → manage resources via **ARM** (create / read / update / delete / list)
+- **Data Plane** → use the resource's primary function, via the **service's own endpoint** (e.g., `https://<account>.blob.core.windows.net`)
+
+```{mermaid}
+flowchart LR
+  CPE["ARM<br/>management.azure.com"]
+  DPE["Service endpoints<br/>*.blob.core.windows.net,<br/>*.vault.azure.net, ..."]
+
+  CPE --> CP[Control Plane<br/>Create / Get / Update<br/>Delete / List]
+  DPE --> DP[Data Plane<br/>Use the provisioned<br/>resource]
+
+  CP --> VMCP[VM:<br/>create / start / resize]
+  CP --> STCP[Storage:<br/>create storage account,<br/>set redundancy, firewall]
+  CP --> KVCP[Key Vault:<br/>create vault,<br/>set access model]
+
+  DP --> STDP[Storage:<br/>upload / download blob]
+  DP --> KVDP[Key Vault:<br/>get secret / sign with key]
+  DP --> DNSDP[Azure DNS:<br/>answer DNS queries]
+
+  CP -.-> NOTE1["RBAC: Actions / NotActions<br/>e.g., Microsoft.Storage/<br/>storageAccounts/write"]
+  DP -.-> NOTE2["RBAC: DataActions / NotDataActions<br/>e.g., .../blobs/read"]
+```
+
+> 🔁 **AWS vs Azure nuance — a classic trap**
+>
+> * Azure **encodes the plane split in the permission model**: role definitions have `Actions` (control plane) and `DataActions` (data plane).
+> * So **Owner of a storage account cannot read blobs via Entra auth** unless they also hold a data role such as *Storage Blob Data Reader*.
+> * …but Owner/Contributor *can* call `listKeys` and use the **account key** (a shared key = full data access). Best practice: **disable shared-key access** and use Entra auth everywhere.
+
+---
+
+### C. Control Plane vs Data Plane - Blob Storage as Example
+
+Blob **control plane** (Azure CLI → ARM)
+
+✅ Create a storage account (control plane)
+
+```bash
+az storage account create \
+  --name stexample123 \
+  --resource-group rg-demo \
+  --location centralindia \
+  --sku Standard_ZRS \
+  --kind StorageV2 \
+  --allow-shared-key-access false
+```
+
+> * Rule of thumb: Anything *account-level* (create account, redundancy SKU, network rules, encryption, lifecycle policy, versioning) is **control plane** — it goes through ARM and shows up in the Activity Log.
+
+Blob **data plane** (Azure CLI → `stexample123.blob.core.windows.net`)
+
+```bash
+az storage blob delete \
+  --account-name stexample123 \
+  --container-name docs \
+  --name readme.txt \
+  --auth-mode login
+```
+
+> * Rule of thumb: Anything *blob-level* (upload/download/list/delete/get properties) is **data plane** — it needs a **Data** role (e.g., *Storage Blob Data Contributor*) and is logged via diagnostic settings, not the Activity Log.
+
+> 🔁 **AWS vs Azure nuance**
+>
+> * S3 has **two** levels (bucket → object). Azure Blob has **three** (storage account → container → blob). The **storage account** is where most "bucket-level" config lives.
+> * **Containers straddle both planes**: `az storage container-rm create` goes through ARM (control plane), while `az storage container create --auth-mode login` talks to the blob endpoint (data plane). Same result, different permission checks.
+> * `--auth-mode login` = use your Entra token (recommended). Without it, the CLI may fall back to account keys.
+
+---
+
+### D. Is ARM the same as AWS CloudFormation?
+
+> ❓ No. **ARM is the front door** that *every* control-plane request passes through. CloudFormation is a **service that builds things for you** by calling AWS APIs. The CloudFormation equivalent in Azure is **ARM templates / Bicep**, which you submit *to* ARM.
+
+| AWS | Azure | Relationship |
+|---|---|---|
+| *(no single named service)*: each service's own API endpoint | **Azure Resource Manager (ARM)** | ARM is the *control plane itself* |
+| CloudFormation template (YAML / JSON) | **ARM template** (JSON) | Same idea: declarative template |
+| AWS CDK (code → template) | **Bicep** (a simpler language that compiles to an ARM template) | Similar: friendlier authoring, same engine underneath |
+| CloudFormation **stack** | Plain deployment: **no stack**, just a deployment record. **Deployment Stacks** add stack-like tracking | ⚠️ Biggest difference |
+
+🏢 **Analogy:** **ARM is the building's front desk (Azure Resource Manager)**: portal clicks, CLI commands, Terraform and templates all hand their requests to the same desk. **CloudFormation is a contractor (the CloudFormation service)**: you give it a blueprint (template), it visits each department (EC2, S3, IAM APIs) for you and keeps a **job file (stack)** listing everything it built.
+
+**Azure: a template is just another request handed to the same front desk**
+
+```{mermaid}
+flowchart LR
+    B["Bicep file<br>(.bicep)"] -->|"compiled to"| J["ARM template<br>(JSON)"]
+    J -->|"az deployment group create"| ARM
+    P["Portal / CLI / SDK /<br>Terraform"] --> ARM
+    ARM["🛎️ Front desk<br>(Azure Resource Manager)<br>management.azure.com"]
+    ARM --> RP1["Microsoft.Compute"]
+    ARM --> RP2["Microsoft.Storage"]
+    ARM --> RP3["Microsoft.Network"]
+    ARM -.-> H["📄 Deployment record<br>(a receipt, not a stack)"]
+
+    classDef az fill:#E3F2FD,stroke:#1E88E5,stroke-width:2px
+    class B,J,P,ARM,RP1,RP2,RP3,H az
+```
+
+**AWS contrast: a contractor service calls each API for you and keeps a stack**
+
+```{mermaid}
+flowchart LR
+    T["CloudFormation template<br>(YAML / JSON) or CDK"] --> CFN["👷 Contractor<br>(CloudFormation service)"]
+    CFN -->|"calls on your behalf"| E["EC2 API"]
+    CFN -->|"calls on your behalf"| S["S3 API"]
+    CFN -->|"calls on your behalf"| I["IAM API"]
+    C["Console / CLI / SDK /<br>Terraform"] -->|"call directly"| E
+    C --> S
+    C --> I
+    CFN -.-> STK["📁 Job file (stack)<br>tracks every resource it created"]
+
+    classDef aws fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    class T,CFN,E,S,I,C,STK aws
+```
+
+**How deployments behave**
+
+| | AWS CloudFormation | Azure ARM templates / Bicep |
+|---|---|---|
+| Unit you manage | **Stack** (per account and Region) | **Deployment** to a scope: resource group, subscription, management group or tenant |
+| Delete the unit | Delete stack → its resources are deleted | No stack to delete. Delete the **resource group** (floor), or use a **Deployment Stack** |
+| Resources removed from the template | Deleted on the next stack update | **Incremental mode (default): left in place.** Complete mode or Deployment Stacks remove them |
+| Preview changes | Change sets | **what-if** (`az deployment group what-if`) |
+| On failure | Automatic **rollback** | Stops where it failed. Optional `--rollback-on-error` redeploys the last successful deployment |
+| Many accounts / subscriptions | StackSets | Deploy at **management group** scope, or loop in a pipeline |
+| State file | None (stack holds it) | None. Azure itself is the source of truth (Terraform still keeps its own state) |
+
+> 🔁 **AWS vs Azure nuance**
+>
+> * **Don't map ARM to CloudFormation.** ARM is the control plane every tool uses, Terraform included. AWS has no single named equivalent, because each AWS service exposes its own API endpoint. CloudFormation maps to **ARM templates / Bicep**.
+> * **No stack by default.** In AWS, "what belongs together" is the stack. In Azure, it is usually the **resource group** (floor), which is why "delete the resource group" is the everyday clean-up move. If you want stack behaviour (track, delete or lock everything a template created), use **Deployment Stacks**.
+> * **Incremental by default is the trap.** Deleting a resource from a Bicep file does *not* delete it in Azure. Coming from CloudFormation, people expect it to.
+> * Because Bicep compiles to calls on ARM itself, new resource types and API versions are usually usable in Bicep as soon as the resource provider ships them.

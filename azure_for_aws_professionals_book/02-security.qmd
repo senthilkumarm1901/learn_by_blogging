@@ -1,0 +1,816 @@
+---
+title: "02. Security in Azure (for an AWS mind)"
+author: "Senthil Kumar"
+toc: false
+format:
+  html:
+    navbar:
+      right:
+        - text: "Blog"
+          href: "https://senthilkumarm1901.github.io/learn_by_blogging/blog.html"
+          target: _self
+        - text: "LinkedIn"
+          href: "https://www.linkedin.com/in/senthilkumarm1901"
+          target: _blank
+        - text: "Medium"
+          href: "https://medium.com/@senthilkumar.m1901"
+          target: _blank
+---
+
+
+👈 **Back to:** [📝 Blog](https://senthilkumarm1901.github.io/learn_by_blogging/blog.html) | [💼 LinkedIn](https://www.linkedin.com/in/senthilkumarm1901) | [✍️ Medium](https://medium.com/@senthilkumar.m1901)
+
+---
+
+## 2.1 Who can do What — in Azure it takes three services
+
+> ❓ How is every Azure request authenticated and authorized?
+
+**Who can do What**: Still the fundamental question. But where AWS answers it with **one** service (IAM), Azure splits it across **three**:
+
+| Question | AWS | Azure |
+|---|---|---|
+| **Who are you?** (AuthN) | IAM (users, roles) / Identity Center | **Microsoft Entra ID** |
+| **What may you do, where?** (AuthZ) | IAM policies | **Azure RBAC** (role assignments) |
+| **What is allowed to exist / how must it be configured?** (Governance) | SCPs, AWS Config rules | **Azure Policy** |
+
+> Entra ID decides **who** you are → Azure RBAC decides **which ARM / data operations** you can call on **which scope** → Azure Policy decides whether the **resulting resource configuration** is allowed.
+
+### 2.1A The Building Analogy, applied to security
+
+Chapter 1 introduced the estate: a **badge office** (Entra tenant), **campuses** (management groups), **buildings** (subscriptions), **floors** (resource groups) and **rooms** (resources). Security adds three more pieces:
+
+| Analogy | Azure | AWS | What it answers |
+|---|---|---|---|
+| 🪪 Badge | Entra identity (user, group, managed identity) | IAM user / role (per account) | Who are you? |
+| 📝 Note on a door | **Role assignment** (role + who + scope) | IAM policy **attached to the identity** | What may you do, and where? |
+| 🔍 Building inspector | **Azure Policy** | AWS Config rules (+ SCP for some cases) | Is this thing allowed to be built this way? |
+| 🚧 Ceiling on badges | *(none you can hand-write; grant less instead)* | **SCP / permission boundary** | What is the most anyone here can ever do? |
+| 🛑 "Do not enter" sign | Deny assignment (platform-created only) | **Explicit Deny** | Who is blocked, whatever else they hold? |
+
+Colour key for the paired diagrams in this chapter: **blue = Azure** (on top, in focus), **orange = AWS** (below, for contrast).
+
+**Azure: three checkpoints, in three services**
+
+```{mermaid}
+flowchart LR
+    U["👩 Caller<br>portal, CLI, SDK, IaC"] --> E["🪪 Badge office<br>Entra ID<br>issues OAuth token"]
+    E --> ARM["🚪 Front door<br>Azure Resource Manager"]
+    ARM --> R{"📝 Door notes<br>Azure RBAC<br>deny assignments first,<br>then role assignments"}
+    R -->|"no matching note"| D1["❌ AuthorizationFailed"]
+    R -->|"allowed"| P{"🔍 Building inspector<br>Azure Policy<br>checks the resource<br>being created or changed"}
+    P -->|"breaks a rule"| D2["❌ RequestDisallowedByPolicy"]
+    P -->|"passes"| OK["✅ Resource provider<br>does the work"]
+
+    classDef az fill:#E3F2FD,stroke:#1E88E5,stroke-width:2px
+    class U,E,ARM,R,P,OK,D1,D2 az
+```
+
+**AWS: one service (IAM) evaluates everything in one pass**
+
+```{mermaid}
+flowchart LR
+    U["👩 Caller<br>console, CLI, SDK"] --> SIG["✍️ Signed request<br>SigV4, own account's credentials"]
+    SIG --> EV{"🧮 IAM policy evaluation<br>in ONE pass"}
+    EV --> X1["🛑 Any explicit Deny?<br>identity, resource, SCP, RCP,<br>boundary, session"]
+    X1 -->|"yes"| D["❌ AccessDenied"]
+    X1 -->|"no"| X2["🚧 Within the SCP ceiling<br>and permission boundary?"]
+    X2 -->|"no"| D
+    X2 -->|"yes"| X3["📝 Any Allow?<br>identity or resource policy"]
+    X3 -->|"no = implicit deny"| D
+    X3 -->|"yes"| OK["✅ Service does the work"]
+
+    classDef aws fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    class U,SIG,EV,X1,X2,X3,OK,D aws
+```
+
+> 🔁 **AWS vs Azure nuance**
+>
+> * AWS asks **one** engine one question about the **caller**: *"may this principal call this API?"* Every guardrail (SCP, boundary, explicit Deny) is folded into that single evaluation.
+> * Azure asks **two** questions in sequence: RBAC asks about the **caller** (*"is there a note on this door for you?"*, i.e. a role assignment at this scope), then Azure Policy asks about the **thing being built** (*"does it pass inspection?"*, i.e. is the resource compliant with policy). A request can pass RBAC and still be rejected by Policy, even for an Owner.
+> * The two error messages tell you which checkpoint stopped you: `AuthorizationFailed` (RBAC) vs `RequestDisallowedByPolicy` (Policy).
+
+Security in Azure revolves around:
+
+* **Authentication** → Who are you? (Entra ID token)
+* **Authorization** → What are you allowed to do? (RBAC role assignment at a scope)
+
+Everything ultimately resolves to an ARM (or data-plane) call carrying an Entra token, evaluated against **role assignments** and **policies**.
+
+> 🔁 **AWS vs Azure nuance**
+>
+> * IAM is **inside** each AWS account. Entra ID is **outside and above** subscriptions — one directory for Azure, Microsoft 365, and your SaaS apps. Your Azure identity is the same one you use for Outlook and Teams.
+
+---
+
+## 2.2 Security in Azure - 5000 feet View
+
+```{mermaid}
+flowchart LR
+  A[Security in Azure]
+  A --> B["Microsoft Entra ID<br>(Identity)"]
+  A --> R["Azure RBAC<br>(Authorization)"]
+  A --> P["Azure Policy<br>(Governance)"]
+  A --> C[Security Best Practices]
+
+  %% Entra
+  B --> I1["User<br/>(human)"]
+  B --> I2["Group<br/>(users + shared access)"]
+  B --> I3["Service Principal<br/>(app identity)"]
+  B --> I4["Managed Identity<br/>(Azure-managed<br>workload identity)"]
+  B --> I5["Conditional Access,<br>MFA, PIM"]
+
+  %% RBAC
+  R --> R1["Role definition<br/>(JSON: Actions, DataActions)"]
+  R --> R2["Scope<br/>(MG / Sub / RG / Resource)"]
+  R --> R3["Role assignment<br/>= principal + role + scope"]
+  R --> R4["Inherited<br>down the hierarchy"]
+
+  %% Policy
+  P --> P1["Deny / Audit / Modify /<br>DeployIfNotExists"]
+  P --> P2["Evaluates resource<br>configuration,<br>not the caller"]
+
+  %% Best practices
+  C --> BP1[Protect Global Admins<br>+ break-glass accounts]
+  C --> BP2[Least privilege,<br>narrowest scope]
+  C --> BP3[Managed identities<br>over secrets]
+  C --> BP4[PIM: just-in-time<br>elevation]
+```
+
+> 🔁 **AWS vs Azure nuance — the terminology trap**
+>
+> | Word | In AWS means | In Azure means |
+> |---|---|---|
+> | **Role** | An *identity* you assume (gets temp creds) | A *permission set* (≈ an AWS **policy**) |
+> | **Policy** | A *permission* document (Allow/Deny actions) | A *governance rule* on resource configuration |
+> | **Principal** | Who is allowed to assume a role / be granted | User, group, service principal or managed identity |
+> | **Assignment** | (no direct term — you "attach" a policy) | Binding a role to a principal **at a scope** |
+
+---
+
+## 2.3 How Identities, Role Definitions and Assignments Interplay
+
+**Key Questions Answered in this Section**:
+
+> * What are Entra identities and why do they exist?
+> * How do managed identities replace "roles + trust policies"?
+
+```{mermaid}
+graph LR
+    Func["Azure Function<br>(resource)"] -->|Has| MI["Managed Identity<br>(system-assigned)"]
+    User[Entra User] -->|Member of| Group[Entra Group]
+    RoleDef["Role Definition<br>What Actions /<br>DataActions"]
+    Scope["Scope<br>MG / Sub / RG / Resource"]
+    Assign["Role Assignment<br>principal + role + scope"]
+
+    MI --> Assign
+    Group --> Assign
+    RoleDef --> Assign
+    Scope --> Assign
+    Assign -->|Grants| Resource[Azure Resource<br>at & below scope]
+
+    style Func fill:#f9f,stroke:#333
+    style User fill:#f9f,stroke:#333
+    style RoleDef fill:#bbf,stroke:#333
+    style Assign fill:#bbf,stroke:#333
+    style Resource fill:#dfd,stroke:#333
+```
+
+**AWS contrast: the policy travels with the identity, and a trust policy guards the role**
+
+```{mermaid}
+graph LR
+    L["AWS Lambda<br>(service principal)"] -->|"sts:AssumeRole"| ROLE["IAM Role<br>(an identity)"]
+    TRUST["Trust policy<br>who may assume"] -.->|"guards"| ROLE
+    PERM["Permissions policy<br>Action + Resource list"] -->|"attached to"| ROLE
+    ROLE -->|"Allow on listed ARNs"| S3["S3 bucket"]
+
+    classDef aws fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    class L,ROLE,TRUST,PERM,S3 aws
+```
+
+| Step | AWS | Azure |
+|---|---|---|
+| Give the workload an identity | Create a role **and** write a trust policy naming `lambda.amazonaws.com` | Turn on the Function App's **managed identity** (the trust is implicit) |
+| Grant permissions | Attach a policy **to the role**; the policy lists resource ARNs | Create a role assignment **on the storage account**, naming the identity |
+| Where you look to audit "who can touch this bucket / account?" | Every role and policy that might mention the ARN, plus the bucket policy | The resource's **Access control (IAM)** blade, which shows assignments here and inherited from above |
+
+**An Example (mirror of "Lambda → S3")**
+
+- Goal: An **Azure Function** accessing **Blob Storage**
+- Principal: the Function App's **system-assigned managed identity**
+- No trust policy to write: the identity is **created with, bound to, and deleted with** the Function App 👇
+
+```bash
+# 1) Give the Function App an identity (≈ creating the role + trust policy in one go)
+az functionapp identity assign \
+  --name func-demo \
+  --resource-group rg-demo
+
+# 2) Grant that identity a data role on ONE storage account (≈ the permissions policy)
+az role assignment create \
+  --assignee-object-id <principalId-from-step-1> \
+  --assignee-principal-type ServicePrincipal \
+  --role "Storage Blob Data Contributor" \
+  --scope /subscriptions/<sub-id>/resourceGroups/rg-demo/providers/Microsoft.Storage/storageAccounts/stexample123
+```
+
+- In code, **no keys, no connection strings with secrets**:
+
+```python
+from azure.identity import DefaultAzureCredential
+from azure.storage.blob import BlobServiceClient
+
+client = BlobServiceClient(
+    account_url="https://stexample123.blob.core.windows.net",
+    credential=DefaultAzureCredential(),   # picks up the managed identity in Azure,
+)                                          # your `az login` identity on your laptop
+```
+
+- Where is the **"trust policy"** then? Two answers:
+    - **Managed identity** → the platform *is* the trust: only that resource can obtain tokens for it.
+    - **External workloads** (GitHub Actions, another cloud, Kubernetes) → a **federated identity credential** on an app registration or user-assigned managed identity. This is the closest thing to an AWS trust policy / `AssumeRoleWithWebIdentity`:
+
+```json
+{
+  "name": "github-main-branch",
+  "issuer": "https://token.actions.githubusercontent.com",
+  "subject": "repo:my-org/my-repo:ref:refs/heads/main",
+  "audiences": ["api://AzureADTokenExchange"]
+}
+```
+
+> 🔁 **AWS vs Azure nuance**
+>
+> * AWS: **identity-centric** — you attach a policy *to the role*, and the policy lists resources.
+> * Azure: **scope-centric** — you create an assignment *at the resource (or its parent)*, naming who gets which role. To answer "who can touch this storage account?", open the account's **Access control (IAM)** blade.
+> * **System-assigned** MI = 1:1 with a resource, dies with it. **User-assigned** MI = standalone resource you can share across many resources (closest to a reusable AWS role).
+
+---
+
+## 2.4 Structure of an Azure Role Definition
+
+Every role definition contains:
+
+* `Name`, `Description`, `IsCustom`
+* `Actions` / `NotActions` → **control plane** (ARM)
+* `DataActions` / `NotDataActions` → **data plane**
+* `AssignableScopes` → where it may be assigned
+
+```json
+{
+  "Name": "Blob Reader - Docs Team",
+  "IsCustom": true,
+  "Description": "Read containers and blobs; no write, no keys.",
+  "Actions": [
+    "Microsoft.Storage/storageAccounts/blobServices/containers/read"
+  ],
+  "NotActions": [],
+  "DataActions": [
+    "Microsoft.Storage/storageAccounts/blobServices/containers/blobs/read"
+  ],
+  "NotDataActions": [],
+  "AssignableScopes": [
+    "/subscriptions/<sub-id>/resourceGroups/rg-demo"
+  ]
+}
+```
+
+Key principles:
+
+* `"*"` in `Actions` = full control-plane access (that's what **Owner** has). Note Owner has **no** `DataActions` by default.
+* **There is no `Effect` field.** Role definitions only *grant*. `NotActions` **subtracts** from that role's grant — it is **not** a Deny.
+* Assignments are **inherited downward** (assign at Subscription → applies to every RG and resource beneath).
+* Fine-grained conditions (the analogue of `${aws:username}` / tag-based conditions) use **Azure ABAC** — conditions on a role assignment, e.g., "only blobs whose index tag `Project` = `Cascade`":
+
+```text
+(
+ (
+  !(ActionMatches{'Microsoft.Storage/storageAccounts/blobServices/containers/blobs/read'})
+ )
+ OR
+ (
+  @Resource[Microsoft.Storage/storageAccounts/blobServices/containers/blobs/tags:Project<$key_case_sensitive$>] StringEquals 'Cascade'
+ )
+)
+```
+
+> 🔁 **AWS vs Azure nuance**
+>
+> * Prefer **built-in roles** (Reader, Contributor, Storage Blob Data Reader, Key Vault Secrets User, …) — Azure has hundreds and they are well-maintained. Custom roles are the exception, not the norm (unlike AWS customer-managed policies).
+> * ABAC conditions in Azure are currently supported for a **subset of services** (notably Storage blobs and queues) — not universal like IAM condition keys.
+
+---
+
+## 2.4A Is Azure RBAC the same as an AWS IAM Policy?
+
+> ❓ Close relatives, not twins. An Azure **role definition** ≈ an IAM **policy document**. The **role assignment** is how it gets applied, and it is pinned to a **place**, not to a **person**.
+
+| | AWS IAM policy | Azure RBAC |
+|---|---|---|
+| The permission list | Policy document (`Action`, `Resource`) | **Role definition** (`Actions`, `DataActions`) |
+| How it's applied | **Attached to an identity** (user, group, role); the policy lists resources | **Assigned at a scope** (MG, subscription, RG, resource), naming who gets it |
+| Inheritance | None; each policy lists its resources | **Flows down** the hierarchy |
+| Explicit Deny | ✅ Yes, and a Deny always wins | ❌ No; `NotActions` only trims that one role |
+| Conditions | On almost every service | Limited (ABAC, mainly storage) |
+| Management vs data access | Not separated; both are just actions | Separated: `Actions` vs `DataActions` |
+| Resource-based policy (e.g., S3 bucket policy) | Yes | No separate document; a role assignment on that resource does the job |
+
+**Azure: one note (role assignment) pinned on a campus (management group) door covers every building (subscription), floor (resource group) and room (resource) inside**
+
+```{mermaid}
+flowchart TB
+    G["👥 Group: Data-Engineers"] -.->|"named on the note"| N
+    N["📝 Role assignment<br>role: Storage Blob Data Reader<br>scope: Management group Workloads"]
+    N --> MG["🏘️ Campus<br>(Management group): Workloads"]
+    MG --> S1["🏢 Building (Subscription): dev"]
+    MG --> S2["🏢 Building (Subscription): prod"]
+    S1 --> RG1["🚪 Floor (Resource group):<br>rg-data-dev"]
+    S2 --> RG2["🚪 Floor (Resource group):<br>rg-data-prod"]
+    RG1 --> ST1["📦 Room (Storage account):<br>stdatadev"]
+    RG2 --> ST2["📦 Room (Storage account):<br>stdataprod"]
+    ST1 -.-> OK1["✅ readable"]
+    ST2 -.-> OK2["✅ readable"]
+
+    classDef az fill:#E3F2FD,stroke:#1E88E5,stroke-width:2px
+    class G,N,MG,S1,S2,RG1,RG2,ST1,ST2,OK1,OK2 az
+```
+
+**AWS: the permission list (IAM policy) travels with the badge (IAM role), and names each room (resource ARN) it opens**
+
+```{mermaid}
+flowchart TB
+    subgraph A1["🏢 Building (Account): dev"]
+        R1["🎫 Role: DataEngineer"] --> P1["📝 Policy<br>s3:GetObject on<br>arn:...:stdatadev/*"]
+        P1 --> B1["📦 Room (S3 bucket): stdatadev"]
+    end
+    subgraph A2["🏢 Building (Account): prod"]
+        R2["🎫 Role: DataEngineer<br>(a separate copy)"] --> P2["📝 Policy<br>s3:GetObject on<br>arn:...:stdataprod/*"]
+        P2 --> B2["📦 Room (S3 bucket): stdataprod"]
+    end
+    SET["🛂 Identity Center permission set<br>stamps out the copies"] -.-> R1
+    SET -.-> R2
+
+    classDef aws fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    class R1,R2,P1,P2,B1,B2,SET aws
+```
+
+> 🔁 **AWS vs Azure nuance**
+>
+> * AWS thinks **"what can this identity do?"** (look at the badge: the policies on the IAM identity). Azure thinks **"who can get into this place?"** (look at the door: the role assignments on the scope).
+> * Because Azure assignments **inherit**, one assignment at a management group replaces a permission set stamped into every account. The flip side: an assignment high up the tree is very powerful, so keep broad roles at narrow scopes.
+> * Azure has **two** role systems: **Azure RBAC** for resources, and **Entra roles** (Global Administrator, User Administrator, ...) for the directory itself. AWS IAM covers both in one.
+
+---
+
+## 2.4B What is Azure ABAC, and how does it differ from RBAC?
+
+> * **Azure ABAC is not a second permission system.** It is an optional **condition** attached to an Azure RBAC role assignment.
+> * The condition can only **narrow** what the role already grants. It never adds access, and it cannot write an explicit Deny.
+> * Today it works only for **Blob Storage and Queue Storage data actions**.
+
+🏢 **Analogy:** RBAC is the 📝 door note (role assignment): "Senthil may read files on Floor 3 (resource group `rg-data`)". ABAC adds a **footnote** (role assignment condition) to that same note: "…but only boxes (blobs) labelled `Project=Blue` (blob index tag)."
+
+| | Azure RBAC | Azure ABAC (role assignment conditions) |
+|---|---|---|
+| Question it answers | *Who* can do *what*, at *which scope*? | …and only when these **attributes** match? |
+| 🏢 Analogy | 📝 Door note (role assignment) | 📝 Door note **with a footnote** (role assignment + condition) |
+| Basis for access | Role + principal + scope (MG / subscription / RG / resource) | Same, **plus** attributes of the resource, request, environment and principal |
+| Can it grant access? | ✅ Yes | ❌ No. It only filters what the role grants |
+| Can it deny? | ❌ No explicit Deny | ❌ No explicit Deny |
+| Where it works | All Azure resources | Blob and Queue **data actions** only |
+| Why use it | Simple and close to business roles | Finer control and **far fewer role assignments** |
+
+**Why it exists:** each subscription has a role-assignment limit. Instead of one assignment per container or per project, you write **one** assignment with a tag condition.
+
+**Attributes you can test (Blob Storage):** container name, blob path or prefix, blob index tags, encryption scope, version or snapshot, *is private link*, *UTC now*, and **custom security attributes on the principal**. The last one allows a "matching tags" rule: *the user's `Project` must equal the blob's `Project`*.
+
+**Azure: one role assignment, filtered by a condition**
+
+```{mermaid}
+flowchart LR
+    U["👤 Senthil"] --> RA["📝 Role assignment<br>Storage Blob Data Reader<br>scope: RG 'rg-ml-data'"]
+    RA --> C{"🏷️ Condition:<br>blob tag Project = Blue?"}
+    C -->|yes| OK["✅ Read allowed"]
+    C -->|no| NO["⛔ Not allowed<br>(role granted it, condition filtered it out)"]
+    classDef az fill:#E3F2FD,stroke:#1E88E5,stroke-width:2px
+    class U,RA,C,OK,NO az
+```
+
+**AWS contrast: ABAC is just a `Condition` inside an IAM policy**
+
+```{mermaid}
+flowchart LR
+    R["🎭 IAM role<br>tag: Project=Blue"] --> P["📜 IAM policy<br>Allow s3:GetObject<br>Condition: ResourceTag/Project<br>= PrincipalTag/Project"]
+    P --> E{"Tags match?"}
+    E -->|yes| A["✅ Allow"]
+    E -->|no| D["⛔ Implicit deny"]
+    classDef aws fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    class R,P,E,A,D aws
+```
+
+> 🔁 **AWS vs Azure nuance**
+>
+> * **AWS:** ABAC is *built into* the policy language. Any IAM policy can carry `aws:PrincipalTag` / `aws:ResourceTag` conditions, and many services support them.
+> * **Azure:** ABAC is *bolted onto* RBAC as an optional condition on a role assignment, and today it covers only Blob and Queue data. You **cannot** use it to say "manage only VMs tagged `Team=ML`".
+> * **Same idea in both:** tags replace an explosion of roles or assignments. That makes **tag hygiene a security control**: whoever can change a tag can change who gets in.
+> * **Don't confuse it with Azure Policy.** 🔍 Policy inspects what gets *created or configured*. ABAC narrows who can *read or write data*.
+
+---
+
+## 2.5 The Concept of Groups (and why Azure "roles" don't stack like IAM)
+
+> * Entra groups provide the scalable organisational pattern for access.
+
+* One user can belong to multiple groups
+* Role assignments are made to groups at a scope
+* Azure evaluates **all role assignments** that apply to the user (direct + via groups + inherited from parent scopes)
+
+This encourages:
+
+> Assign roles to **groups**, at the **narrowest scope** that works.
+
+### 2.5.1 User in 2 groups; One Group Allows, Other Group Says Nothing
+
+```{mermaid}
+flowchart LR
+    User[Entra User]
+    GroupA[Entra Group A]
+    GroupB[Entra Group B]
+
+    AssignA["Assignment A<br>Role: Storage Blob Data Reader<br>Scope: stexample123"]
+    AssignB["Assignment B<br>Role: Reader<br>Scope: rg-demo<br>(no DataActions)"]
+
+    ST[Storage account: stexample123]
+
+    User -->|Member of| GroupA
+    User -->|Member of| GroupB
+    GroupA --> AssignA
+    GroupB --> AssignB
+
+    User -->|"Reads a blob<br>(DataAction)"| ST
+    AssignA -->|Grant found| ST
+    AssignB -.->|Nothing relevant| ST
+    ST --> Success[Access Granted]
+
+    style AssignA fill:#bbf,stroke:#333
+    style AssignB fill:#eee,stroke:#333
+    style Success fill:#dfd,stroke:#333
+```
+
+- At least one assignment grants `.../blobs/read`
+- ✅ Access is granted
+
+> * Azure RBAC is **additive** — same as IAM's default behaviour.
+
+---
+
+### 2.5.2 User in 2 groups; One Group Allows, Other Group "Denies" — ⚠️ this is where Azure differs
+
+```{mermaid}
+flowchart LR
+    User[Entra User]
+    GroupA[Entra Group A]
+    GroupB[Entra Group B]
+
+    AssignA["Assignment A<br>Role: Storage Blob Data Reader<br>Scope: stexample123"]
+    AssignB["Assignment B<br>Custom role with<br>NotDataActions: .../blobs/read<br>Scope: stexample123"]
+
+    ST[Storage account: stexample123]
+
+    User -->|Member of| GroupA
+    User -->|Member of| GroupB
+    GroupA --> AssignA
+    GroupB --> AssignB
+
+    User -->|Reads a blob| ST
+    AssignA -->|Grant found| ST
+    AssignB -.->|"NotDataActions only<br>trims THIS role -<br>not a Deny"| ST
+    ST --> Surprise["Access GRANTED"]
+
+    style AssignA fill:#bbf,stroke:#333
+    style AssignB fill:#fdd,stroke:#333
+    style Surprise fill:#ffe0b2,stroke:#333
+```
+
+**AWS contrast: the same setup ends in Access Denied**
+
+```{mermaid}
+flowchart LR
+    User["IAM User"]
+    GA["IAM Group A<br>Allow s3:GetObject"]
+    GB["IAM Group B<br>Deny s3:GetObject"]
+    S3["S3 bucket"]
+
+    User -->|"member of"| GA
+    User -->|"member of"| GB
+    User -->|"GetObject"| S3
+    GA -->|"Allow found"| S3
+    GB -->|"🛑 explicit Deny found"| S3
+    S3 --> D["❌ Access Denied<br>Deny always wins"]
+
+    classDef aws fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    class User,GA,GB,S3,D aws
+```
+
+- In AWS, an **explicit Deny** in *any* policy wins → Access Denied.
+- In Azure, `NotActions` / `NotDataActions` are **not denies**. They only shrink the role they're written in. Group A's grant still stands → **Access Granted**.
+- How do you actually *block* something in Azure?
+
+| Need | Azure mechanism | AWS analogue |
+|---|---|---|
+| Block a *configuration* (e.g., public blob access, wrong Region, no tags) | **Azure Policy** with `Deny` effect | SCP / Config rule |
+| Block specific *principals* from actions at a scope | **Deny assignments** — created by the platform (e.g., **Deployment Stacks** deny settings, Managed Applications); *you cannot hand-author one directly* | Explicit Deny in IAM / SCP |
+| Restrict a grant to a subset of data | **ABAC condition** on the role assignment | Condition keys |
+| Stop accidental deletion / changes | **Resource locks** (`CanNotDelete`, `ReadOnly`) | Termination protection (per service) |
+
+> 🔁 **AWS vs Azure nuance**
+>
+> * IAM's mental model is *"Allow everything you need, then Deny the dangerous bits"*. Azure's is *"Grant only what's needed, at the narrowest scope; enforce guardrails with Policy"*.
+> * If you catch yourself designing "deny" roles in Azure, stop — the right tool is almost always **Azure Policy** or a **narrower scope**.
+
+---
+
+### 2.5.3 Is Azure Policy the same as an AWS SCP?
+
+> ❓ No. They overlap for "what can be created" rules, but they answer **different questions**. An **SCP limits badges** (caps what IAM identities can do). **Azure Policy is the building inspector** (checks the resources that get built, whoever builds them).
+
+| | AWS SCP | Azure Policy |
+|---|---|---|
+| Question it answers | "What is the **most** anyone in this account can do?" | "What is allowed to **exist**, and how must it be configured?" |
+| What it checks | The **caller's API action** | The **resource** being created or changed (its properties) |
+| Grants anything? | No, only a ceiling | No, only rules |
+| Exempt parties | The management account | None by default (exemptions are explicit) |
+| Possible effects | Deny | Deny, **Audit**, **Modify**, **DeployIfNotExists**, **DenyAction** (block deletes), and more |
+| Existing resources | Not checked | **Scanned** and reported as compliant / non-compliant |
+
+**Azure: the inspector (Azure Policy) reads the blueprint (the resource's properties), not the badge (the caller's identity)**
+
+```{mermaid}
+flowchart LR
+    O["👑 Subscription Owner<br>(RBAC already allowed)"] -->|"create VM<br>size: Standard_D64s_v5<br>region: eastus"| INS{"🔍 Azure Policy<br>assigned on the campus<br>(management group)<br>allowed sizes: B-series<br>allowed regions: centralindia"}
+    INS -->|"blueprint (VM properties)<br>breaks the rule"| NO["❌ Denied<br>even for the Owner"]
+    INS -.->|"missing tag?"| FIX["🔧 Modify:<br>add the tag automatically"]
+    INS -.->|"existing VMs"| REP["📋 Compliance report:<br>3 non-compliant"]
+
+    classDef az fill:#E3F2FD,stroke:#1E88E5,stroke-width:2px
+    class O,INS,NO,FIX,REP az
+```
+
+**AWS: the SCP caps the badge (the IAM identity's permissions), whatever is being built**
+
+```{mermaid}
+flowchart LR
+    A["🎫 Admin role in member account<br>IAM: AdministratorAccess"] --> CAP{"🚧 SCP on the OU<br>Deny ec2:RunInstances<br>unless t2.micro"}
+    CAP -->|"over the ceiling"| NO["❌ AccessDenied"]
+    CAP -->|"under the ceiling"| OK["✅ allowed"]
+    HQ["🏛️ HQ (Management account)"] -.->|"SCPs don't apply"| FREE["no ceiling"]
+    CFG["📋 AWS Config rules<br>(separate service)"] -.->|"audit / remediate<br>existing resources"| OK
+
+    classDef aws fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    class A,CAP,NO,OK,HQ,FREE,CFG aws
+```
+
+**Where they overlap and where they don't**
+
+| Goal | AWS | Azure |
+|---|---|---|
+| Only small VM sizes in Dev (the t2.micro example) | SCP with an instance-type condition ✅ | Policy "allowed VM sizes" ✅ — **both work** |
+| Only one Region | SCP on `aws:RequestedRegion` ✅ | Policy "allowed locations" ✅ — **both work** |
+| Every storage account must block public access | Hard with an SCP; use an AWS Config rule | Policy **Deny** or **Modify** ✅ |
+| Add a tag to everything automatically | Not possible with an SCP | Policy **Modify** ✅ |
+| Nobody in prod may read secrets | SCP denies `GetSecretValue` ✅ | Policy **can't** block data reads; just **don't grant** the Key Vault secrets role |
+| Nobody may switch off audit logging | SCP denies `cloudtrail:StopLogging` ✅ | Policy can deny or auto-fix the *setting*; to stop *people*, limit their roles |
+
+> 🔁 **AWS vs Azure nuance**
+>
+> * Azure Policy ≈ **SCP + AWS Config rules + auto-remediation**, minus the "ceiling on people" part.
+> * In Azure, the ceiling on people comes from **granting less RBAC at narrower scopes** (and PIM for elevation), not from a hand-written deny.
+> * Habit to unlearn: AWS teams often reach for an SCP first. In Azure, ask *"is this about the **thing** or the **person**?"* Thing → Azure Policy. Person → RBAC scope.
+
+---
+
+## 2.6 Managed Identities >> Service Principal Secrets (Azure's "Roles >> Users")
+
+> ❓ Why do modern teams prefer managed identities over service principals with secrets?
+
+Security best practices emphasise:
+
+* Avoid long-lived secrets (client secrets ≈ AWS access keys)
+* Prefer **managed identities** for anything running *in* Azure
+* Prefer **workload identity federation** for anything running *outside* Azure (CI/CD, other clouds, on-prem Kubernetes)
+* Reduce blast radius (narrow scope, user-assigned MI per workload)
+
+| AWS pattern | Azure pattern | Secret to rotate? |
+|---|---|---|
+| IAM user + access keys | Service principal + client secret / certificate | ❌ Yes — avoid |
+| IAM role for EC2 / Lambda / ECS task | **Managed identity** (system- or user-assigned) | ✅ No |
+| OIDC → `AssumeRoleWithWebIdentity` (e.g., GitHub) | **Federated identity credential** | ✅ No |
+| Cross-account role | Same tenant: just assign RBAC across subscriptions. Cross-tenant: **Azure Lighthouse** or multi-tenant app | — |
+
+**Azure: the room (Function App) already has a badge (managed identity); it just asks for a day pass (OAuth access token)**
+
+```{mermaid}
+flowchart LR
+    APP["📦 Function App<br>with managed identity"] -->|"1 'token for storage, please'"| EP["🪪 Local identity endpoint<br>backed by Entra ID"]
+    EP -->|"2 OAuth access token"| APP
+    APP -->|"3 Bearer token"| ST["📦 Storage account"]
+    ST -->|"4 check door notes<br>(role assignments)"| RB{"📝 RBAC:<br>Blob Data Reader<br>on this account?"}
+    RB -->|"yes"| OK["✅ data returned"]
+
+    classDef az fill:#E3F2FD,stroke:#1E88E5,stroke-width:2px
+    class APP,EP,ST,RB,OK az
+```
+
+**AWS: the service (Lambda / EC2) puts on a role's badge (IAM role) first via AssumeRole, then signs each request (SigV4)**
+
+```{mermaid}
+flowchart LR
+    L["⚙️ Lambda / EC2"] -->|"1 AssumeRole<br>(trust policy checked)"| STS["🛂 AWS STS"]
+    STS -->|"2 temporary keys<br>access key, secret, token"| L
+    L -->|"3 SigV4-signed request"| S3["📦 S3"]
+    S3 -->|"4 evaluate"| IAM{"🧮 IAM:<br>role policy + bucket policy<br>+ SCP"}
+    IAM -->|"allow"| OK["✅ data returned"]
+
+    classDef aws fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    class L,STS,S3,IAM,OK aws
+```
+
+> 🔁 **AWS vs Azure nuance**
+>
+> * There is **no "AssumeRole" step** for workloads in Azure. A managed identity simply requests a token for the target resource (e.g., `https://storage.azure.com/`) from the local metadata endpoint — and RBAC decides.
+> * **Cross-subscription access is free of ceremony**: subscriptions in the same tenant share identities, so you just add a role assignment. Cross-*account* plumbing in AWS often disappears.
+
+---
+
+> * ❓ How do humans vs applications securely access Azure? (Entra ID vs Entra External ID)
+
+## 2.7 How Should Employees Access Azure? (hint: Entra ID *is* the IdP)
+
+```{mermaid}
+---
+title: How employees access Azure subscriptions
+---
+
+flowchart LR
+
+User[Corporate User]
+
+subgraph PathA["Path A: Native Entra ID (most common)"]
+    ENTRA["Microsoft Entra ID<br>(+ Conditional Access, MFA)"]
+    PIM["Privileged Identity<br>Management (PIM)"]
+
+    subgraph Tenant["Entra tenant"]
+        subgraph MG["Management Group: Prod"]
+            SubA["Subscription A"]
+            SubB["Subscription B"]
+        end
+    end
+
+    User --> ENTRA
+    ENTRA -->|"Eligible role -<br>activate just-in-time"| PIM
+    PIM -->|"Role assignment<br>(group, MG scope)"| MG
+end
+
+subgraph PathB["Path B: External IdP / other tenants"]
+    EXT["Okta / Ping / AD FS<br>(federated to Entra)"]
+    LH["Azure Lighthouse /<br>B2B guest"]
+    User --> EXT
+    EXT -->|"SAML / WS-Fed<br>to Entra"| ENTRA2["Entra ID"]
+    ENTRA2 --> LH
+    LH -->|"Delegated access"| OtherTenant["Subscriptions in<br>another tenant"]
+end
+
+ENTRA --> Token1["OAuth 2.0 tokens<br>(access + refresh)"]
+ENTRA2 --> Token2["OAuth 2.0 tokens"]
+
+Token1 --> Console1[Azure Portal / CLI / SDK]
+Token2 --> Console2[Azure Portal / CLI / SDK]
+
+Legend1[["*PIM:
+Eligible roles activated for a limited time,
+with approval / justification / MFA"]]
+Legend2[["*Role assignment at MG scope:
+Inherited by every subscription below"]]
+
+classDef container fill:#f4f6f9,stroke:#2c3e50,stroke-width:2px,color:#000;
+classDef azbox fill:#e8f4fd,stroke:#1f4e79,stroke-width:1px;
+classDef idpbox fill:#fdf2e9,stroke:#a04000,stroke-width:1px;
+
+class PathA,PathB,Tenant,MG container;
+class ENTRA,PIM,SubA,SubB,ENTRA2,LH azbox;
+class EXT idpbox;
+```
+
+**AWS contrast: one desk (IAM Identity Center), one temporary badge (STS credentials) per building (account)**
+
+```{mermaid}
+flowchart LR
+    U["👩 Corporate user"] --> IDP["🪪 Corporate IdP<br>(often Entra ID itself)"]
+    IDP --> IC["🛂 IAM Identity Center"]
+    IC -->|"pick account + permission set"| T1["🎫 temp creds<br>Account dev / Admin"]
+    IC -->|"pick account + permission set"| T2["🎫 temp creds<br>Account prod / ReadOnly"]
+    T1 --> A1["🏢 Building (Account): dev"]
+    T2 --> A2["🏢 Building (Account): prod"]
+
+    classDef aws fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    class U,IDP,IC,T1,T2,A1,A2 aws
+```
+
+> 🔁 **AWS vs Azure nuance**
+>
+> * AWS: user → Identity Center → **pick an account + permission set** → STS temp creds for *that* account.
+> * Azure: user signs in **once** → sees **every subscription** they have a role on. No account-switching, no permission sets — just **role assignments inherited down the management-group tree**.
+> * The AWS diagram's "Azure AD as external IdP" box becomes the **centre** of the Azure diagram.
+> * Just-in-time elevation (PIM) is the Azure answer to "don't give admins standing access".
+
+---
+
+## 2.8 How Should Customers Access Applications on Azure?
+
+```{mermaid}
+---
+title: How to enable access to an application deployed in Azure
+---
+
+flowchart LR
+    AppUser[Application User]
+    App["Web / Mobile App"]
+
+    ExtID["Microsoft Entra External ID<br>(external tenant)<br>(AuthN: sign-up / sign-in,<br>social IdPs)"]
+
+    API["Your API<br>(App Service / Functions /<br>Container Apps)"]
+    MI["Managed Identity<br>of the API"]
+    Data["Blob Storage / Cosmos DB /<br>Azure SQL"]
+    SAS["User-delegation SAS<br>(short-lived, scoped URL)"]
+
+    AppUser --> App
+    App -->|"1 Sign-in"| ExtID
+    ExtID -->|"2 ID + access token (JWT)"| App
+    App -->|"3 Call API with token"| API
+    API -->|"4 Validate JWT,<br>apply app authZ"| API
+    API -->|"5 Access data as itself"| MI
+    MI -.->|"6 RBAC"| Data
+    API -.->|"Optional: direct<br>upload/download"| SAS
+    SAS -.-> App
+```
+
+**AWS contrast: Cognito can hand end users real AWS credentials**
+
+```{mermaid}
+flowchart LR
+    AU["📱 App user"] --> APP["Web / Mobile App"]
+    APP -->|"1 sign in"| UP["Cognito User Pool<br>(AuthN)"]
+    UP -->|"2 JWT"| APP
+    APP -->|"3 JWT"| IP["Cognito Identity Pool"]
+    IP -->|"4 AssumeRoleWithWebIdentity"| STS["AWS STS"]
+    STS -->|"5 temp AWS creds"| APP
+    APP -->|"6 call S3 / DynamoDB<br>directly"| DATA["S3 / DynamoDB"]
+
+    classDef aws fill:#FFF3E0,stroke:#C77727,stroke-width:2px
+    class AU,APP,UP,IP,STS,DATA aws
+```
+
+In the building analogy: **Cognito Identity Pool gives visitors (end users) a staff badge** (scoped, temporary AWS credentials). **Azure keeps visitors in the lobby** (they never touch Azure resources directly): your API (which has its own badge, a managed identity) fetches things for them, or hands out a **one-room, time-limited pass** (a user-delegation SAS).
+
+> 🔁 **AWS vs Azure nuance**
+>
+> * **Cognito User Pool → Entra External ID** (the successor to Azure AD B2C; B2C is no longer sold to new customers since May 2025).
+> * **Cognito Identity Pool → no direct equivalent.** Azure doesn't normally hand *cloud* credentials to end users. The idiomatic pattern is:
+>     * your **API** authenticates the user's JWT and accesses data with its **managed identity**, or
+>     * the API mints a **user-delegation SAS** (signed with Entra credentials, time-boxed, scoped to one blob/container) for direct browser/mobile upload.
+
+## 2.7 & 2.8 - A Joint Recap
+
+| Feature | Entra ID (workforce) | Entra External ID (customers) | AWS analogue |
+| --- | --- | --- | --- |
+| Used by | Employees | App users | Identity Center / Cognito |
+| Purpose | Access Azure + M365 + SaaS | Access *your* application | — |
+| Grants portal access? | Yes | No | Yes / No |
+| Grants CLI access? | Yes | No | Yes / No |
+| Issues Azure credentials? | Yes (tokens, RBAC applies) | No (app tokens only; use API + MI or SAS) | Yes / Yes (Identity Pool) |
+| Scope | Tenant-wide | Application-level (separate external tenant) | Org-wide / App-level |
+
+---
+
+## 2.9 Bonus — AWS ↔ Azure Security Cheat Sheet
+
+| AWS | Azure | 🏢 Analogy | Same thing? |
+|---|---|---|---|
+| IAM (identities) | Microsoft Entra ID | 🪪 Badge office | Similar, but one per **tenant**, not one per account |
+| IAM policies | Azure RBAC role definitions + **role assignments** | 📝 Note on a door | Close relatives; Azure pins it to a **scope** and inherits it downward |
+| ABAC (tag `Condition` in IAM policies) | **Azure ABAC**: conditions on role assignments (Blob and Queue data only) | 📝 Footnote on the door note | Similar idea, much narrower reach in Azure |
+| Explicit Deny | *(none hand-written)*; deny assignments are platform-created | 🛑 "Do not enter" sign | ❌ Different: Azure is grant-only |
+| SCPs | **No exact equivalent.** Configuration rules → Azure Policy; ceiling on people → grant less RBAC | 🚧 Ceiling on badges | ❌ Different question; overlap only for "what can be created" |
+| Permission boundaries | *(no direct equivalent)*: narrow scopes, PIM, Policy | 🚧 Ceiling on one badge | ❌ |
+| AWS Config rules (+ remediation) | **Azure Policy** (Audit, Modify, DeployIfNotExists) + Azure Resource Graph | 🔍 Building inspector | ✅ Close |
+| IAM role for service | Managed identity | 🪪 Badge built into the room | ✅ Close, with no trust policy to write |
+| OIDC trust policy (`AssumeRoleWithWebIdentity`) | Federated identity credential | 🪪 Badge honoured from an outside office | ✅ Close |
+| STS | Entra token endpoint / local identity endpoint | 🎟️ Day-pass counter | ✅ Close |
+| Cross-account role | Same tenant: just an RBAC assignment. Other tenant: Azure Lighthouse / B2B guest | 👨‍🔧 Visitor badge | Simpler in Azure inside one tenant |
+| IAM Identity Center | Entra ID + PIM | 🛂 Badge-swap desk | ❌ No desk needed in Azure; one badge sees every building |
+| Cognito User Pool | Entra External ID | 🛎️ Visitor reception | ✅ Close |
+| Cognito Identity Pool | *(no equivalent)*: API + managed identity, or user-delegation SAS | 🎫 Staff badge for visitors | ❌ Azure keeps visitors in the lobby |
+| KMS / Secrets Manager | Azure Key Vault (keys, secrets, certificates) / Managed HSM | 🔐 Safe | ✅ Close |
+| GuardDuty / Security Hub | Microsoft Defender for Cloud | 📹 Security cameras | ✅ Close |
+| CloudTrail | Activity Log + Entra sign-in & audit logs | 📒 Visitor log | ✅ Close, split across two logs |
